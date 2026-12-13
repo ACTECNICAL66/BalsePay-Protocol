@@ -1,1 +1,8 @@
 .aiac/
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+
+coverage/
