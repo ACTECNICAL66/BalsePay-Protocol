@@ -6,6 +6,9 @@ import { createInvoiceLink, parseInvoiceLink } from './lib/qrInvoice';
 import { submitSplit } from './lib/splitPayment';
 import { resolveSplit, validateMemo } from './lib/validators';
 import { checkWallet, connectWallet, getBalances } from './lib/wallet';
+import { ThemeToggle } from './ThemeToggle';
+import type { Theme } from './ThemeToggle';
+import Landing from './Landing';
 import './style.css';
 
 type Row = { destination: string; value: string };
@@ -21,7 +24,27 @@ function initialHistory(): TxReceipt[] {
 }
 function message(e: unknown): string { return e instanceof Error ? e.message : 'Ocurrió un error inesperado.'; }
 
+function initialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem('balsepay.theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch { /* Fall back to system preference when storage is unavailable. */ }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export default function App() {
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [entered, setEntered] = useState(() => new URL(window.location.href).searchParams.has('destination'));
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try { localStorage.setItem('balsepay.theme', theme); } catch { /* The theme still works for this session. */ }
+  }, [theme]);
+  const toggleTheme = () => setTheme(current => current === 'light' ? 'dark' : 'light');
+  return entered ? <Dashboard theme={theme} onToggleTheme={toggleTheme} onExit={() => setEntered(false)}/> : <Landing theme={theme} onToggleTheme={toggleTheme} onEnter={() => setEntered(true)}/>;
+}
+
+function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleTheme: () => void; onExit: () => void }) {
   const [network, setNetwork] = useState<Network>('testnet');
   const [address, setAddress] = useState('');
   const [networkVerified, setNetworkVerified] = useState(false);
@@ -91,7 +114,7 @@ export default function App() {
   const disconnect = () => { setAddress(''); setBalances([]); setInvoiceLink(''); setNetworkVerified(false); setError(''); setStatus('idle'); };
   return <div className="app-shell">
     <aside className="sidebar">
-      <a className="brand" href="#inicio" aria-label="BalsePay inicio"><span className="brand-mark"><span>✳</span></span><span>balse<span>pay</span><small>PROTOCOL</small></span></a>
+      <a className="brand" href="#landing-inicio" onClick={onExit} aria-label="BalsePay presentación"><span className="brand-mark"><span>✳</span></span><span>balse<span>pay</span><small>PROTOCOL</small></span></a>
       <div className="sidebar-label">TU ESPACIO</div>
       <nav className="sidebar-nav" aria-label="Navegación principal">
         <a className="nav-active" href="#inicio"><LayoutDashboard size={18}/> Resumen <span className="nav-dot"/></a>
@@ -102,7 +125,7 @@ export default function App() {
       <div className="side-bottom"><div className="side-note"><span className="side-note-icon"><Sparkles size={17}/></span><strong>Simple por diseño.</strong><p>Pagos en Stellar, sin vueltas y en un solo lugar.</p><a href="https://stellar.org" target="_blank" rel="noreferrer">Conocé Stellar <ArrowUpRight size={14}/></a></div><div className="powered"><span className="powered-mark">✳</span> Built on <strong>Stellar</strong></div></div>
     </aside>
     <div className="app-main" id="inicio">
-      <header className="topbar"><div className="top-title"><span className="mobile-brand">✳</span><span>Mi espacio <span className="top-separator">/</span> <strong>Resumen</strong></span></div><div className="top-actions"><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { setNetwork(e.target.value as Network); setBalances([]); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
+      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación">✳</button><span>Mi espacio <span className="top-separator">/</span> <strong>Resumen</strong></span></div><div className="top-actions"><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { setNetwork(e.target.value as Network); setBalances([]); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
       <main className="content">
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
         {network === 'mainnet' && <div className="alert warning" role="alert"><ShieldCheck size={19}/><span><strong>Estás en Mainnet.</strong> Las operaciones usan activos reales. Revisá cada detalle antes de firmar.</span></div>}

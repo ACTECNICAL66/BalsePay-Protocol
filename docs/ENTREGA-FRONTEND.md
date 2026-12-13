@@ -34,3 +34,11 @@ Abrí la dirección que muestra Vite en un navegador con Freighter instalado. Pa
 Descomprimí el ZIP en la raíz del repositorio, conservando `frontend/`, `docs/` y `.gitignore`. Si ya existe `frontend/src/types/protocol.ts`, el paquete contiene la misma versión base. No subas `node_modules/`, `dist/`, secretos ni archivos `.env`. Revisá los cambios antes de hacer tu commit.
 
 Commit sugerido: `feat: add initial Stellar payments frontend`
+
+## Actualización de interfaz
+
+El panel renovado adapta la navegación a pantallas pequeñas, separa pagos, cobros y actividad por red, muestra el estado de verificación de Freighter y ofrece acciones de copia con confirmación. El balance XLM mostrado incluye la reserva y obligaciones: no es necesariamente el saldo que se puede enviar. Los demás activos aparecen en el desplegable de la billetera, pero esta interfaz sigue enviando únicamente XLM. Esta actualización no agrega ni audita el contrato de bóveda.
+
+## Portada, tema y CI
+
+La portada conduce a la aplicación y el selector de tema guarda la preferencia clara u oscura en el navegador. Los links de cobro abren directamente la aplicación para facilitar la revisión del pago. El flujo de GitHub Actions se incluye en `.github/workflows/frontend-ci.yml`; también debe copiarse al repositorio. Ver `docs/MISIONES-STELLAR.md` para los pasos de evidencia Testnet y los límites de las pruebas simuladas.
