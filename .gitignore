@@ -7,3 +7,6 @@ dist/
 
 coverage/
 target/
+
+# Stellar CLI configuration can contain private keys.
+.stellar/
