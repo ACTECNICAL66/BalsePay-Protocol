@@ -70,3 +70,12 @@ export async function verifyHorizonTransaction(inputHash, fetchImpl = fetch) {
   if (!Number.isSafeInteger(tx.ledger) || tx.ledger <= 0) throw new Error('Horizon no devolvió un ledger válido.');
   return { hash, ledger: tx.ledger, source: 'Horizon Testnet' };
 }
+
+/** Format only confirmed data; the operation type still requires manual review. */
+export function formatEvidence({ hash, ledger, source }) {
+  const safeHash = normalizeHash(hash);
+  if (!Number.isSafeInteger(ledger) || ledger <= 0 || !['RPC Testnet', 'Horizon Testnet'].includes(source)) {
+    throw new Error('Datos de evidencia inválidos.');
+  }
+  return `- Red: Stellar Testnet\n- Hash: \`${safeHash}\`\n- Ledger: ${ledger}\n- Consulta: ${source}\n- Explorador: ${EXPLORER_URL}/tx/${safeHash}\n- Tipo de operación y relación con BalsePay: verificar manualmente.`;
+}
