@@ -1,6 +1,6 @@
 # BalsePay — contrato experimental de bóveda
 
-> **No desplegar ni depositar fondos.** Este contrato es experimental y no está auditado. En una ejecución de GitHub Actions las pruebas de contrato pasaron, pero la compilación WASM falló; la corrección del workflow aún debe validarse. No hay cliente web ni despliegue Testnet verificado.
+> **No desplegar ni depositar fondos.** Este contrato es experimental y no está auditado. Las pruebas de contrato y la compilación WASM pasaron en [GitHub Actions](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49284716369), pero aún faltan pruebas de seguridad e integración. No hay cliente web ni despliegue Testnet verificado.
 
 ## Diseño
 
@@ -29,6 +29,6 @@ cargo test
 stellar contract build
 ```
 
-El SDK 30 exige usar `stellar contract build` para compilar el contrato WASM; `cargo build --release --target wasm32v1-none` falla sin la integración de Stellar CLI. La configuración de CI está en `.github/workflows/vault-ci.yml`; la versión corregida instala Stellar CLI 30.0.1 y debe ejecutarse en GitHub para verificarla. No se incluye un `Cargo.lock`: generarlo y revisarlo en un entorno habilitado antes de exigir compilaciones reproducibles. También deben revisarse la compatibilidad del SDK 30 y los límites reales de TTL de la red antes de cualquier despliegue.
+El SDK 30 exige usar `stellar contract build` para compilar el contrato WASM; `cargo build --release --target wasm32v1-none` falla sin la integración de Stellar CLI. La configuración de CI está en `.github/workflows/vault-ci.yml`; instala Stellar CLI 30.0.1. No se incluye un `Cargo.lock`: generarlo y revisarlo en un entorno habilitado antes de exigir compilaciones reproducibles. También deben revisarse la compatibilidad del SDK 30 y los límites reales de TTL de la red antes de cualquier despliegue.
 
 La ejecución de GitHub Actions [49283279567](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49283279567) completó el paso de tests, pero falló al compilar WASM con Cargo directamente. Los tests cubren depósitos, validación, desbloqueo, doble retiro, nonce, autorizaciones registradas, múltiples registros y reversión ante fallo de token. Faltan ampliar la cobertura de TTL/restauración y tokens maliciosos, probar Testnet y realizar una revisión independiente antes de cualquier uso con fondos. El proyecto no tiene aún IDs de contrato, hashes ni enlaces de despliegue verificados.
