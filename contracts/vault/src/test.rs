@@ -1,0 +1,149 @@
+use super::*;
+use soroban_sdk::{
+    symbol_short,
+    testutils::{Address as _, AuthorizedFunction, Ledger},
+    token, Address, Env, Symbol,
+};
+
+struct Fixture<'a> {
+    env: Env,
+    depositor: Address,
+    beneficiary: Address,
+    token: token::Client<'a>,
+    contract: VaultContractClient<'a>,
+}
+
+impl<'a> Fixture<'a> {
+    fn new() -> Self {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().with_mut(|ledger| ledger.timestamp = 1_000);
+        let admin = Address::generate(&env);
+        let depositor = Address::generate(&env);
+        let beneficiary = Address::generate(&env);
+        let token_address = env.register_stellar_asset_contract_v2(admin).address();
+        token::StellarAssetClient::new(&env, &token_address).mint(&depositor, &1_000);
+        let token = token::Client::new(&env, &token_address);
+        let contract_address = env.register(VaultContract, ());
+        let contract = VaultContractClient::new(&env, &contract_address);
+        Self { env, depositor, beneficiary, token, contract }
+    }
+
+    fn deposit(&self, nonce: u64, amount: i128, unlock: u64) -> VaultRecord {
+        self.contract.deposit_timelock(
+            &self.depositor, &self.beneficiary, &self.token.address, &nonce, &amount, &unlock,
+        )
+    }
+
+    fn set_timestamp(&self, timestamp: u64) {
+        self.env.ledger().with_mut(|ledger| ledger.timestamp = timestamp);
+    }
+}
+
+#[test]
+fn deposit_moves_tokens_and_records_exact_fields() {
+    let t = Fixture::new();
+    let record = t.deposit(7, 250, 1_100);
+    assert_eq!(record.depositor, t.depositor);
+    assert_eq!(record.beneficiary, t.beneficiary);
+    assert_eq!(record.token, t.token.address);
+    assert_eq!(record.nonce, 7);
+    assert_eq!(record.amount, 250);
+    assert_eq!(record.unlock_timestamp, 1_100);
+    assert!(!record.withdrawn);
+    assert_eq!(t.token.balance(&t.depositor), 750);
+    assert_eq!(t.token.balance(&t.contract.address), 250);
+    assert_eq!(t.contract.get_vault(&t.depositor, &7), record);
+}
+
+#[test]
+fn rejects_nonpositive_amounts_and_past_or_current_unlock() {
+    let t = Fixture::new();
+    for amount in [0_i128, -1] {
+        assert_eq!(t.contract.try_deposit_timelock(&t.depositor, &t.beneficiary, &t.token.address, &1, &amount, &1_100), Err(Ok(VaultError::InvalidAmount)));
+    }
+    for unlock in [999_u64, 1_000] {
+        assert_eq!(t.contract.try_deposit_timelock(&t.depositor, &t.beneficiary, &t.token.address, &1, &1, &unlock), Err(Ok(VaultError::InvalidUnlockTime)));
+    }
+    assert_eq!(t.token.balance(&t.depositor), 1_000);
+    assert_eq!(t.token.balance(&t.contract.address), 0);
+}
+
+#[test]
+fn prevents_early_withdraw_and_allows_exact_unlock_boundary() {
+    let t = Fixture::new();
+    t.deposit(1, 300, 1_100);
+    t.set_timestamp(1_099);
+    assert_eq!(t.contract.try_withdraw(&t.depositor, &1), Err(Ok(VaultError::Locked)));
+    assert_eq!(t.token.balance(&t.contract.address), 300);
+    t.set_timestamp(1_100);
+    let record = t.contract.withdraw(&t.depositor, &1);
+    assert!(record.withdrawn);
+    assert_eq!(t.token.balance(&t.beneficiary), 300);
+    assert_eq!(t.token.balance(&t.contract.address), 0);
+}
+
+#[test]
+fn prevents_double_withdraw_and_nonce_reuse() {
+    let t = Fixture::new();
+    t.deposit(5, 100, 1_100);
+    assert_eq!(t.contract.try_deposit_timelock(&t.depositor, &t.beneficiary, &t.token.address, &5, &1, &1_100), Err(Ok(VaultError::AlreadyExists)));
+    t.set_timestamp(1_101);
+    t.contract.withdraw(&t.depositor, &5);
+    assert_eq!(t.contract.try_withdraw(&t.depositor, &5), Err(Ok(VaultError::AlreadyWithdrawn)));
+    assert_eq!(t.contract.try_deposit_timelock(&t.depositor, &t.beneficiary, &t.token.address, &5, &1, &1_200), Err(Ok(VaultError::AlreadyExists)));
+}
+
+#[test]
+fn deposits_are_independent_and_missing_vaults_return_errors() {
+    let t = Fixture::new();
+    t.deposit(1, 100, 1_100);
+    t.deposit(2, 200, 1_200);
+    t.set_timestamp(1_100);
+    t.contract.withdraw(&t.depositor, &1);
+    assert!(!t.contract.get_vault(&t.depositor, &2).withdrawn);
+    assert_eq!(t.token.balance(&t.contract.address), 200);
+    assert_eq!(t.contract.try_get_vault(&t.depositor, &99), Err(Ok(VaultError::NotFound)));
+    assert_eq!(t.contract.try_keep_alive(&t.depositor, &99), Err(Ok(VaultError::NotFound)));
+    t.contract.keep_alive(&t.depositor, &2);
+}
+
+#[test]
+fn requires_depositor_and_beneficiary_authorization() {
+    let t = Fixture::new();
+    t.deposit(1, 100, 1_100);
+    let auths = t.env.auths();
+    assert!(auths.iter().any(|(address, invocation)| address == &t.depositor && matches!(&invocation.function, AuthorizedFunction::Contract((contract, method, _)) if contract == &t.contract.address && method == &Symbol::new(&t.env, "deposit_timelock"))));
+    t.set_timestamp(1_100);
+    t.contract.withdraw(&t.depositor, &1);
+    let auths = t.env.auths();
+    assert!(auths.iter().any(|(address, invocation)| address == &t.beneficiary && matches!(&invocation.function, AuthorizedFunction::Contract((contract, method, _)) if contract == &t.contract.address && method == &symbol_short!("withdraw"))));
+}
+
+#[test]
+fn failed_token_transfer_does_not_create_a_record() {
+    let t = Fixture::new();
+    // Insufficient balance makes the token contract reject the transfer.
+    assert!(t.contract.try_deposit_timelock(&t.depositor, &t.beneficiary, &t.token.address, &9, &1_001, &1_100).is_err());
+    assert_eq!(t.contract.try_get_vault(&t.depositor, &9), Err(Ok(VaultError::NotFound)));
+    assert_eq!(t.token.balance(&t.depositor), 1_000);
+}
+
+#[test]
+fn denied_authorization_does_not_move_funds_or_mark_withdrawn() {
+    let t = Fixture::new();
+    // Disable the fixture's mocked authorizations for this invocation.
+    t.env.set_auths(&[]);
+    assert!(t.contract.try_deposit_timelock(&t.depositor, &t.beneficiary, &t.token.address, &8, &100, &1_100).is_err());
+    assert_eq!(t.token.balance(&t.depositor), 1_000);
+    assert_eq!(t.contract.try_get_vault(&t.depositor, &8), Err(Ok(VaultError::NotFound)));
+
+    t.env.mock_all_auths();
+    t.deposit(8, 100, 1_100);
+    t.set_timestamp(1_100);
+    t.env.set_auths(&[]);
+    assert!(t.contract.try_withdraw(&t.depositor, &8).is_err());
+    assert!(!t.contract.get_vault(&t.depositor, &8).withdrawn);
+    assert_eq!(t.token.balance(&t.contract.address), 100);
+    assert_eq!(t.token.balance(&t.beneficiary), 0);
+}
