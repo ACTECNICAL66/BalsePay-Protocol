@@ -27,3 +27,22 @@ export async function requestJson(url, options = {}, fetchImpl = fetch) {
     throw new Error('El servicio de Testnet devolvió JSON inválido.');
   }
 }
+
+/** Make a read-only JSON-RPC request against the fixed Stellar Testnet RPC. */
+export async function rpcRequest(method, params = {}, fetchImpl = fetch) {
+  const data = await requestJson(RPC_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    redirect: 'error',
+  }, fetchImpl);
+  if (!data || data.jsonrpc !== '2.0' || data.id !== 1 || data.error || !data.result || typeof data.result !== 'object') {
+    throw new Error('Respuesta RPC inválida o error de Testnet.');
+  }
+  return data.result;
+}
+
+export async function checkRpcNetwork(fetchImpl = fetch) {
+  const result = await rpcRequest('getNetwork', {}, fetchImpl);
+  if (result.passphrase !== TESTNET_PASSPHRASE) throw new Error('El RPC no confirmó la red Testnet esperada.');
+}
