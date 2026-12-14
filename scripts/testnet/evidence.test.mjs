@@ -28,3 +28,17 @@ test('verifica la passphrase y estructura del RPC', async () => {
   await assert.rejects(checkRpcNetwork(reply({ passphrase: 'wrong' })), /red Testnet/);
   await assert.rejects(checkRpcNetwork(async () => ({ ok: true, json: async () => ({ error: {} }) })), /RPC inválida/);
 });
+
+test('acepta solo transacciones RPC exitosas con ledger válido', async () => {
+  const { verifyRpcTransaction, TESTNET_PASSPHRASE } = await import('./evidence.mjs');
+  const hash = 'ab'.repeat(32);
+  const mock = tx => async (_url, options) => {
+    const request = JSON.parse(options.body);
+    if (request.method === 'getTransaction') assert.equal(request.params.hash, hash);
+    const result = request.method === 'getNetwork' ? { passphrase: TESTNET_PASSPHRASE } : tx;
+    return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result }) };
+  };
+  assert.deepEqual(await verifyRpcTransaction(hash.toUpperCase(), mock({ status: 'SUCCESS', ledger: 23 })), { hash, ledger: 23, source: 'RPC Testnet' });
+  for (const status of ['NOT_FOUND', 'FAILED']) await assert.rejects(verifyRpcTransaction(hash, mock({ status })), /no confirmada/);
+  await assert.rejects(verifyRpcTransaction(hash, mock({ status: 'SUCCESS', ledger: 0 })), /ledger válido/);
+});
