@@ -11,3 +11,19 @@ export function normalizeHash(value) {
   }
   return value.toLowerCase();
 }
+
+/** Restrict requests to the caller-selected fixed endpoint and report failures. */
+export async function requestJson(url, options = {}, fetchImpl = fetch) {
+  let response;
+  try {
+    response = await fetchImpl(url, { ...options, signal: AbortSignal.timeout(15_000) });
+  } catch {
+    throw new Error('No se pudo contactar el servicio de Testnet; comprobá la conexión.');
+  }
+  if (!response.ok) throw new Error(`El servicio de Testnet respondió HTTP ${response.status}.`);
+  try {
+    return await response.json();
+  } catch {
+    throw new Error('El servicio de Testnet devolvió JSON inválido.');
+  }
+}
