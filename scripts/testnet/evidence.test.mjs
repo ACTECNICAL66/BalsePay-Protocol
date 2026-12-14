@@ -69,10 +69,12 @@ test('formatea evidencia sin afirmar el tipo de operación', async () => {
 
 test('la CLI rechaza argumentos inválidos sin contactar la red', async () => {
   const { spawnSync } = await import('node:child_process');
-  const invalidMode = spawnSync(process.execPath, ['scripts/testnet/verify.mjs', 'mainnet', 'a'.repeat(64)], { encoding: 'utf8' });
+  const { fileURLToPath } = await import('node:url');
+  const cli = fileURLToPath(new URL('./verify.mjs', import.meta.url));
+  const invalidMode = spawnSync(process.execPath, [cli, 'mainnet', 'a'.repeat(64)], { encoding: 'utf8' });
   assert.equal(invalidMode.status, 2);
   assert.match(invalidMode.stderr, /Uso:/);
-  const invalidHash = spawnSync(process.execPath, ['scripts/testnet/verify.mjs', 'rpc', 'no-es-hash'], { encoding: 'utf8' });
+  const invalidHash = spawnSync(process.execPath, [cli, 'rpc', 'no-es-hash'], { encoding: 'utf8' });
   assert.equal(invalidHash.status, 1);
   assert.match(invalidHash.stderr, /64 caracteres/);
 });
