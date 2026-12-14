@@ -34,3 +34,9 @@ npm run build
 Para que GitHub Actions lo ejecute, subí **también** la carpeta oculta `.github/workflows` y los archivos de `frontend` (incluido `package-lock.json`) al repositorio; hacé un commit y push y verificá la pestaña **Actions**. Revisá el resultado en GitHub Actions una vez subidos los cambios.
 
 Las pruebas de redes y wallet usan mocks: comprueban la selección de URL/passphrase, no la disponibilidad real de los servicios. El reporte de cobertura se refiere a los módulos instrumentados por estos tests y no valida toda la interfaz ni transacciones reales.
+
+## Evidencia en `main` y pasos siguientes
+
+Las corridas de [Frontend CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49286021549) y [Vault contract CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49286021372) pasaron en el mismo commit de `main`, `8004e789fe0674705be4befc56c3cb8368ca3a4a`. La primera puede servir como evidencia de CI para la Misión 03 si los organizadores la aceptan; no se ha verificado el envío del formulario.
+
+Una ejecución verde no equivale a una transacción Testnet. Consultá [TESTNET-GUIA.md](TESTNET-GUIA.md) para realizar el pago de la Misión 02 y verificar su hash real. El despliegue del contrato es una operación distinta y tampoco se ha ejecutado desde este entorno.
