@@ -42,3 +42,17 @@ test('acepta solo transacciones RPC exitosas con ledger válido', async () => {
   for (const status of ['NOT_FOUND', 'FAILED']) await assert.rejects(verifyRpcTransaction(hash, mock({ status })), /no confirmada/);
   await assert.rejects(verifyRpcTransaction(hash, mock({ status: 'SUCCESS', ledger: 0 })), /ledger válido/);
 });
+
+test('verifica red, hash, éxito y ledger en Horizon', async () => {
+  const { verifyHorizonTransaction, HORIZON_URL, TESTNET_PASSPHRASE } = await import('./evidence.mjs');
+  const hash = 'ab'.repeat(32);
+  const mock = (network, tx) => async url => ({ ok: true, json: async () => url === `${HORIZON_URL}/` ? network : tx });
+  const network = { network_passphrase: TESTNET_PASSPHRASE };
+  const tx = { hash, successful: true, ledger: 123 };
+  assert.deepEqual(await verifyHorizonTransaction(hash, mock(network, tx)), { hash, ledger: 123, source: 'Horizon Testnet' });
+  await assert.rejects(verifyHorizonTransaction(hash, mock({}, tx)), /red Testnet/);
+  for (const bad of [{ ...tx, successful: false }, { ...tx, hash: 'ff'.repeat(32) }]) {
+    await assert.rejects(verifyHorizonTransaction(hash, mock(network, bad)), /no confirmó el hash/);
+  }
+  await assert.rejects(verifyHorizonTransaction(hash, mock(network, { ...tx, ledger: 0 })), /ledger válido/);
+});
