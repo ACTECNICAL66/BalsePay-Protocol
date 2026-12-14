@@ -4,14 +4,14 @@
 
 El código del proyecto integra pagos de Stellar en `frontend/src/lib/splitPayment.ts`: carga la cuenta con Horizon, construye una transacción con una o más operaciones de pago, solicita la firma a Freighter y la envía a Horizon. La red se selecciona en `frontend/src/config/networks.ts`. La aplicación muestra el hash y un enlace a Stellar Expert en el historial local.
 
-**Estado de la evidencia:** no se ejecutó una transacción real en Testnet desde este entorno y no hay un hash de Testnet para registrar. Los tests automatizados de pagos usan servicios simulados; no son transacciones en la red. Tampoco se hizo un commit de esta entrega: si la misión acepta un enlace a un commit de integración, subí los archivos y utilizá el enlace al commit que los incluya; confirmá los requisitos actuales con los organizadores.
+**Estado de la evidencia:** no se ejecutó una transacción real en Testnet desde este entorno y no hay un hash de Testnet para registrar. Los tests automatizados de pagos usan servicios simulados; no son transacciones en la red. Si la misión acepta un enlace a un commit de integración, utilizá el enlace al commit que incluya estos archivos; confirmá los requisitos actuales con los organizadores.
 
 Para obtener evidencia de una transacción real:
 
 1. Instalá dependencias y ejecutá `npm run dev` desde `frontend`.
 2. Seleccioná **Testnet** en BalsePay y Freighter. Conectá una cuenta Testnet fondeada con XLM de prueba. El destino debe ser otra cuenta Testnet existente.
 3. En Pago al Toque ingresá un monto pequeño, revisá el resumen y aprobá en Freighter. La cuenta debe conservar suficiente XLM para reservas y comisión.
-4. Tras confirmar la operación, abrí el comprobante desde **Actividad reciente** y copiá su enlace de Stellar Expert. No publiques ni compartas tu frase semilla o claves privadas.
+4. Tras confirmar la operación, copiá el hash desde **Actividad reciente** y abrí su enlace de Stellar Expert. Registrá el resultado verificado en `docs/DEPLOYMENT_TXS.md`. No publiques ni compartas tu frase semilla o claves privadas.
 5. Si el resultado queda pendiente, verificá el hash en el explorador antes de reintentar. Conservá el enlace real para la entrega.
 
 La disponibilidad de Horizon y Freighter depende del entorno del usuario. No usar Mainnet sin pruebas integrales y revisión de seguridad independiente.
@@ -20,7 +20,7 @@ La disponibilidad de Horizon y Freighter depende del entorno del usuario. No usa
 
 - `frontend/src/lib/validators.test.ts`: montos, splits y links de cobro.
 - `frontend/src/lib/splitPayment.test.ts`: construcción de la transacción, respuesta ambigua y rechazo de XDR modificado con Horizon/Freighter simulados.
-- `.github/workflows/frontend-ci.yml`: instala dependencias con `npm ci`, ejecuta `npm test` y compila con `npm run build` en cada push y pull request.
+- `.github/workflows/frontend-ci.yml`: instala dependencias con `npm ci`, ejecuta `npm run test:coverage` y compila con `npm run build` en cada push y pull request.
 
 Para probar localmente:
 
@@ -31,4 +31,6 @@ npm test
 npm run build
 ```
 
-Para que GitHub Actions lo ejecute, subí **también** la carpeta oculta `.github/workflows` y los archivos de `frontend` (incluido `package-lock.json`) al repositorio; hacé un commit y push y verificá la pestaña **Actions**. El workflow está configurado, pero todavía no corrió en GitHub hasta que se suba. No se ha hecho un commit ni push automático de estos cambios.
+Para que GitHub Actions lo ejecute, subí **también** la carpeta oculta `.github/workflows` y los archivos de `frontend` (incluido `package-lock.json`) al repositorio; hacé un commit y push y verificá la pestaña **Actions**. Revisá el resultado en GitHub Actions una vez subidos los cambios.
+
+Las pruebas de redes y wallet usan mocks: comprueban la selección de URL/passphrase, no la disponibilidad real de los servicios. El reporte de cobertura se refiere a los módulos instrumentados por estos tests y no valida toda la interfaz ni transacciones reales.

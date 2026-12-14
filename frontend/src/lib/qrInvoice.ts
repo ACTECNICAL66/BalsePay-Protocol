@@ -3,7 +3,7 @@ import { parseAmount, validateAccount, validateAsset, validateMemo } from './val
 
 export function createInvoiceLink(invoice: InvoiceData, baseUrl: string): string {
   validateAccount(invoice.destination); validateAsset(invoice.asset); validateMemo(invoice.memo);
-  if (invoice.amount) parseAmount(invoice.amount);
+  if (invoice.amount !== undefined) parseAmount(invoice.amount);
   const url = new URL(baseUrl);
   url.search = ''; url.hash = '';
   const p = url.searchParams;
@@ -23,7 +23,9 @@ export function parseInvoiceLink(link: string): InvoiceData {
   const destination = p.get('destination') ?? ''; validateAccount(destination);
   const code = p.get('asset');
   if (!code) throw new Error('Falta el activo del link.');
-  const asset: InvoiceData['asset'] = code === 'native' ? { type: 'native' } : { type: 'credit', code, issuer: p.get('issuer') ?? '' };
+  // A credit asset can itself be named 'native'; its issuer disambiguates it from XLM.
+  const issuer = p.get('issuer');
+  const asset: InvoiceData['asset'] = code === 'native' && issuer === null ? { type: 'native' } : { type: 'credit', code, issuer: issuer ?? '' };
   validateAsset(asset);
   const amount = p.get('amount') ?? undefined; if (amount !== undefined) parseAmount(amount);
   const memoType = p.get('memoType'); const memoValue = p.get('memo');
