@@ -46,3 +46,15 @@ export async function checkRpcNetwork(fetchImpl = fetch) {
   const result = await rpcRequest('getNetwork', {}, fetchImpl);
   if (result.passphrase !== TESTNET_PASSPHRASE) throw new Error('El RPC no confirmó la red Testnet esperada.');
 }
+
+/** Check a Soroban transaction without signing, submitting or retrying it. */
+export async function verifyRpcTransaction(inputHash, fetchImpl = fetch) {
+  const hash = normalizeHash(inputHash);
+  await checkRpcNetwork(fetchImpl);
+  const result = await rpcRequest('getTransaction', { hash }, fetchImpl);
+  if (result.status !== 'SUCCESS') {
+    throw new Error(`Transacción no confirmada como exitosa por RPC (estado: ${String(result.status)}).`);
+  }
+  if (!Number.isSafeInteger(result.ledger) || result.ledger <= 0) throw new Error('El RPC no devolvió un ledger válido.');
+  return { hash, ledger: result.ledger, source: 'RPC Testnet' };
+}
