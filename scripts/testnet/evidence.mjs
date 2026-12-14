@@ -58,3 +58,15 @@ export async function verifyRpcTransaction(inputHash, fetchImpl = fetch) {
   if (!Number.isSafeInteger(result.ledger) || result.ledger <= 0) throw new Error('El RPC no devolvió un ledger válido.');
   return { hash, ledger: result.ledger, source: 'RPC Testnet' };
 }
+
+/** Verify a transaction via Horizon, after confirming its network passphrase. */
+export async function verifyHorizonTransaction(inputHash, fetchImpl = fetch) {
+  const hash = normalizeHash(inputHash);
+  const options = { redirect: 'error' };
+  const network = await requestJson(`${HORIZON_URL}/`, options, fetchImpl);
+  if (network?.network_passphrase !== TESTNET_PASSPHRASE) throw new Error('Horizon no confirmó la red Testnet esperada.');
+  const tx = await requestJson(`${HORIZON_URL}/transactions/${hash}`, options, fetchImpl);
+  if (tx?.hash !== hash || tx?.successful !== true) throw new Error('Horizon no confirmó el hash como transacción exitosa.');
+  if (!Number.isSafeInteger(tx.ledger) || tx.ledger <= 0) throw new Error('Horizon no devolvió un ledger válido.');
+  return { hash, ledger: tx.ledger, source: 'Horizon Testnet' };
+}
