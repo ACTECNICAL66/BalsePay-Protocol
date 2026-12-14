@@ -56,3 +56,13 @@ test('verifica red, hash, éxito y ledger en Horizon', async () => {
   }
   await assert.rejects(verifyHorizonTransaction(hash, mock(network, { ...tx, ledger: 0 })), /ledger válido/);
 });
+
+test('formatea evidencia sin afirmar el tipo de operación', async () => {
+  const { formatEvidence, EXPLORER_URL } = await import('./evidence.mjs');
+  const hash = 'ab'.repeat(32);
+  const text = formatEvidence({ hash, ledger: 42, source: 'RPC Testnet' });
+  assert.match(text, /verificar manualmente/);
+  assert.ok(text.includes(`${EXPLORER_URL}/tx/${hash}`));
+  assert.throws(() => formatEvidence({ hash, ledger: 0, source: 'RPC Testnet' }), /inválidos/);
+  assert.throws(() => formatEvidence({ hash, ledger: 42, source: 'desconocido' }), /inválidos/);
+});
