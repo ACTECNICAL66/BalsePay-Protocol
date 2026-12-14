@@ -66,3 +66,13 @@ test('formatea evidencia sin afirmar el tipo de operación', async () => {
   assert.throws(() => formatEvidence({ hash, ledger: 0, source: 'RPC Testnet' }), /inválidos/);
   assert.throws(() => formatEvidence({ hash, ledger: 42, source: 'desconocido' }), /inválidos/);
 });
+
+test('la CLI rechaza argumentos inválidos sin contactar la red', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const invalidMode = spawnSync(process.execPath, ['scripts/testnet/verify.mjs', 'mainnet', 'a'.repeat(64)], { encoding: 'utf8' });
+  assert.equal(invalidMode.status, 2);
+  assert.match(invalidMode.stderr, /Uso:/);
+  const invalidHash = spawnSync(process.execPath, ['scripts/testnet/verify.mjs', 'rpc', 'no-es-hash'], { encoding: 'utf8' });
+  assert.equal(invalidHash.status, 1);
+  assert.match(invalidHash.stderr, /64 caracteres/);
+});
