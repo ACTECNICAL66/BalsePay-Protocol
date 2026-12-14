@@ -1,6 +1,6 @@
-# La Bóveda: plan técnico, no implementado
+# La Bóveda: plan técnico y borrador experimental
 
-**Estado:** no hay contrato, cliente ni interfaz de bóveda en esta entrega. Este entorno no tiene Rust/Cargo ni acceso a la infraestructura de Stellar Testnet, por lo que no permite compilar y probar un contrato de custodia. No se incluye un contrato sin validar ni se debe desplegar uno con activos reales sin auditoría.
+**Estado:** hay un primer borrador de contrato en `contracts/vault/`, pero no hay cliente ni interfaz. Este entorno no tiene Rust/Cargo ni acceso a Stellar Testnet, por lo que el contrato no pudo compilarse ni probarse aquí. Es experimental: no desplegarlo ni usarlo con fondos hasta completar las pruebas y la auditoría.
 
 ## Diseño propuesto para revisión
 
@@ -19,3 +19,7 @@
 4. Revisión independiente de seguridad, verificación de versiones/ABI y plan de operación, monitoreo y recuperación antes de Mainnet.
 
 Este documento es una propuesta, no una especificación auditada ni una promesa de seguridad.
+
+## Primer borrador de código
+
+Se añadió `contracts/vault/` como implementación experimental junto con pruebas y un workflow `vault-ci.yml`. **No ha sido compilado ni ejecutado en este entorno** y no debe desplegarse ni usarse con fondos hasta verificar CI, cubrir TTL/restauración y autorización denegada, probar Testnet y completar una revisión de seguridad. El cliente y la interfaz siguen pendientes. El diseño implementado no usa `init` ni estadísticas globales: cada registro se identifica por `(depositor, nonce)` y se consulta de forma directa.
