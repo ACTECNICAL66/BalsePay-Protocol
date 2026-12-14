@@ -16,3 +16,15 @@ test('maneja errores de red, HTTP y JSON', async () => {
   await assert.rejects(requestJson('unused', {}, async () => ({ ok: true, json: async () => { throw Error(); } })), /JSON inválido/);
   assert.deepEqual(await requestJson('unused', {}, async () => ({ ok: true, json: async () => ({ ok: true }) })), { ok: true });
 });
+
+test('verifica la passphrase y estructura del RPC', async () => {
+  const { checkRpcNetwork, TESTNET_PASSPHRASE, RPC_URL } = await import('./evidence.mjs');
+  const reply = result => async (url, options) => {
+    assert.equal(url, RPC_URL);
+    assert.equal(JSON.parse(options.body).method, 'getNetwork');
+    return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result }) };
+  };
+  await checkRpcNetwork(reply({ passphrase: TESTNET_PASSPHRASE }));
+  await assert.rejects(checkRpcNetwork(reply({ passphrase: 'wrong' })), /red Testnet/);
+  await assert.rejects(checkRpcNetwork(async () => ({ ok: true, json: async () => ({ error: {} }) })), /RPC inválida/);
+});
