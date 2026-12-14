@@ -1,6 +1,6 @@
 # BalsePay — contrato experimental de bóveda
 
-> **No desplegar ni depositar fondos.** Este código es un primer borrador de implementación, no está auditado ni compilado o probado en este entorno. No hay cliente web ni despliegue Testnet en esta entrega. La ejecución de CI propuesta también está pendiente de subirse y ejecutarse. Los tests escritos aquí no son evidencia de que ya hayan pasado.
+> **No desplegar ni depositar fondos.** Este contrato es experimental y no está auditado. Las pruebas de contrato y la compilación WASM pasaron en [GitHub Actions](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49284716369), pero aún faltan pruebas de seguridad e integración. No hay cliente web ni despliegue Testnet verificado.
 
 ## Diseño
 
@@ -11,7 +11,7 @@ El contrato gestiona múltiples depósitos de tokens Soroban. Cada registro se i
 - `get_vault(depositor, nonce)`: consulta pública sin modificar el estado.
 - `keep_alive(depositor, nonce)`: cualquier cuenta puede pagar por extender el TTL de un registro vivo y la instancia/código del contrato.
 
-Solo se deben considerar tokens que sigan el estándar y se hayan evaluado: un contrato de token arbitrario puede ejecutar lógica inesperada. Las operaciones de token fallidas deben revertir la invocación completa; los tests lo contemplan, pero aún falta ejecutarlos.
+Solo se deben considerar tokens que sigan el estándar y se hayan evaluado: un contrato de token arbitrario puede ejecutar lógica inesperada. Las operaciones de token fallidas deben revertir la invocación completa; las pruebas existentes lo contemplan, pero no sustituyen una evaluación de tokens maliciosos.
 
 ## TTL y fondos
 
@@ -21,14 +21,14 @@ Sin monitoreo y procedimientos de restauración, los fondos pueden quedar inacce
 
 ## Probar y compilar
 
-Requiere Rust 1.92.0, target `wasm32v1-none` y acceso a crates.io. Desde la raíz:
+Requiere Rust 1.92.0, target `wasm32v1-none`, Stellar CLI 30 o posterior y acceso a crates.io. Desde la raíz:
 
 ```sh
 cd contracts/vault
 cargo test
-cargo build --release --target wasm32v1-none
+stellar contract build
 ```
 
-La configuración de CI está en `.github/workflows/vault-ci.yml` y se ejecutará en GitHub en push y pull request **después de subir esos archivos**. No se incluye un `Cargo.lock`: generarlo y revisarlo en un entorno habilitado antes de exigir compilaciones reproducibles. También deben revisarse la compatibilidad del SDK 30 y los límites reales de TTL de la red antes de cualquier despliegue.
+El SDK 30 exige usar `stellar contract build` para compilar el contrato WASM; `cargo build --release --target wasm32v1-none` falla sin la integración de Stellar CLI. La configuración de CI está en `.github/workflows/vault-ci.yml`; instala Stellar CLI 30.0.1. No se incluye un `Cargo.lock`: generarlo y revisarlo en un entorno habilitado antes de exigir compilaciones reproducibles. También deben revisarse la compatibilidad del SDK 30 y los límites reales de TTL de la red antes de cualquier despliegue.
 
-Los tests cubren depósitos, validación, desbloqueo, doble retiro, nonce, autorizaciones registradas, múltiples registros y reversión ante fallo de token. Faltan ejecutar estas pruebas y ampliar la cobertura de TTL/restauración, tokens maliciosos y una revisión independiente antes de cualquier uso con fondos. El proyecto no tiene aún IDs de contrato, hashes ni enlaces de despliegue verificados.
+La ejecución de GitHub Actions [49283279567](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49283279567) completó el paso de tests, pero falló al compilar WASM con Cargo directamente. Los tests cubren depósitos, validación, desbloqueo, doble retiro, nonce, autorizaciones registradas, múltiples registros y reversión ante fallo de token. Faltan ampliar la cobertura de TTL/restauración y tokens maliciosos, probar Testnet y realizar una revisión independiente antes de cualquier uso con fondos. El proyecto no tiene aún IDs de contrato, hashes ni enlaces de despliegue verificados.

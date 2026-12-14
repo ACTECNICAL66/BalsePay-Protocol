@@ -19,5 +19,9 @@ jobs:
         run: rustup toolchain install 1.92.0 --profile minimal --target wasm32v1-none
       - name: Run contract tests
         run: cargo test
+      - name: Install Stellar CLI
+        uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
+        with:
+          version: 30.0.1
       - name: Build WASM
-        run: cargo build --release --target wasm32v1-none
+        run: stellar contract build
