@@ -8,3 +8,11 @@ test('valida y normaliza un hash de transacción', () => {
     assert.throws(() => normalizeHash(value), /64 caracteres hexadecimales/);
   }
 });
+
+test('maneja errores de red, HTTP y JSON', async () => {
+  const { requestJson } = await import('./evidence.mjs');
+  await assert.rejects(requestJson('unused', {}, async () => { throw Error('offline'); }), /contactar/);
+  await assert.rejects(requestJson('unused', {}, async () => ({ ok: false, status: 404 })), /HTTP 404/);
+  await assert.rejects(requestJson('unused', {}, async () => ({ ok: true, json: async () => { throw Error(); } })), /JSON inválido/);
+  assert.deepEqual(await requestJson('unused', {}, async () => ({ ok: true, json: async () => ({ ok: true }) })), { ok: true });
+});
