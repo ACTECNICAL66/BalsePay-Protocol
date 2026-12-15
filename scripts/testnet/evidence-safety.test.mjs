@@ -168,3 +168,8 @@ test('las consultas reciben una señal de vencimiento', async () => {
 test('no formatea evidencia de una fuente no reconocida', () => {
   assert.throws(() => formatEvidence({ hash, ledger: 10, source: 'Mainnet' }), /inválidos/);
 });
+
+test('CLI no imprime evidencia para un hash inválido', () => {
+  const result = spawnSync(process.execPath, [cli, 'horizon', 'bad'], { encoding: 'utf8' });
+  assert.equal(result.status, 1); assert.equal(result.stdout, '');
+});
