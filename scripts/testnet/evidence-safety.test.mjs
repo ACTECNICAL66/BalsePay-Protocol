@@ -178,3 +178,10 @@ test('CLI rechaza argumentos adicionales antes de contactar la red', () => {
   const result = spawnSync(process.execPath, [cli, 'rpc', hash, 'extra'], { encoding: 'utf8' });
   assert.equal(result.status, 2); assert.match(result.stderr, /Uso:/);
 });
+
+test('CLI explica su alcance sin consultar la red', () => {
+  const result = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8' });
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /solo lectura/);
+  assert.match(result.stdout, /No valida el tipo de operación/);
+});

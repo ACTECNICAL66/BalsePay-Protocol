@@ -3,7 +3,10 @@ import { formatEvidence, verifyHorizonTransaction, verifyRpcTransaction } from '
 
 const usage = 'Uso: node scripts/testnet/verify.mjs <horizon|rpc> <hash-de-transacción>';
 const [mode, hash, ...extra] = process.argv.slice(2);
-if (!['horizon', 'rpc'].includes(mode) || !hash || extra.length) {
+if (mode === '--help' && !hash && !extra.length) {
+  console.log(usage);
+  console.log('Consulta solo lectura: no firma ni envía. No valida el tipo de operación.');
+} else if (!['horizon', 'rpc'].includes(mode) || !hash || extra.length) {
   console.error(usage);
   process.exitCode = 2;
 } else {
