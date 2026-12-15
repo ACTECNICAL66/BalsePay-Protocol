@@ -473,3 +473,17 @@
   [data-theme='dark'] .feature-card, [data-theme='dark'] .wallet-card, [data-theme='dark'] .panel,
   [data-theme='dark'] .activity-card, [data-theme='dark'] .asset-details { background: #1c3224; }
 }
+
+/* The selected glass B is the brand mark across presentation and dashboard. */
+.landing-brand-icon, .brand-mark, .mobile-brand {
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.landing-brand-icon img, .brand-mark img, .mobile-brand img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.footer-logo { display: inline-flex; align-items: center; gap: 7px; }
+.footer-logo img { width: 24px; height: 24px; border-radius: 7px; box-shadow: 0 3px 10px rgba(28,89,61,.16); }
