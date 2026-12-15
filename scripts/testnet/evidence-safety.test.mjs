@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  HORIZON_URL, RPC_URL, TESTNET_PASSPHRASE, checkRpcNetwork,
+  formatEvidence, normalizeHash, requestJson, rpcRequest,
+  verifyHorizonTransaction, verifyRpcTransaction,
+} from './evidence.mjs';
+
+const hash = 'ab'.repeat(32);
+const ok = value => ({ ok: true, json: async () => value });
+const rpc = result => ({ jsonrpc: '2.0', id: 1, result });
+const rpcFetch = tx => async (_url, options) => ok(rpc(
+  JSON.parse(options.body).method === 'getNetwork' ? { passphrase: TESTNET_PASSPHRASE } : tx,
+));
+const horizonFetch = tx => async url => ok(url === `${HORIZON_URL}/`
+  ? { network_passphrase: TESTNET_PASSPHRASE } : tx);
+const cli = fileURLToPath(new URL('./verify.mjs', import.meta.url));
+
+test('el hash normalizado conserva exactamente 32 bytes', () => {
+  assert.equal(Buffer.from(normalizeHash('FF'.repeat(32)), 'hex').length, 32);
+});
