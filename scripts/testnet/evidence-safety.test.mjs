@@ -158,3 +158,9 @@ test('Horizon desactiva redirecciones al verificar red y transacción', async ()
   assert.deepEqual(urls, [`${HORIZON_URL}/`, `${HORIZON_URL}/transactions/${hash}`]);
   assert.equal(result.ledger, 12);
 });
+
+test('las consultas reciben una señal de vencimiento', async () => {
+  await requestJson('unused', {}, async (_url, options) => {
+    assert.ok(options.signal instanceof AbortSignal); return ok({});
+  });
+});
