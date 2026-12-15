@@ -173,3 +173,8 @@ test('CLI no imprime evidencia para un hash inválido', () => {
   const result = spawnSync(process.execPath, [cli, 'horizon', 'bad'], { encoding: 'utf8' });
   assert.equal(result.status, 1); assert.equal(result.stdout, '');
 });
+
+test('CLI rechaza argumentos adicionales antes de contactar la red', () => {
+  const result = spawnSync(process.execPath, [cli, 'rpc', hash, 'extra'], { encoding: 'utf8' });
+  assert.equal(result.status, 2); assert.match(result.stderr, /Uso:/);
+});
