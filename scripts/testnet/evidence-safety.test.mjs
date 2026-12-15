@@ -80,3 +80,7 @@ test('no consulta una transacción en un Horizon de otra red', async () => {
   await assert.rejects(verifyHorizonTransaction(hash, mock), /red Testnet/);
   assert.equal(calls, 1);
 });
+
+test('rechaza respuestas RPC con id distinto', async () => {
+  await assert.rejects(checkRpcNetwork(async () => ok({ ...rpc({ passphrase: TESTNET_PASSPHRASE }), id: 2 })), /RPC inválida/);
+});
