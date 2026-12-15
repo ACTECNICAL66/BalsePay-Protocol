@@ -46,3 +46,9 @@ test('rechaza números como identificadores', () => {
 test('rechaza separadores dentro del hash', () => {
   assert.throws(() => normalizeHash('ab'.repeat(31) + '/a'), /hexadecimales/);
 });
+
+test('no contacta el RPC si el hash es inválido', async () => {
+  let calls = 0;
+  await assert.rejects(verifyRpcTransaction('bad', async () => { calls++; }), /64 caracteres/);
+  assert.equal(calls, 0);
+});
