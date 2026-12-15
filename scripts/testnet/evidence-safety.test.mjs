@@ -116,3 +116,7 @@ test('rechaza ledgers fraccionarios en RPC', async () => {
 test('rechaza ledgers RPC fuera del rango entero seguro', async () => {
   await assert.rejects(verifyRpcTransaction(hash, rpcFetch({ status: 'SUCCESS', ledger: Number.MAX_SAFE_INTEGER + 1 })), /ledger válido/);
 });
+
+test('no acepta successful como texto en Horizon', async () => {
+  await assert.rejects(verifyHorizonTransaction(hash, horizonFetch({ hash, successful: 'true', ledger: 10 })), /no confirmó el hash/);
+});
