@@ -140,3 +140,11 @@ test('distingue límite HTTP del resultado de la transacción', async () => {
 test('no transforma una respuesta HTTP 503 en evidencia', async () => {
   await assert.rejects(requestJson('unused', {}, async () => ({ ok: false, status: 503 })), /HTTP 503/);
 });
+
+test('RPC desactiva redirecciones y consulta el endpoint fijo', async () => {
+  await checkRpcNetwork(async (url, options) => {
+    assert.equal(url, RPC_URL); assert.equal(options.redirect, 'error');
+    assert.equal(options.method, 'POST');
+    return ok(rpc({ passphrase: TESTNET_PASSPHRASE }));
+  });
+});
