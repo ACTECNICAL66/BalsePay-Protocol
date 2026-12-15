@@ -30,3 +30,7 @@ test('rechaza espacios alrededor de un hash', () => {
 test('rechaza prefijos 0x en lugar de truncar el hash', () => {
   assert.throws(() => normalizeHash(`0x${hash}`), /64 caracteres/);
 });
+
+test('rechaza caracteres Unicode parecidos a hexadecimales', () => {
+  assert.throws(() => normalizeHash('ａ'.repeat(64)), /hexadecimales/);
+});
