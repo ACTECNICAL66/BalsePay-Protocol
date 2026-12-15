@@ -38,3 +38,7 @@ test('rechaza caracteres Unicode parecidos a hexadecimales', () => {
 test('rechaza bytes crudos como identificadores', () => {
   assert.throws(() => normalizeHash(Buffer.alloc(32)), /64 caracteres/);
 });
+
+test('rechaza números como identificadores', () => {
+  assert.throws(() => normalizeHash(123n), /64 caracteres/);
+});
