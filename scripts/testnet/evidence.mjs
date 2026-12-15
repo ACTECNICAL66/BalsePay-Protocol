@@ -6,7 +6,7 @@ export const EXPLORER_URL = 'https://stellar.expert/explorer/testnet';
 
 /** Reject non-hashes before inserting user input into a request URL. */
 export function normalizeHash(value) {
-  if (typeof value !== 'string' || !/^[0-9a-fA-F]{64}$/.test(value)) {
+  if (typeof value !== 'string' || value.length !== 64 || !/^[0-9a-fA-F]+$/.test(value)) {
     throw new Error('El hash debe contener exactamente 64 caracteres hexadecimales.');
   }
   return value.toLowerCase();
@@ -30,13 +30,16 @@ export async function requestJson(url, options = {}, fetchImpl = fetch) {
 
 /** Make a read-only JSON-RPC request against the fixed Stellar Testnet RPC. */
 export async function rpcRequest(method, params = {}, fetchImpl = fetch) {
+  if (!['getNetwork', 'getTransaction'].includes(method)) {
+    throw new Error('El verificador solo permite consultas RPC de lectura.');
+  }
   const data = await requestJson(RPC_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     redirect: 'error',
   }, fetchImpl);
-  if (!data || data.jsonrpc !== '2.0' || data.id !== 1 || data.error || !data.result || typeof data.result !== 'object') {
+  if (!data || data.jsonrpc !== '2.0' || data.id !== 1 || data.error || !data.result || typeof data.result !== 'object' || Array.isArray(data.result)) {
     throw new Error('Respuesta RPC inválida o error de Testnet.');
   }
   return data.result;
@@ -53,7 +56,9 @@ export async function verifyRpcTransaction(inputHash, fetchImpl = fetch) {
   await checkRpcNetwork(fetchImpl);
   const result = await rpcRequest('getTransaction', { hash }, fetchImpl);
   if (result.status !== 'SUCCESS') {
-    throw new Error(`Transacción no confirmada como exitosa por RPC (estado: ${String(result.status)}).`);
+    if (result.status === 'NOT_FOUND') throw new Error('Transacción no confirmada: RPC no la encontró; revisá el explorador y el historial.');
+    if (result.status === 'FAILED') throw new Error('Transacción no confirmada como exitosa: RPC indica que falló.');
+    throw new Error('Transacción no confirmada: estado RPC inválido.');
   }
   if (!Number.isSafeInteger(result.ledger) || result.ledger <= 0) throw new Error('El RPC no devolvió un ledger válido.');
   return { hash, ledger: result.ledger, source: 'RPC Testnet' };

@@ -35,7 +35,7 @@ stellar --config-dir "$HOME/.config/balsepay-testnet" contract deploy \
 
 El comando interactúa con la red y consume XLM **de prueba**. Revisá la salida: el ID del contrato (`C…`), el hash WASM y los hashes de transacción son identificadores distintos. El despliegue puede incluir transacciones separadas para subir WASM y crear el contrato. Si la salida no muestra un hash o el resultado es ambiguo, revisá el historial Testnet de la cuenta en Stellar Expert antes de reintentar. No deduzcas ni inventes hashes. Guardá el ID y los hashes únicamente después de verificar que son de esa operación en Testnet.
 
-Un despliegue exitoso **no demuestra** que la bóveda sea segura ni que sus funciones hayan sido probadas. Para probar depósito y retiro reales hacen falta un token de prueba, identidades de depositante/beneficiario y autorización de cada actor; no se incluye una receta validada para esas invocaciones. La transacción de despliegue tampoco sustituye un pago desde BalsePay para la Misión 02.
+Un despliegue exitoso **no demuestra** que la bóveda sea segura ni que sus funciones hayan sido probadas. Para probar depósito y retiro reales hacen falta un token de prueba y autorización de cada actor; consultá la receta propuesta en [FUNCIONES-TESTNET.md](FUNCIONES-TESTNET.md), que todavía no fue validada de extremo a extremo. La transacción de despliegue tampoco sustituye un pago desde BalsePay para la Misión 02.
 
 ## 3. Pago real de prueba para la Misión 02
 
