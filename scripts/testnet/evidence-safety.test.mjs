@@ -42,3 +42,7 @@ test('rechaza bytes crudos como identificadores', () => {
 test('rechaza números como identificadores', () => {
   assert.throws(() => normalizeHash(123n), /64 caracteres/);
 });
+
+test('rechaza separadores dentro del hash', () => {
+  assert.throws(() => normalizeHash('ab'.repeat(31) + '/a'), /hexadecimales/);
+});
