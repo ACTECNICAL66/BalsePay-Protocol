@@ -120,3 +120,7 @@ test('rechaza ledgers RPC fuera del rango entero seguro', async () => {
 test('no acepta successful como texto en Horizon', async () => {
   await assert.rejects(verifyHorizonTransaction(hash, horizonFetch({ hash, successful: 'true', ledger: 10 })), /no confirmó el hash/);
 });
+
+test('rechaza una respuesta Horizon sin hash', async () => {
+  await assert.rejects(verifyHorizonTransaction(hash, horizonFetch({ successful: true, ledger: 10 })), /no confirmó el hash/);
+});
