@@ -96,3 +96,7 @@ test('no acepta un resultado RPC acompañado por error', async () => {
 test('rechaza respuesta RPC sin resultado', async () => {
   await assert.rejects(checkRpcNetwork(async () => ok({ jsonrpc: '2.0', id: 1 })), /RPC inválida/);
 });
+
+test('no transforma NOT_FOUND en fallo confirmado ni éxito', async () => {
+  await assert.rejects(verifyRpcTransaction(hash, rpcFetch({ status: 'NOT_FOUND' })), /no la encontró/);
+});
