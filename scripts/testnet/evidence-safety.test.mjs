@@ -26,3 +26,7 @@ test('rechaza espacios alrededor de un hash', () => {
   assert.throws(() => normalizeHash(` ${hash}`), /64 caracteres/);
   assert.throws(() => normalizeHash(`${hash} `), /64 caracteres/);
 });
+
+test('rechaza prefijos 0x en lugar de truncar el hash', () => {
+  assert.throws(() => normalizeHash(`0x${hash}`), /64 caracteres/);
+});
