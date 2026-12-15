@@ -52,3 +52,9 @@ test('no contacta el RPC si el hash es inválido', async () => {
   await assert.rejects(verifyRpcTransaction('bad', async () => { calls++; }), /64 caracteres/);
   assert.equal(calls, 0);
 });
+
+test('no contacta Horizon si el hash es inválido', async () => {
+  let calls = 0;
+  await assert.rejects(verifyHorizonTransaction('bad', async () => { calls++; }), /64 caracteres/);
+  assert.equal(calls, 0);
+});
