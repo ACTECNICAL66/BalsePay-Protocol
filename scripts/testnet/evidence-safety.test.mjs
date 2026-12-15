@@ -88,3 +88,7 @@ test('rechaza respuestas RPC con id distinto', async () => {
 test('rechaza versiones RPC diferentes de 2.0', async () => {
   await assert.rejects(checkRpcNetwork(async () => ok({ ...rpc({ passphrase: TESTNET_PASSPHRASE }), jsonrpc: '1.0' })), /RPC inválida/);
 });
+
+test('no acepta un resultado RPC acompañado por error', async () => {
+  await assert.rejects(checkRpcNetwork(async () => ok({ ...rpc({ passphrase: TESTNET_PASSPHRASE }), error: { code: -1 } })), /RPC inválida/);
+});
