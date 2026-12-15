@@ -34,3 +34,7 @@ test('rechaza prefijos 0x en lugar de truncar el hash', () => {
 test('rechaza caracteres Unicode parecidos a hexadecimales', () => {
   assert.throws(() => normalizeHash('ａ'.repeat(64)), /hexadecimales/);
 });
+
+test('rechaza bytes crudos como identificadores', () => {
+  assert.throws(() => normalizeHash(Buffer.alloc(32)), /64 caracteres/);
+});
