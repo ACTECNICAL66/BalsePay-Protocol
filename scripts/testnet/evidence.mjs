@@ -39,7 +39,7 @@ export async function rpcRequest(method, params = {}, fetchImpl = fetch) {
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     redirect: 'error',
   }, fetchImpl);
-  if (!data || data.jsonrpc !== '2.0' || data.id !== 1 || data.error || !data.result || typeof data.result !== 'object') {
+  if (!data || data.jsonrpc !== '2.0' || data.id !== 1 || data.error || !data.result || typeof data.result !== 'object' || Array.isArray(data.result)) {
     throw new Error('Respuesta RPC inválida o error de Testnet.');
   }
   return data.result;

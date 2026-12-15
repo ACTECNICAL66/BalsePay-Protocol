@@ -98,3 +98,9 @@ test('no imprime estados RPC arbitrarios en la terminal', async () => {
   }) });
   await assert.rejects(verifyRpcTransaction('a'.repeat(64), mock), error => !error.message.includes('\u001b') && /estado RPC inválido/.test(error.message));
 });
+
+test('rechaza respuestas RPC con resultado tipo array', async () => {
+  const { rpcRequest } = await import('./evidence.mjs');
+  const mock = async () => ({ ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: [] }) });
+  await assert.rejects(rpcRequest('getNetwork', {}, mock), /RPC inválida/);
+});
