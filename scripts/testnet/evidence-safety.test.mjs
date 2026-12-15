@@ -148,3 +148,13 @@ test('RPC desactiva redirecciones y consulta el endpoint fijo', async () => {
     return ok(rpc({ passphrase: TESTNET_PASSPHRASE }));
   });
 });
+
+test('Horizon desactiva redirecciones al verificar red y transacción', async () => {
+  const urls = [];
+  const result = await verifyHorizonTransaction(hash, async (url, options) => {
+    urls.push(url); assert.equal(options.redirect, 'error');
+    return ok(url === `${HORIZON_URL}/` ? { network_passphrase: TESTNET_PASSPHRASE } : { hash, successful: true, ledger: 12 });
+  });
+  assert.deepEqual(urls, [`${HORIZON_URL}/`, `${HORIZON_URL}/transactions/${hash}`]);
+  assert.equal(result.ledger, 12);
+});
