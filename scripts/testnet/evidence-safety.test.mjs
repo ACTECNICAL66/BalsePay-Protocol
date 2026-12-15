@@ -164,3 +164,7 @@ test('las consultas reciben una señal de vencimiento', async () => {
     assert.ok(options.signal instanceof AbortSignal); return ok({});
   });
 });
+
+test('no formatea evidencia de una fuente no reconocida', () => {
+  assert.throws(() => formatEvidence({ hash, ledger: 10, source: 'Mainnet' }), /inválidos/);
+});
