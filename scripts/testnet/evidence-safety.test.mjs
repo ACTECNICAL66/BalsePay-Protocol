@@ -73,3 +73,10 @@ test('detiene la consulta RPC al detectar otra red', async () => {
 test('rechaza metadatos de red nulos en Horizon', async () => {
   await assert.rejects(verifyHorizonTransaction(hash, async () => ok(null)), /red Testnet/);
 });
+
+test('no consulta una transacción en un Horizon de otra red', async () => {
+  let calls = 0;
+  const mock = async () => { calls++; return ok({ network_passphrase: 'wrong' }); };
+  await assert.rejects(verifyHorizonTransaction(hash, mock), /red Testnet/);
+  assert.equal(calls, 1);
+});
