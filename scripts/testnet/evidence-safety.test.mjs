@@ -84,3 +84,7 @@ test('no consulta una transacción en un Horizon de otra red', async () => {
 test('rechaza respuestas RPC con id distinto', async () => {
   await assert.rejects(checkRpcNetwork(async () => ok({ ...rpc({ passphrase: TESTNET_PASSPHRASE }), id: 2 })), /RPC inválida/);
 });
+
+test('rechaza versiones RPC diferentes de 2.0', async () => {
+  await assert.rejects(checkRpcNetwork(async () => ok({ ...rpc({ passphrase: TESTNET_PASSPHRASE }), jsonrpc: '1.0' })), /RPC inválida/);
+});
