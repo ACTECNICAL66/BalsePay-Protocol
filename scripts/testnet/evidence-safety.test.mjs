@@ -136,3 +136,7 @@ test('rechaza un ledger Horizon con tipo incorrecto', async () => {
 test('distingue límite HTTP del resultado de la transacción', async () => {
   await assert.rejects(requestJson('unused', {}, async () => ({ ok: false, status: 429 })), /HTTP 429/);
 });
+
+test('no transforma una respuesta HTTP 503 en evidencia', async () => {
+  await assert.rejects(requestJson('unused', {}, async () => ({ ok: false, status: 503 })), /HTTP 503/);
+});
