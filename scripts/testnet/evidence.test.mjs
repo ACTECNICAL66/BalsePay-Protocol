@@ -78,3 +78,7 @@ test('la CLI rechaza argumentos inválidos sin contactar la red', async () => {
   assert.equal(invalidHash.status, 1);
   assert.match(invalidHash.stderr, /64 caracteres/);
 });
+
+test('rechaza un salto de línea después del hash', () => {
+  assert.throws(() => normalizeHash('a'.repeat(64) + '\n'), /64 caracteres/);
+});

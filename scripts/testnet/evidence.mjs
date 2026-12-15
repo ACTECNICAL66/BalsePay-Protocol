@@ -6,7 +6,7 @@ export const EXPLORER_URL = 'https://stellar.expert/explorer/testnet';
 
 /** Reject non-hashes before inserting user input into a request URL. */
 export function normalizeHash(value) {
-  if (typeof value !== 'string' || !/^[0-9a-fA-F]{64}$/.test(value)) {
+  if (typeof value !== 'string' || value.length !== 64 || !/^[0-9a-fA-F]+$/.test(value)) {
     throw new Error('El hash debe contener exactamente 64 caracteres hexadecimales.');
   }
   return value.toLowerCase();
