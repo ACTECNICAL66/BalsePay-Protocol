@@ -62,3 +62,10 @@ test('no contacta Horizon si el hash es inválido', async () => {
 test('rechaza RPC que omite la passphrase', async () => {
   await assert.rejects(checkRpcNetwork(async () => ok(rpc({}))), /red Testnet/);
 });
+
+test('detiene la consulta RPC al detectar otra red', async () => {
+  let calls = 0;
+  const mock = async () => { calls++; return ok(rpc({ passphrase: 'Public Global Stellar Network ; September 2015' })); };
+  await assert.rejects(verifyRpcTransaction(hash, mock), /red Testnet/);
+  assert.equal(calls, 1);
+});
