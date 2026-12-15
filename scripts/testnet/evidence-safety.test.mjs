@@ -112,3 +112,7 @@ test('rechaza estados RPC desconocidos', async () => {
 test('rechaza ledgers fraccionarios en RPC', async () => {
   await assert.rejects(verifyRpcTransaction(hash, rpcFetch({ status: 'SUCCESS', ledger: 1.5 })), /ledger válido/);
 });
+
+test('rechaza ledgers RPC fuera del rango entero seguro', async () => {
+  await assert.rejects(verifyRpcTransaction(hash, rpcFetch({ status: 'SUCCESS', ledger: Number.MAX_SAFE_INTEGER + 1 })), /ledger válido/);
+});
