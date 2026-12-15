@@ -21,3 +21,8 @@ const cli = fileURLToPath(new URL('./verify.mjs', import.meta.url));
 test('el hash normalizado conserva exactamente 32 bytes', () => {
   assert.equal(Buffer.from(normalizeHash('FF'.repeat(32)), 'hex').length, 32);
 });
+
+test('rechaza espacios alrededor de un hash', () => {
+  assert.throws(() => normalizeHash(` ${hash}`), /64 caracteres/);
+  assert.throws(() => normalizeHash(`${hash} `), /64 caracteres/);
+});
