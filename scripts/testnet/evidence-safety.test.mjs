@@ -104,3 +104,7 @@ test('no transforma NOT_FOUND en fallo confirmado ni éxito', async () => {
 test('identifica una transacción RPC fallida', async () => {
   await assert.rejects(verifyRpcTransaction(hash, rpcFetch({ status: 'FAILED' })), /falló/);
 });
+
+test('rechaza estados RPC desconocidos', async () => {
+  await assert.rejects(verifyRpcTransaction(hash, rpcFetch({ status: 'PENDING' })), /estado RPC inválido/);
+});
