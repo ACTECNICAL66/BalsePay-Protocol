@@ -56,7 +56,9 @@ export async function verifyRpcTransaction(inputHash, fetchImpl = fetch) {
   await checkRpcNetwork(fetchImpl);
   const result = await rpcRequest('getTransaction', { hash }, fetchImpl);
   if (result.status !== 'SUCCESS') {
-    throw new Error(`Transacción no confirmada como exitosa por RPC (estado: ${String(result.status)}).`);
+    if (result.status === 'NOT_FOUND') throw new Error('Transacción no confirmada: RPC no la encontró; revisá el explorador y el historial.');
+    if (result.status === 'FAILED') throw new Error('Transacción no confirmada como exitosa: RPC indica que falló.');
+    throw new Error('Transacción no confirmada: estado RPC inválido.');
   }
   if (!Number.isSafeInteger(result.ledger) || result.ledger <= 0) throw new Error('El RPC no devolvió un ledger válido.');
   return { hash, ledger: result.ledger, source: 'RPC Testnet' };

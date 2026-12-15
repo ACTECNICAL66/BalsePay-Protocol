@@ -89,3 +89,12 @@ test('no permite enviar transacciones mediante el cliente RPC', async () => {
   await assert.rejects(rpcRequest('sendTransaction', {}, async () => { called = true; }), /solo permite consultas/);
   assert.equal(called, false);
 });
+
+test('no imprime estados RPC arbitrarios en la terminal', async () => {
+  const { verifyRpcTransaction, TESTNET_PASSPHRASE } = await import('./evidence.mjs');
+  const mock = async (_url, options) => ({ ok: true, json: async () => ({
+    jsonrpc: '2.0', id: 1,
+    result: JSON.parse(options.body).method === 'getNetwork' ? { passphrase: TESTNET_PASSPHRASE } : { status: '\u001b[2J' },
+  }) });
+  await assert.rejects(verifyRpcTransaction('a'.repeat(64), mock), error => !error.message.includes('\u001b') && /estado RPC inválido/.test(error.message));
+});
