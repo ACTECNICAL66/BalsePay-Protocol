@@ -30,6 +30,9 @@ export async function requestJson(url, options = {}, fetchImpl = fetch) {
 
 /** Make a read-only JSON-RPC request against the fixed Stellar Testnet RPC. */
 export async function rpcRequest(method, params = {}, fetchImpl = fetch) {
+  if (!['getNetwork', 'getTransaction'].includes(method)) {
+    throw new Error('El verificador solo permite consultas RPC de lectura.');
+  }
   const data = await requestJson(RPC_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

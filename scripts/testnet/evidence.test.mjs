@@ -82,3 +82,10 @@ test('la CLI rechaza argumentos inválidos sin contactar la red', async () => {
 test('rechaza un salto de línea después del hash', () => {
   assert.throws(() => normalizeHash('a'.repeat(64) + '\n'), /64 caracteres/);
 });
+
+test('no permite enviar transacciones mediante el cliente RPC', async () => {
+  const { rpcRequest } = await import('./evidence.mjs');
+  let called = false;
+  await assert.rejects(rpcRequest('sendTransaction', {}, async () => { called = true; }), /solo permite consultas/);
+  assert.equal(called, false);
+});
