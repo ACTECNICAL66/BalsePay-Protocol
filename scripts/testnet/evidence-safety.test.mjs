@@ -132,3 +132,7 @@ test('rechaza un ledger negativo de Horizon', async () => {
 test('rechaza un ledger Horizon con tipo incorrecto', async () => {
   await assert.rejects(verifyHorizonTransaction(hash, horizonFetch({ hash, successful: true, ledger: '10' })), /ledger válido/);
 });
+
+test('distingue límite HTTP del resultado de la transacción', async () => {
+  await assert.rejects(requestJson('unused', {}, async () => ({ ok: false, status: 429 })), /HTTP 429/);
+});
