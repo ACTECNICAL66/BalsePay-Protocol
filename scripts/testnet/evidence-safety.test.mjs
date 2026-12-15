@@ -108,3 +108,7 @@ test('identifica una transacción RPC fallida', async () => {
 test('rechaza estados RPC desconocidos', async () => {
   await assert.rejects(verifyRpcTransaction(hash, rpcFetch({ status: 'PENDING' })), /estado RPC inválido/);
 });
+
+test('rechaza ledgers fraccionarios en RPC', async () => {
+  await assert.rejects(verifyRpcTransaction(hash, rpcFetch({ status: 'SUCCESS', ledger: 1.5 })), /ledger válido/);
+});
