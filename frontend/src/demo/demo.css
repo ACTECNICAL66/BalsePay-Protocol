@@ -32,3 +32,7 @@
 .demo-transcript p { margin: 10px 0; }
 .demo-transcript summary:focus-visible { outline: 3px solid #27895e; outline-offset: 3px; border-radius: 3px; }
 [data-theme='dark'] .demo-transcript { color: #d7eddb; }
+.demo-download { display: inline-flex; align-items: center; gap: 7px; margin: 12px 6px 0; color: #286b49; font-size: 12px; font-weight: 700; }
+.demo-error { margin: 12px 6px 0; color: #8f3f32; font-size: 12px; line-height: 1.5; }
+[data-theme='dark'] .demo-download { color: #c2eacb; }
+[data-theme='dark'] .demo-error { color: #ffd0bf; }
