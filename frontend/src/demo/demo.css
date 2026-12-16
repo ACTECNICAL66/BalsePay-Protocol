@@ -26,3 +26,9 @@
   .demo-disclaimer, .demo-player { background: #f4faf3; -webkit-backdrop-filter: none; backdrop-filter: none; }
   [data-theme='dark'] .demo-disclaimer, [data-theme='dark'] .demo-player { background: #203829; }
 }
+
+.demo-transcript { padding: 10px 6px 3px; color: #385f48; font-size: 12px; line-height: 1.65; }
+.demo-transcript summary { width: fit-content; cursor: pointer; font-weight: 700; }
+.demo-transcript p { margin: 10px 0; }
+.demo-transcript summary:focus-visible { outline: 3px solid #27895e; outline-offset: 3px; border-radius: 3px; }
+[data-theme='dark'] .demo-transcript { color: #d7eddb; }

@@ -1,5 +1,6 @@
 import { Film } from 'lucide-react';
 import './demo.css';
+import { demoTranscript } from './transcript';
 
 const mediaRoot = `${import.meta.env.BASE_URL}media/`;
 
@@ -18,6 +19,10 @@ export function DemoSection() {
         <track kind="captions" src={`${mediaRoot}balsepay-demo.es.vtt`} srcLang="es" label="Español" default/>
         Tu navegador no puede reproducir el video.
       </video>
+      <details className="demo-transcript">
+        <summary>Leer la transcripción</summary>
+        <div>{demoTranscript.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div>
+      </details>
     </div>
   </section>;
 }
