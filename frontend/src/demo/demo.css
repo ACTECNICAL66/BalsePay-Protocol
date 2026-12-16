@@ -36,3 +36,6 @@
 .demo-error { margin: 12px 6px 0; color: #8f3f32; font-size: 12px; line-height: 1.5; }
 [data-theme='dark'] .demo-download { color: #c2eacb; }
 [data-theme='dark'] .demo-error { color: #ffd0bf; }
+.hero-actions { flex-wrap: wrap; row-gap: 14px; }
+.hero-demo-link { display: inline-flex; align-items: center; gap: 6px; color: #33744f; font-size: 12px; font-weight: 700; }
+[data-theme='dark'] .hero-demo-link { color: #bde7c5; }
