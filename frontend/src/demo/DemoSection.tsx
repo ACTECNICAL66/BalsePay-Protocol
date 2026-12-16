@@ -1,4 +1,5 @@
 import { Film } from 'lucide-react';
+import './demo.css';
 
 const mediaRoot = `${import.meta.env.BASE_URL}media/`;
 
