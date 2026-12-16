@@ -1,0 +1,22 @@
+import { Film } from 'lucide-react';
+
+const mediaRoot = `${import.meta.env.BASE_URL}media/`;
+
+/** Product walkthrough, deliberately labelled as a demonstration without a real payment. */
+export function DemoSection() {
+  return <section className="demo-section landing-section" id="demo" aria-labelledby="demo-title">
+    <div className="demo-copy">
+      <div className="landing-overline"><span/> CONOCÉ BALSEPAY</div>
+      <h2 id="demo-title">Mirá cómo <em>funciona.</em></h2>
+      <p>Un recorrido corto por las herramientas de pago y cobro, paso a paso.</p>
+      <p className="demo-disclaimer"><Film size={16} aria-hidden="true"/> Demostración de interfaz con datos de ejemplo. No muestra una transacción real.</p>
+    </div>
+    <div className="demo-player">
+      <video controls playsInline preload="none" poster={`${mediaRoot}balsepay-demo-portada.webp`} aria-label="Demostración de la interfaz de BalsePay, duración 1 minuto y 25 segundos">
+        <source src={`${mediaRoot}balsepay-demo.mp4`} type="video/mp4"/>
+        <track kind="captions" src={`${mediaRoot}balsepay-demo.es.vtt`} srcLang="es" label="Español" default/>
+        Tu navegador no puede reproducir el video.
+      </video>
+    </div>
+  </section>;
+}
