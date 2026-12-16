@@ -1,0 +1,54 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.300
+Hola, esto es BalsePay: una aplicación para enviar
+y solicitar pagos en Stellar.
+
+00:00:05.300 --> 00:00:10.500
+La propuesta reúne herramientas de pago
+en una interfaz sencilla,
+
+00:00:10.500 --> 00:00:16.380
+pensada para acompañarte desde el primer paso
+hasta la revisión de una operación.
+
+00:00:16.380 --> 00:00:22.800
+En la pantalla principal podés explorar el envío
+a varias cuentas, crear una solicitud de cobro
+
+00:00:22.800 --> 00:00:26.300
+y conectar tu billetera Freighter.
+
+00:00:26.300 --> 00:00:32.150
+BalsePay trabaja con dos redes: Testnet para pruebas
+y Mainnet para operaciones reales.
+
+00:00:32.150 --> 00:00:37.300
+En el panel elegimos Testnet. El estado indica que
+la billetera todavía no está conectada.
+
+00:00:37.300 --> 00:00:47.550
+La aplicación te invita a verificar la red de Freighter
+y a revisar cada operación antes de autorizarla.
+
+00:00:47.550 --> 00:00:52.800
+En Pago al Toque podemos agregar destinatarios
+y repartir un monto.
+
+00:00:52.800 --> 00:00:59.400
+Este formulario usa datos de ejemplo: muestra cómo se
+prepara el pago y calcula el total, sin incluir la comisión.
+
+00:00:59.400 --> 00:01:05.270
+Aquí no se firma ni se envía ninguna transacción.
+
+00:01:05.270 --> 00:01:12.500
+También podés preparar una solicitud de cobro para
+compartir por enlace o código QR una vez conectada la billetera.
+
+00:01:12.500 --> 00:01:20.200
+Esta es una demostración de la interfaz: la transacción real
+y su comprobante en Stellar siguen pendientes.
+
+00:01:20.200 --> 00:01:24.640
+BalsePay: tu dinero, a tu ritmo.
