@@ -21,6 +21,12 @@ describe('intents SEP-7', () => {
   it('rechaza entradas desconocidas o ambiguas', () => {
     for (const suffix of ['&amount=1&amount=2','&callback=url%3Ahttps%3A%2F%2Fevil.example','&signature=123','&asset_code=USD','&network_passphrase=wrong','&memo_type=MEMO_HASH&memo=x','&msg=%ZZ']) expect(() => parseSep7(`web+stellar:pay?destination=${account}${suffix}`)).toThrow();
   });
+  it('rechaza codificación inválida y caracteres de control sin normalizarlos', () => {
+    for (const suffix of ['&msg=%FF', '&msg=%C3%28', '&msg=%', '&msg=hola\nmundo', '&msg=sin%20fin%0']) {
+      expect(() => parseSep7(`web+stellar:pay?destination=${account}${suffix}`)).toThrow();
+    }
+    expect(parseSep7(`web+stellar:pay?destination=${account}&msg=ol%C3%A1`)).toMatchObject({message:'olá'});
+  });
   it('valida montos y memo', () => {
     expect(() => createIntent({network:'testnet', destination:account, asset:{type:'native'}, amount:'0'})).toThrow();
     expect(() => createIntent({network:'testnet', destination:account, asset:{type:'native'}, memo:{type:'text',value:'😀'.repeat(8)}})).toThrow();

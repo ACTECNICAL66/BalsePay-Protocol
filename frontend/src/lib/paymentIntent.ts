@@ -36,8 +36,12 @@ export function buildSep7(intent: PaymentIntent): string {
 
 /** Strict supported subset. Reject callbacks/signatures rather than misrepresent trust. */
 export function parseSep7(uri: string): PaymentIntent {
-  if (uri.length > 4000 || !uri.startsWith('web+stellar:pay?') || uri.includes('#') || /%(?![0-9a-fA-F]{2})/.test(uri)) throw new Error('URI SEP-7 pay inválida.');
-  const params = new URLSearchParams(uri.slice('web+stellar:pay?'.length));
+  if (uri.length > 4000 || !uri.startsWith('web+stellar:pay?') || uri.includes('#') || /[\u0000-\u0020\u007f]/.test(uri)) throw new Error('URI SEP-7 pay inválida.');
+  const query = uri.slice('web+stellar:pay?'.length);
+  // URLSearchParams silently replaces malformed UTF-8; reject it before parsing.
+  try { for (const part of query.split(/[&=]/)) decodeURIComponent(part.replaceAll('+', ' ')); }
+  catch { throw new Error('Codificación de URI SEP-7 inválida.'); }
+  const params = new URLSearchParams(query);
   const supported = new Set(['destination', 'amount', 'asset_code', 'asset_issuer', 'memo', 'memo_type', 'msg', 'network_passphrase']);
   for (const key of params.keys()) if (!supported.has(key) || params.getAll(key).length !== 1) throw new Error('Parámetro no compatible o duplicado. No se verifica la firma ni se admiten callbacks.');
   const destination = params.get('destination') ?? '';
