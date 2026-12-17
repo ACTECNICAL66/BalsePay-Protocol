@@ -102,6 +102,12 @@ La app valida los datos y prepara la transacción; Freighter solicita la aprobac
 | `scripts/testnet/` | Verificador de evidencia de solo lectura y pruebas con mocks. |
 | `docs/` | Guías de Testnet, demo, despliegue y registro de evidencia. |
 
+## Estado y límites
+
+- La interfaz envía **XLM**; no ofrece una pantalla de bóveda ni invoca el contrato experimental.
+- Las pruebas automatizadas y la demo de interfaz **no sustituyen** una transacción Stellar real ni una auditoría.
+- El estado de evidencia documentado está en [registro de transacciones](docs/DEPLOYMENT_TXS.md); no se deben presentar hashes o despliegues no verificados.
+- Más detalles del contrato, sus riesgos y pruebas en [contracts/vault/README.md](contracts/vault/README.md).
 
 ---
 
