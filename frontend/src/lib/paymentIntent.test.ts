@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Keypair, MuxedAccount } from '@stellar/stellar-sdk';
+import { Account, Keypair, MuxedAccount } from '@stellar/stellar-sdk';
 import { buildSep7, createIntent, parseSep7, validateDestination } from './paymentIntent';
 const account = Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(4)).publicKey();
 const other = Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(5)).publicKey();
@@ -7,7 +7,7 @@ describe('intents SEP-7', () => {
   it('conserva datos de Testnet y memo sin incluir id local', () => {
     const intent = createIntent({ network: 'testnet', destination: account, asset: { type:'native' }, amount:'1.0000001', memo:{type:'text',value:'Hola'}, message:'Una prueba' });
     const uri = buildSep7(intent);
-    expect(uri).toContain('network_passphrase='); expect(uri).not.toContain(intent.id);
+    expect(uri).toContain('network_passphrase='); expect(uri).toContain('Una%20prueba'); expect(uri).not.toContain(intent.id);
     expect(parseSep7(uri)).toMatchObject({ ...intent, id: expect.any(String) });
   });
   it('codifica un emisor y por defecto usa red pública', () => {
@@ -15,7 +15,7 @@ describe('intents SEP-7', () => {
     expect(parseSep7(buildSep7(i))).toMatchObject({ network:'mainnet', asset:i.asset, memo:i.memo });
   });
   it('acepta direcciones muxed y rechaza direcciones inválidas', () => {
-    const m = new MuxedAccount(new (requireAccount())(account, '0'), '123').accountId();
+    const m = new MuxedAccount(new Account(account, '0'), '123').accountId();
     expect(() => validateDestination(m)).not.toThrow(); expect(() => validateDestination('GNO')).toThrow();
   });
   it('rechaza entradas desconocidas o ambiguas', () => {
@@ -26,5 +26,3 @@ describe('intents SEP-7', () => {
     expect(() => createIntent({network:'testnet', destination:account, asset:{type:'native'}, memo:{type:'text',value:'😀'.repeat(8)}})).toThrow();
   });
 });
-import { Account } from '@stellar/stellar-sdk';
-function requireAccount() { return Account; }

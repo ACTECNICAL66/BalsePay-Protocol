@@ -31,7 +31,7 @@ export function buildSep7(intent: PaymentIntent): string {
   if (intent.memo) { params.set('memo', intent.memo.value); params.set('memo_type', intent.memo.type === 'text' ? 'MEMO_TEXT' : 'MEMO_ID'); }
   if (intent.message) params.set('msg', intent.message);
   if (intent.network === 'testnet') params.set('network_passphrase', NETWORKS.testnet.passphrase);
-  return `web+stellar:pay?${params.toString()}`;
+  return `web+stellar:pay?${params.toString().replaceAll('+', '%20')}`;
 }
 
 /** Strict supported subset. Reject callbacks/signatures rather than misrepresent trust. */
