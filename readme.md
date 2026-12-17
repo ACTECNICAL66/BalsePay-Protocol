@@ -91,6 +91,17 @@ flowchart LR
 
 La app valida los datos y prepara la transacción; Freighter solicita la aprobación y firma. Horizon recibe la transacción firmada y la envía a Stellar. El QR es una solicitud para compartir, no una transferencia. El prototipo Soroban de bóveda vive por separado y **no participa en este flujo web**.
 
+## Estructura del repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| `frontend/` | App React/TypeScript, estilos, integración con Freighter y demo. |
+| `frontend/src/config/` | Endpoints y passphrases de las redes. |
+| `frontend/src/lib/` | Validación, billetera, pagos y solicitudes de cobro. |
+| `contracts/vault/` | Prototipo experimental de bóveda Soroban y sus pruebas. |
+| `scripts/testnet/` | Verificador de evidencia de solo lectura y pruebas con mocks. |
+| `docs/` | Guías de Testnet, demo, despliegue y registro de evidencia. |
+
 
 ---
 
