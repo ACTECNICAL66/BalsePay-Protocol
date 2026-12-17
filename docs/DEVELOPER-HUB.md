@@ -27,3 +27,5 @@ npm run dev
 Abrí la app, creá una solicitud Testnet con una dirección válida, analizá el enlace generado, añadí y eliminá un contacto y firmá un evento con un secreto de prueba. Modificá el payload y verificá que la firma falle. No es necesario conectar una wallet ni enviar una transacción. Para probar la integración real de Freighter se necesita extensión, cuenta y red coincidentes; ningún test simulado demuestra una operación on-chain.
 
 La bóveda de `contracts/vault/` sigue siendo experimental, no auditada y sin integración con este hub. Ninguna función del simulador demuestra su despliegue o seguridad.
+
+Para revisar los archivos y funciones concretas, consultá el [inventario de implementación](INVENTARIO-DEVELOPER-HUB.md).
