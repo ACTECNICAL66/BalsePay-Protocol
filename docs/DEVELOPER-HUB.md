@@ -29,3 +29,5 @@ Abrí la app, creá una solicitud Testnet con una dirección válida, analizá e
 La bóveda de `contracts/vault/` sigue siendo experimental, no auditada y sin integración con este hub. Ninguna función del simulador demuestra su despliegue o seguridad.
 
 Para revisar los archivos y funciones concretas, consultá el [inventario de implementación](INVENTARIO-DEVELOPER-HUB.md).
+
+Los botones de copia de URI y snippet requieren permiso de portapapeles; si falla, podés seleccionar el texto y copiarlo manualmente. Para comparar el alcance con Cosmos Pay, consultá [la comparativa técnica](COMPARATIVA-COSMOS-PAY.md).

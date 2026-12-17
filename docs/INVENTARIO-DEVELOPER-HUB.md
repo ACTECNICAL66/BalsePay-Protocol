@@ -16,6 +16,8 @@ Este documento describe lo implementado, no una hoja de ruta ni una certificaci�
 - `frontend/src/lib/addressBook.ts`: valida alias/direcciones, evita alias duplicados, limita a 100 entradas y guarda/lee mediante `localStorage`. No sincroniza ni verifica titulares.
 - `frontend/src/lib/webhookSigner.ts`: genera eventos ficticios con `simulated: true` y firma/verifica el texto mediante HMAC-SHA256 en Web Crypto. No envía solicitudes de red.
 - `frontend/src/lib/embedSnippet.ts`: genera un enlace HTML estático, escapando separadores de parámetros; no es un SDK ni checkout.
+- `frontend/src/lib/clipboard.ts`: copia por acción del usuario, con error legible si el portapapeles no está disponible o deniega acceso.
+- `docs/COMPARATIVA-COSMOS-PAY.md`: compara la funcionalidad real del Hub con las características declaradas por el repositorio de Cosmos Pay.
 - `docs/DEVELOPER-HUB.md`: instrucciones de uso, pruebas y limitaciones de los flujos.
 
 ## Pruebas agregadas
@@ -25,6 +27,7 @@ Este documento describe lo implementado, no una hoja de ruta ni una certificaci�
 - `frontend/src/lib/addressBook.test.ts`: duplicados, direcciones y validación al cargar/guardar.
 - `frontend/src/lib/webhookSigner.test.ts`: eventos ficticios, vector HMAC conocido, límites, secreto distinto y alteración del mensaje.
 - `frontend/src/lib/embedSnippet.test.ts`: escape HTML y rechazo de enlaces inseguros.
+- `frontend/src/lib/clipboard.test.ts`: copia exacta y manejo de fallos del portapapeles.
 - `frontend/src/developer/DeveloperHub.test.tsx`: render y advertencias, incluyendo bloqueo ante agenda ilegible. Las pruebas unitarias no prueban una wallet o transacción real.
 
 ## Cómo revisar exactamente los cambios
