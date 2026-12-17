@@ -5,6 +5,7 @@ import type { Network, PaymentMemo, StellarAsset } from '../types/protocol';
 import { addAddress, loadAddressBook, saveAddressBook } from '../lib/addressBook';
 import { buildSep7, createIntent, parseSep7 } from '../lib/paymentIntent';
 import { embedSnippet } from '../lib/embedSnippet';
+import { copyText } from '../lib/clipboard';
 import { createDemoEvent, signDemoPayload, verifyDemoPayload } from '../lib/webhookSigner';
 import './developer.css';
 
@@ -13,7 +14,7 @@ export default function DeveloperHub({ network, address, networkVerified }: { ne
   const [destination, setDestination] = useState(''); const [amount, setAmount] = useState('');
   const [assetType, setAssetType] = useState<'native' | 'credit'>('native'); const [code, setCode] = useState(''); const [issuer, setIssuer] = useState('');
   const [memoType, setMemoType] = useState<'none' | 'text' | 'id'>('none'); const [memo, setMemo] = useState(''); const [message, setMessage] = useState('');
-  const [intent, setIntent] = useState<PaymentIntent | null>(null); const [incoming, setIncoming] = useState(''); const [error, setError] = useState('');
+  const [intent, setIntent] = useState<PaymentIntent | null>(null); const [incoming, setIncoming] = useState(''); const [error, setError] = useState(''); const [copyNotice, setCopyNotice] = useState('');
   const [contacts, setContacts] = useState<AddressBookEntry[]>(() => { try { return loadAddressBook(localStorage); } catch { return []; } });
   const [alias, setAlias] = useState(''); const [contactAddress, setContactAddress] = useState('');
   const [contactStorageInvalid] = useState(() => { try { loadAddressBook(localStorage); return false; } catch { return true; } });
@@ -21,7 +22,7 @@ export default function DeveloperHub({ network, address, networkVerified }: { ne
   const [eventType, setEventType] = useState<DemoEventType>('payment_intent.created'); const [secret, setSecret] = useState(''); const [payload, setPayload] = useState(''); const [signature, setSignature] = useState(''); const [eventNotice, setEventNotice] = useState('');
   const uri = intent ? buildSep7(intent) : '';
   function create(e: FormEvent) {
-    e.preventDefault(); setError(''); setIntent(null);
+    e.preventDefault(); setError(''); setCopyNotice(''); setIntent(null);
     try {
       const asset: StellarAsset = assetType === 'native' ? { type: 'native' } : { type: 'credit', code: code.trim(), issuer: issuer.trim() };
       const paymentMemo: PaymentMemo | undefined = memoType === 'none' ? undefined : { type: memoType, value: memo };
@@ -29,8 +30,12 @@ export default function DeveloperHub({ network, address, networkVerified }: { ne
     } catch (e) { setError(errorMessage(e)); }
   }
   function consume() {
-    setError(''); setIntent(null);
+    setError(''); setCopyNotice(''); setIntent(null);
     try { setIntent(parseSep7(incoming.trim())); } catch (e) { setError(errorMessage(e)); }
+  }
+  async function copyResult(text: string, label: string) {
+    try { await copyText(text, navigator.clipboard); setCopyNotice(`${label} copiado.`); }
+    catch (e) { setCopyNotice(errorMessage(e)); }
   }
   function addContact(e: FormEvent) {
     e.preventDefault();
@@ -68,7 +73,7 @@ export default function DeveloperHub({ network, address, networkVerified }: { ne
         </form>
         <div className="developer-import"><label>Analizar URI SEP-7 externa<textarea value={incoming} onChange={e => { setIncoming(e.target.value); setIntent(null); }} rows={2} placeholder="web+stellar:pay?…" /></label><button type="button" onClick={consume}>Analizar sin ejecutar</button><p>Solo se admite un subconjunto de SEP-7; se rechazan firmas, callbacks y parámetros desconocidos. Sin passphrase se interpreta Mainnet.</p></div>
         {error && <p className="developer-error" role="alert">{error}</p>}
-        {intent && <div className="developer-result" aria-live="polite"><h4>Borrador sin firmar · {intent.network === 'testnet' ? 'Testnet' : 'Mainnet'}</h4><p>Revisá el destino, activo, monto y red en la wallet antes de aprobar. La identidad del solicitante no está verificada.</p>{intent.network !== network && <p className="developer-error" role="alert">La red de este borrador no coincide con la seleccionada en el panel. No la cambia automáticamente.</p>}<dl><dt>Destino</dt><dd>{intent.destination}</dd><dt>Activo</dt><dd>{intent.asset.type === 'native' ? 'XLM nativo' : `${intent.asset.code} · emisor ${intent.asset.issuer} (no verificado)`}</dd><dt>Monto</dt><dd>{intent.amount ?? 'No especificado'}</dd><dt>Memo</dt><dd>{intent.memo ? `${intent.memo.type}: ${intent.memo.value}` : 'Sin memo'}</dd><dt>Mensaje informativo</dt><dd>{intent.message ?? 'Ninguno'}</dd><dt>ID local (no incluido en SEP-7)</dt><dd>{intent.id}</dd></dl><label>URI SEP-7<textarea readOnly value={uri} rows={3} onFocus={e => e.currentTarget.select()} /></label>{uri.length <= 1800 ? <QRCodeSVG value={uri} size={152} title="QR de solicitud SEP-7"/> : <p>URI demasiado larga para mostrar el QR; usá el texto del enlace.</p>}<p><a href={uri}>Abrir en una wallet externa compatible</a></p><label>Snippet HTML de enlace<textarea readOnly value={embedSnippet(uri)} rows={3} onFocus={e => e.currentTarget.select()} /></label><p>El snippet es un enlace estático: no incluye checkout, confirmación ni seguimiento.</p></div>}
+        {intent && <div className="developer-result" aria-live="polite"><h4>Borrador sin firmar · {intent.network === 'testnet' ? 'Testnet' : 'Mainnet'}</h4><p>Revisá el destino, activo, monto y red en la wallet antes de aprobar. La identidad del solicitante no está verificada.</p>{intent.network !== network && <p className="developer-error" role="alert">La red de este borrador no coincide con la seleccionada en el panel. No la cambia automáticamente.</p>}<dl><dt>Destino</dt><dd>{intent.destination}</dd><dt>Activo</dt><dd>{intent.asset.type === 'native' ? 'XLM nativo' : `${intent.asset.code} · emisor ${intent.asset.issuer} (no verificado)`}</dd><dt>Monto</dt><dd>{intent.amount ?? 'No especificado'}</dd><dt>Memo</dt><dd>{intent.memo ? `${intent.memo.type}: ${intent.memo.value}` : 'Sin memo'}</dd><dt>Mensaje informativo</dt><dd>{intent.message ?? 'Ninguno'}</dd><dt>ID local (no incluido en SEP-7)</dt><dd>{intent.id}</dd></dl><label>URI SEP-7<textarea readOnly value={uri} rows={3} onFocus={e => e.currentTarget.select()} /></label><button type="button" onClick={() => void copyResult(uri, 'Enlace')}>Copiar URI SEP-7</button>{uri.length <= 1800 ? <QRCodeSVG value={uri} size={152} title="QR de solicitud SEP-7"/> : <p>URI demasiado larga para mostrar el QR; usá el texto del enlace.</p>}<p><a href={uri}>Abrir en una wallet externa compatible</a></p><label>Snippet HTML de enlace<textarea readOnly value={embedSnippet(uri)} rows={3} onFocus={e => e.currentTarget.select()} /></label><button type="button" onClick={() => void copyResult(embedSnippet(uri), 'Snippet')}>Copiar snippet HTML</button>{copyNotice && <p role="status">{copyNotice}</p>}<p>El snippet es un enlace estático: no incluye checkout, confirmación ni seguimiento.</p></div>}
       </div>
       <div className="developer-card"><h3>Agenda local</h3><p>Se guarda únicamente en este navegador; no sincroniza ni verifica titulares.</p><form className="developer-form" onSubmit={addContact}><label>Alias<input value={alias} onChange={e => setAlias(e.target.value)} maxLength={40} required /></label><label>Dirección G o M<input value={contactAddress} onChange={e => setContactAddress(e.target.value)} required /></label><button disabled={contactStorageInvalid}>Guardar contacto</button></form>{contactError && <p className="developer-error" role="alert">{contactError}</p>}<ul className="developer-contacts">{contacts.map((c, i) => <li key={c.alias}><span><strong>{c.alias}</strong><small>{c.address}</small></span><button type="button" onClick={() => removeContact(i)} aria-label={`Eliminar ${c.alias}`}>Eliminar</button></li>)}</ul></div>
       <div className="developer-card"><h3>Simulador de eventos</h3><p>Datos sintéticos, incluso «settled» y «unlocked». No indican pagos ni desbloqueos reales. Nunca pegues secretos de producción.</p><div className="developer-form"><label>Tipo de evento<select value={eventType} onChange={e => { setEventType(e.target.value as DemoEventType); setEventNotice(''); }}><option value="payment_intent.created">payment_intent.created</option><option value="payment.settled">payment.settled</option><option value="vault.unlocked">vault.unlocked</option></select></label><label>Secreto de prueba<input type="password" value={secret} onChange={e => { setSecret(e.target.value); setEventNotice(''); }} autoComplete="off" /></label><button type="button" onClick={() => void simulate()}>Generar y firmar ejemplo</button>{payload && <><label>Payload editable<textarea rows={8} value={payload} onChange={e => { setPayload(e.target.value); setEventNotice(''); }} /></label><label>HMAC-SHA256 hexadecimal<input value={signature} onChange={e => { setSignature(e.target.value); setEventNotice(''); }} /></label><button type="button" onClick={() => void verify()}>Verificar firma local</button></>}{eventNotice && <p role="status">{eventNotice}</p>}</div></div>
