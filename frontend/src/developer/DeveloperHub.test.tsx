@@ -1,8 +1,15 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import DeveloperHub from './DeveloperHub';
 
 describe('Developer Hub', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('impide sobrescribir una agenda local que no se pudo cargar', () => {
+    vi.stubGlobal('localStorage', { getItem: () => '{invalid', setItem: vi.fn() });
+    const html = renderToStaticMarkup(<DeveloperHub network="testnet" address="" networkVerified={false}/>);
+    expect(html).toContain('Para evitar sobrescribir datos');
+    expect(html).toContain('disabled="">Guardar contacto');
+  });
   it('presenta las funciones como herramientas locales y no como pagos reales', () => {
     const html = renderToStaticMarkup(<DeveloperHub network="testnet" address="" networkVerified={false}/>);
     expect(html).toContain('Developer Hub');
