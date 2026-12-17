@@ -12,6 +12,7 @@ import { checkWallet, connectWallet, getBalances } from './lib/wallet';
 import { ThemeToggle } from './ThemeToggle';
 import type { Theme } from './ThemeToggle';
 import Landing from './Landing';
+import DeveloperHub from './developer/DeveloperHub';
 import './style.css';
 import './liquid-glass.css';
 
@@ -133,6 +134,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
         <a href="#pagar"><Send size={18}/> Pago al Toque</a>
         <a href="#cobrar"><QrCode size={18}/> Cobro rápido</a>
         <a href="#actividad"><Activity size={18}/> Actividad</a>
+        <a href="#developer"><Link2 size={18}/> Developer Hub</a>
       </nav>
       <div className="side-bottom"><div className="side-note"><span className="side-note-icon"><Sparkles size={17}/></span><strong>Simple por diseño.</strong><p>Pagos en Stellar, sin vueltas y en un solo lugar.</p><a href="https://stellar.org" target="_blank" rel="noreferrer">Conocé Stellar <ArrowUpRight size={14}/></a></div><div className="powered"><span className="powered-mark">✳</span> Built on <strong>Stellar</strong></div></div>
     </aside>
@@ -143,6 +145,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
         <a href="#pagar"><Send size={16}/> Enviar</a>
         <a href="#cobrar"><QrCode size={16}/> Cobrar</a>
         <a href="#actividad"><Activity size={16}/> Actividad</a>
+        <a href="#developer"><Link2 size={16}/> Developer</a>
       </nav>
       <main className="content" id="contenido-principal">
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
@@ -184,6 +187,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
             <div className="panel-foot"><ShieldCheck size={14}/><span>El link no mueve fondos automáticamente.</span></div></section>
         </div>
         <section className="activity-section" id="actividad"><div className="activity-heading"><div><div className="eyebrow muted">SIEMPRE AL TANTO</div><h2>Actividad reciente</h2><p>Tus movimientos en {network === 'testnet' ? 'Testnet' : 'Mainnet'}, en un solo lugar.</p></div><span className="history-label"><span/> HISTORIAL LOCAL</span></div><div className="activity-card">{visibleHistory.length === 0 ? <div className="empty-activity"><span><Activity size={21}/></span><div><strong>Todavía no hay movimientos</strong><p>Cuando hagas una transacción, aparecerá acá.</p></div><a href="#pagar">Hacer un pago <ArrowRight size={15}/></a></div> : <ul className="history">{visibleHistory.map(r => <li key={`${r.network}:${r.hash}`}><span className="history-icon"><ArrowUpRight size={18}/></span><div className="history-info"><strong>{r.summary}</strong><span>{new Date(r.timestamp).toLocaleString('es-AR')}{r.ledger !== undefined ? ` · Ledger ${r.ledger}` : ''}</span><span className="history-hash" title={r.hash}>Hash: {shortAddress(r.hash)}</span></div><span className={`tx-status ${r.status}`}>{r.status === 'success' ? 'Confirmada' : r.status === 'pending' ? 'Pendiente' : 'Fallida'}</span><button className="copy-hash" type="button" onClick={() => void copy(r.hash, `hash:${r.hash}`)} aria-label={`Copiar hash ${r.hash}`} title="Copiar hash">{copied === `hash:${r.hash}` ? <Check size={17}/> : <Copy size={17}/>}</button><a href={transactionUrl(r.network, r.hash)} target="_blank" rel="noreferrer" aria-label={`Ver transacción ${r.hash} en Stellar Expert`} title="Abrir en Stellar Expert"><ExternalLink size={17}/></a></li>)}</ul>}</div><p className="activity-disclaimer">Guardado en este navegador. Si una transacción queda pendiente, verificá el hash antes de reintentar.</p></section>
+        <DeveloperHub network={network} address={address} networkVerified={networkVerified}/>
         <footer><span>© BalsePay Protocol <span className="footer-dot">·</span> Hecho para mover ideas.</span><span><Globe2 size={14}/> Stellar {network === 'testnet' ? 'Testnet' : 'Mainnet'} <span className="footer-dot">·</span> {busy && <LoaderCircle className="spin" size={14}/>} {statusText[status]}</span></footer>
         <p className="scope-note">Bóvedas Soroban aún no disponibles. Probá primero en Testnet. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">¿Necesitás Freighter? <ExternalLink size={12}/></a></p>
       </main>
