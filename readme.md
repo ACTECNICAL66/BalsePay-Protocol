@@ -26,6 +26,54 @@ Las capturas muestran la interfaz, no una transacción confirmada. En la [demo d
 - **Actividad reciente:** consultar el historial guardado en el navegador y abrir las transacciones en Stellar Expert. El historial local no reemplaza la consulta en red.
 - **Interfaz accesible:** usar temas claro y oscuro, navegación móvil y subtítulos o transcripción de la demo.
 
+## Ejecutar en local
+
+### Requisitos
+
+- Git y **Node.js 22.12 o superior**, con npm. Se probó con Node 22 y npm 10.
+- Para explorar la interfaz no necesitás una billetera. Para conectar y firmar, instalá [Freighter](https://www.freighter.app/) en un navegador compatible.
+- Para una prueba de pago real en Testnet necesitás cuentas de prueba válidas, fondos de prueba y conexión a Horizon. No se requieren claves privadas en el repositorio ni archivos `.env` para iniciar la interfaz.
+
+### Paso a paso
+
+```bash
+# 1. Cloná el repositorio
+git clone https://github.com/ACTECNICAL66/BalsePay-Protocol.git
+
+# 2. Entrá al frontend
+cd BalsePay-Protocol/frontend
+
+# 3. Instalá las dependencias fijadas en package-lock.json
+npm ci
+
+# 4. Iniciá el servidor de desarrollo
+npm run dev
+```
+
+Abrí en el navegador la **Local URL** que indique Vite, normalmente `http://localhost:5173/`. Si el puerto está ocupado, Vite indicará otro. Hacé clic en **Abrir app** para explorar el panel. Para detener el servidor, presioná `Ctrl+C` en la terminal.
+
+### Probar con Freighter en Testnet
+
+1. Elegí **Testnet** en la app y configurá la misma red en Freighter.
+2. Conectá tu billetera. Para enviar, usá una cuenta de prueba con XLM de prueba y cuentas destinatarias válidas. Consultá la [guía de Testnet](docs/TESTNET-GUIA.md).
+3. Ingresá direcciones y montos; revisá el resumen, la red y la comisión. Al continuar, Freighter pide autorización de firma.
+4. Si se confirma, consultá el hash y el resultado en el explorador. Si queda pendiente o hay un error de comunicación, **verificá el hash antes de volver a enviar**.
+
+**Mainnet usa activos reales.** No compartas frases semilla ni claves privadas; no firmes operaciones que no entiendas.
+
+### Pruebas y compilación
+
+Desde `frontend/`:
+
+```bash
+npm test               # Pruebas unitarias
+npm run test:coverage  # Pruebas con cobertura
+npm run build          # TypeScript + compilación de producción en dist/
+npm run preview        # Sirve el build localmente después de compilar
+```
+
+Las pruebas del verificador de evidencia se ejecutan desde la raíz con `node --test scripts/testnet/*.test.mjs`. Los mocks de estas pruebas no prueban una operación on-chain.
+
 
 ---
 
