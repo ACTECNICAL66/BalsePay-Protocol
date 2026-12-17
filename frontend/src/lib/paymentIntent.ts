@@ -16,7 +16,8 @@ export function createIntent(input: Omit<PaymentIntent, 'id'>): PaymentIntent {
   if (input.amount !== undefined) parseAmount(input.amount);
   validateMemo(input.memo);
   if (input.message !== undefined && (input.message.length > 300 || !input.message.trim())) throw new Error('El mensaje debe tener entre 1 y 300 caracteres.');
-  return { ...input, id: crypto.randomUUID() };
+  // Snapshot nested data so later form or caller mutations cannot silently alter a draft.
+  return { ...input, asset: { ...input.asset }, memo: input.memo ? { ...input.memo } : undefined, id: crypto.randomUUID() };
 }
 
 /** SEP-7 pay, unsigned; no callback, origin or signature claims. */

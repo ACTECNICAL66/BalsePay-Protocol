@@ -14,6 +14,14 @@ describe('intents SEP-7', () => {
     const i = createIntent({ network:'mainnet', destination:account, asset:{type:'credit',code:'USD',issuer:other}, memo:{type:'id',value:'42'} });
     expect(parseSep7(buildSep7(i))).toMatchObject({ network:'mainnet', asset:i.asset, memo:i.memo });
   });
+  it('toma una copia de los datos anidados al crear el borrador', () => {
+    const asset = { type: 'credit' as const, code: 'USD', issuer: other };
+    const memo = { type: 'text' as const, value: 'original' };
+    const draft = createIntent({ network:'testnet', destination:account, asset, memo });
+    asset.code = 'EUR'; memo.value = 'cambiado';
+    expect(draft.asset).toMatchObject({ code:'USD' });
+    expect(draft.memo).toEqual({ type:'text', value:'original' });
+  });
   it('acepta direcciones muxed y rechaza direcciones inválidas', () => {
     const m = new MuxedAccount(new Account(account, '0'), '123').accountId();
     expect(() => validateDestination(m)).not.toThrow(); expect(() => validateDestination('GNO')).toThrow();
