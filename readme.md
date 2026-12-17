@@ -74,6 +74,23 @@ npm run preview        # Sirve el build localmente después de compilar
 
 Las pruebas del verificador de evidencia se ejecutan desde la raíz con `node --test scripts/testnet/*.test.mjs`. Los mocks de estas pruebas no prueban una operación on-chain.
 
+## ¿Cómo se conecta con Stellar?
+
+```mermaid
+flowchart LR
+    U[Persona usuaria] -->|Ingresa pago o solicitud| APP[App web BalsePay]
+    APP -->|Solicita acceso y firma| W[Freighter]
+    W -->|Transacción firmada| APP
+    APP -->|Consulta cuenta y envía transacción| H[Horizon: Testnet o Mainnet]
+    H --> S[Red Stellar]
+    S --> H
+    H -->|Estado y ledger| APP
+    APP -->|Enlace de transacción| E[Stellar Expert]
+    APP -->|Solicitud para compartir| QR[Enlace o QR]
+```
+
+La app valida los datos y prepara la transacción; Freighter solicita la aprobación y firma. Horizon recibe la transacción firmada y la envía a Stellar. El QR es una solicitud para compartir, no una transferencia. El prototipo Soroban de bóveda vive por separado y **no participa en este flujo web**.
+
 
 ---
 
