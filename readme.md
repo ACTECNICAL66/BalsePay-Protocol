@@ -112,3 +112,7 @@ La app valida los datos y prepara la transacción; Freighter solicita la aprobac
 ---
 
 Proyecto de Alejandro Cantón ([@ACTECNICAL66](https://github.com/ACTECNICAL66)) para *Ship It Argentina: Builder Challenge (BAF × Stellar)*.
+
+## Developer Hub
+
+El panel incluye un laboratorio local para crear y analizar solicitudes SEP-7, explorar activos, mantener una agenda y simular firmas de eventos. No envía webhooks ni acredita pagos; Freighter sigue siendo la única wallet integrada directamente y la bóveda permanece experimental. Consultá la [guía y limitaciones](docs/DEVELOPER-HUB.md).
