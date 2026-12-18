@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test test/*.test.js",
-    "backup": "node src/backup-cli.js"
+    "backup": "node src/backup-cli.js",
+    "demo:testnet": "node scripts/run-testnet-demo.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
