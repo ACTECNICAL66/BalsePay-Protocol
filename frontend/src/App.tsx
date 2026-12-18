@@ -164,7 +164,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
         <a href="#developer"><Link2 size={16}/> Developer</a>
       </nav>
       <main className={`content ${activePage === 'market' ? 'market-page-content' : ''} ${activePage === 'vault' ? 'vault-page-content' : ''}`} id="contenido-principal">
-        {activePage === 'market' ? <MarketStats onBack={() => setActivePage('home')}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network}/> : <>
+        {activePage === 'market' ? <MarketStats onBack={() => setActivePage('home')}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network} xlmBalance={nativeBalance?.balance}/> : <>
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
         {network === 'mainnet' && <div className="alert warning" role="alert"><ShieldCheck size={19}/><span><strong>Estás en Mainnet.</strong> Las operaciones usan activos reales. Revisá cada detalle antes de firmar.</span></div>}
         {error && <div className="alert error" role="alert"><CircleHelp size={19}/><span>{error}</span><button className="icon-button" aria-label="Cerrar error" onClick={() => setError('')}><X size={17}/></button></div>}

@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { VaultDashboard } from './VaultDashboard';
 
 describe('panel de bóveda experimental', () => {
-  it('explica que no ejecuta transacciones y permite preparar un borrador', () => {
+  it('muestra precio de XLM, borradores y advertencia explícita de que no hay conexión on-chain', () => {
     const html = renderToStaticMarkup(<VaultDashboard address="" network="testnet"/>);
-    expect(html).toContain('Tu Bóveda');
-    expect(html).toContain('no está habilitada para operar');
+    expect(html).toContain('Una bóveda. Reglas claras.');
+    expect(html).toContain('STELLAR · XLM');
+    expect(html).toContain('CoinGecko');
     expect(html).toContain('Guardar borrador local');
-    expect(html).toContain('No hay bóvedas activas para mostrar');
-    expect(html).toContain('no firma ni envía transacciones');
+    expect(html).toContain('No conectado');
+    expect(html).toContain('Las liberaciones parciales no están en el contrato actual');
+    expect(html).toContain('no crear depósitos, reclamar premios ni liberar pagos en cadena');
+    expect(html).toContain('Sin movimientos en cadena');
   });
 });

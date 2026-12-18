@@ -1,6 +1,6 @@
 # La Bóveda: plan técnico y borrador experimental
 
-**Estado:** hay un borrador de contrato experimental en `contracts/vault/` y una pantalla de preparación de borradores en la app. La interfaz no se conecta al contrato: no hay dirección desplegada configurada ni cliente Soroban, por lo que no admite depósitos/retiros y no debe usarse con fondos. El contrato necesita pruebas de integración y auditoría antes de cualquier despliegue.
+**Estado:** hay un borrador de contrato experimental en `contracts/vault/` y una interfaz de bóveda con precio referencial XLM/USD, estimación del saldo de la wallet y preparación de borradores temporales/planes por hitos. La interfaz no se conecta al contrato: no hay dirección desplegada configurada ni cliente Soroban, por lo que no admite depósitos/retiros y no debe usarse con fondos. Los hitos se guardan solo como borrador; el contrato actual no admite pagos parciales. El contrato necesita pruebas de integración y auditoría antes de cualquier despliegue.
 
 ## Diseño propuesto para revisión
 
