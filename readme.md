@@ -116,3 +116,11 @@ Proyecto de Alejandro Cantón ([@ACTECNICAL66](https://github.com/ACTECNICAL66))
 ## Developer Hub
 
 El panel incluye un laboratorio local para crear y analizar solicitudes SEP-7, explorar activos, mantener una agenda y simular firmas de eventos. No envía webhooks ni acredita pagos; Freighter sigue siendo la única wallet integrada directamente y la bóveda permanece experimental. Consultá la [guía y limitaciones](docs/DEVELOPER-HUB.md).
+
+### API y checkout Testnet (prototipo)
+
+La primera fase añade una API local con SQLite y un checkout para solicitudes XLM Testnet. **La verificación manual depende de Horizon Testnet, aún no se probó con una transacción real y no está lista para producción**. Instrucciones, contrato y límites: [API Testnet](docs/API-TESTNET.md).
+
+La landing ofrece acceso al centro de operaciones de la API propia y un laboratorio visual ASCII decorativo, sin estado real de red. El centro requiere configurar el backend y el proxy descritos en la guía; una web estática por sí sola no habilita la API. Para respaldo local consistente de SQLite, consultá la sección de copias de la guía.
+
+La página de inicio está disponible en español e inglés desde el selector del encabezado. La aplicación, el checkout, el centro de operaciones, el video y la documentación siguen en español. La preferencia de la landing se guarda en el navegador cuando el almacenamiento está disponible. La evaluación de mercado y sus límites están en [Evaluación competitiva](docs/EVALUACION-COMPETITIVA.md).
