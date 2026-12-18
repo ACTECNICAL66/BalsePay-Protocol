@@ -1,7 +1,7 @@
 import balsepayLogo from './assets/balsepay-logo.webp';
 import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, Clipboard, Copy, ExternalLink, Eye, EyeOff, Fingerprint, Globe2, LayoutDashboard, Link2, LoaderCircle, LockKeyhole, LogOut, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Trash2, Wallet, X } from 'lucide-react';
+import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, Clipboard, Copy, ExternalLink, Eye, EyeOff, Fingerprint, Globe2, LayoutDashboard, Link2, LoaderCircle, LockKeyhole, LogOut, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Trash2, TrendingUp, Wallet, X } from 'lucide-react';
 import type { AssetBalance, InvoiceData, Network, OperationStatus, SplitRecipient, TxReceipt } from './types/protocol';
 import { createInvoiceLink, parseInvoiceLink } from './lib/qrInvoice';
 import { transactionUrl } from './config/networks';
@@ -14,6 +14,7 @@ import type { Theme } from './ThemeToggle';
 import Landing from './Landing';
 import DeveloperHub from './developer/DeveloperHub';
 import Checkout from './checkout/Checkout';
+import { MarketStats } from './MarketStats';
 import WebhookOperations from './operations/WebhookOperations';
 import './style.css';
 import './liquid-glass.css';
@@ -60,6 +61,7 @@ export default function App() {
 
 function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleTheme: () => void; onExit: () => void }) {
   const [network, setNetwork] = useState<Network>('testnet');
+  const [activePage, setActivePage] = useState<'home' | 'market'>('home');
   const [address, setAddress] = useState('');
   const [networkVerified, setNetworkVerified] = useState(false);
   const [balances, setBalances] = useState<AssetBalance[]>([]);
@@ -139,7 +141,8 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       <a className="brand" href="#landing-inicio" onClick={onExit} aria-label="BalsePay presentación"><span className="brand-mark"><img src={balsepayLogo} alt=""/></span><span>balse<span>pay</span><small>PROTOCOL</small></span></a>
       <div className="sidebar-label">TU ESPACIO</div>
       <nav className="sidebar-nav" aria-label="Navegación principal">
-        <a className="nav-active" href="#inicio"><LayoutDashboard size={18}/> Resumen <span className="nav-dot"/></a>
+        <a className={activePage === 'home' ? 'nav-active' : ''} href="#inicio" onClick={() => setActivePage('home')}><LayoutDashboard size={18}/> Resumen {activePage === 'home' && <span className="nav-dot"/>}</a>
+        <a className={activePage === 'market' ? 'nav-active' : ''} href="#market-stats" onClick={event => { event.preventDefault(); setActivePage('market'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><TrendingUp size={18}/> Mercado XLM {activePage === 'market' && <span className="nav-dot"/>}</a>
         <a href="#pagar"><Send size={18}/> Pago al Toque</a>
         <a href="#cobrar"><QrCode size={18}/> Cobro rápido</a>
         <a href="#actividad"><Activity size={18}/> Actividad</a>
@@ -148,15 +151,17 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       <div className="side-bottom"><div className="side-note"><span className="side-note-icon"><Sparkles size={17}/></span><strong>Simple por diseño.</strong><p>Pagos en Stellar, sin vueltas y en un solo lugar.</p><a href="https://stellar.org" target="_blank" rel="noreferrer">Conocé Stellar <ArrowUpRight size={14}/></a></div><div className="powered"><span className="powered-mark">✳</span> Built on <strong>Stellar</strong></div></div>
     </aside>
     <div className="app-main" id="inicio">
-      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación"><img src={balsepayLogo} alt=""/></button><span>Mi espacio <span className="top-separator">/</span> <strong>Resumen</strong></span></div><div className="top-actions"><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { setNetwork(e.target.value as Network); setBalances([]); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
+      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación"><img src={balsepayLogo} alt=""/></button><span>Mi espacio <span className="top-separator">/</span> <strong>{activePage === 'market' ? 'Mercado de Stellar' : 'Resumen'}</strong></span></div><div className="top-actions"><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { setNetwork(e.target.value as Network); setBalances([]); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
       <nav className="mobile-nav" aria-label="Navegación móvil">
-        <a href="#inicio"><LayoutDashboard size={16}/> Resumen</a>
+        <a href="#inicio" onClick={() => setActivePage('home')}><LayoutDashboard size={16}/> Resumen</a>
+        <a href="#market-stats" className={activePage === 'market' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('market'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><TrendingUp size={16}/> Mercado</a>
         <a href="#pagar"><Send size={16}/> Enviar</a>
         <a href="#cobrar"><QrCode size={16}/> Cobrar</a>
         <a href="#actividad"><Activity size={16}/> Actividad</a>
         <a href="#developer"><Link2 size={16}/> Developer</a>
       </nav>
-      <main className="content" id="contenido-principal">
+      <main className={`content ${activePage === 'market' ? 'market-page-content' : ''}`} id="contenido-principal">
+        {activePage === 'market' ? <MarketStats onBack={() => setActivePage('home')}/> : <>
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
         {network === 'mainnet' && <div className="alert warning" role="alert"><ShieldCheck size={19}/><span><strong>Estás en Mainnet.</strong> Las operaciones usan activos reales. Revisá cada detalle antes de firmar.</span></div>}
         {error && <div className="alert error" role="alert"><CircleHelp size={19}/><span>{error}</span><button className="icon-button" aria-label="Cerrar error" onClick={() => setError('')}><X size={17}/></button></div>}
@@ -197,6 +202,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
         </div>
         <section className="activity-section" id="actividad"><div className="activity-heading"><div><div className="eyebrow muted">SIEMPRE AL TANTO</div><h2>Actividad reciente</h2><p>Tus movimientos en {network === 'testnet' ? 'Testnet' : 'Mainnet'}, en un solo lugar.</p></div><span className="history-label"><span/> HISTORIAL LOCAL</span></div><div className="activity-card">{visibleHistory.length === 0 ? <div className="empty-activity"><span><Activity size={21}/></span><div><strong>Todavía no hay movimientos</strong><p>Cuando hagas una transacción, aparecerá acá.</p></div><a href="#pagar">Hacer un pago <ArrowRight size={15}/></a></div> : <ul className="history">{visibleHistory.map(r => <li key={`${r.network}:${r.hash}`}><span className="history-icon"><ArrowUpRight size={18}/></span><div className="history-info"><strong>{r.summary}</strong><span>{new Date(r.timestamp).toLocaleString('es-AR')}{r.ledger !== undefined ? ` · Ledger ${r.ledger}` : ''}</span><span className="history-hash" title={r.hash}>Hash: {shortAddress(r.hash)}</span></div><span className={`tx-status ${r.status}`}>{r.status === 'success' ? 'Confirmada' : r.status === 'pending' ? 'Pendiente' : 'Fallida'}</span><button className="copy-hash" type="button" onClick={() => void copy(r.hash, `hash:${r.hash}`)} aria-label={`Copiar hash ${r.hash}`} title="Copiar hash">{copied === `hash:${r.hash}` ? <Check size={17}/> : <Copy size={17}/>}</button><a href={transactionUrl(r.network, r.hash)} target="_blank" rel="noreferrer" aria-label={`Ver transacción ${r.hash} en Stellar Expert`} title="Abrir en Stellar Expert"><ExternalLink size={17}/></a></li>)}</ul>}</div><p className="activity-disclaimer">Guardado en este navegador. Si una transacción queda pendiente, verificá el hash antes de reintentar.</p></section>
         <DeveloperHub network={network} address={address} networkVerified={networkVerified}/>
+        </>}
         <footer><span>© BalsePay Protocol <span className="footer-dot">·</span> Hecho para mover ideas.</span><span><Globe2 size={14}/> Stellar {network === 'testnet' ? 'Testnet' : 'Mainnet'} <span className="footer-dot">·</span> {busy && <LoaderCircle className="spin" size={14}/>} {statusText[status]}</span></footer>
         <p className="scope-note">Bóvedas Soroban aún no disponibles. Probá primero en Testnet. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">¿Necesitás Freighter? <ExternalLink size={12}/></a></p>
       </main>

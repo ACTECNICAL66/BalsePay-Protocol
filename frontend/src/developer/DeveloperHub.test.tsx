@@ -18,11 +18,17 @@ describe('Developer Hub', () => {
     expect(html).toContain('Crear borrador en Testnet');
     expect(html).toContain('La bóveda es experimental');
     expect(html).toContain('sin conectar');
+    expect(html).toContain('developer-workflow');
+    expect(html).toContain('1 · Conectá');
+    expect(html).toContain('4 · Revisá');
   });
   it('advierte sobre Mainnet y no afirma verificación de una cuenta desconectada', () => {
     const html = renderToStaticMarkup(<DeveloperHub network="mainnet" address="" networkVerified={false}/>);
     expect(html).toContain('Mainnet puede usar activos reales');
     expect(html).toContain('Crear borrador en Mainnet');
     expect(html).toContain('sin conectar');
+    expect(html).toContain('developer-workflow');
+    expect(html).toContain('1 · Conectá');
+    expect(html).toContain('4 · Revisá');
   });
 });

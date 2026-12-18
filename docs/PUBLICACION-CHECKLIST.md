@@ -2,7 +2,7 @@
 
 ## Alcance
 
-La web y las herramientas de pago son experimentales. La API y el checkout son **solo Stellar Testnet**. No hay evidencia aquí de una transacción Testnet real completada ni una auditoría de seguridad. No usar fondos reales.
+La web y las herramientas de pago son experimentales. La API y el checkout son **solo Stellar Testnet**. Hay una transacción y operación consultadas en Horizon por el operador, sin contraste mediante otro proveedor: ver [registro](DEPLOYMENT_TXS.md). No hay auditoría de seguridad. No usar fondos reales.
 
 ## Antes de integrar los cambios
 
@@ -14,7 +14,7 @@ La web y las herramientas de pago son experimentales. La API y el checkout son *
 
 ## Para habilitar la API en un entorno controlado de pruebas
 
-Consultar [API-TESTNET.md](API-TESTNET.md). Requiere proceso Node, almacenamiento SQLite persistente y privado, HTTPS y proxy de `/api` del mismo origen. Vercel estático no proporciona ese almacenamiento ni un worker persistente automáticamente. Configurar secretos en el proveedor, nunca en el frontend. Desactivar el detector por defecto y no habilitar webhooks en redes no confiables: aún faltan mitigaciones de SSRF, aislamiento y seguridad productiva.
+Consultar [API-TESTNET.md](API-TESTNET.md). Requiere proceso Node, almacenamiento SQLite persistente y privado, HTTPS y proxy de `/api` del mismo origen. Vercel estático no proporciona ese almacenamiento ni un worker persistente automáticamente. Configurar secretos en el proveedor, nunca en el frontend. Desactivar el detector por defecto y no habilitar webhooks en redes no confiables: aunque hay mitigaciones SSRF experimentales, faltan aislamiento de red, revisión independiente y seguridad productiva.
 
 ## Validación y vuelta atrás
 

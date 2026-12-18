@@ -78,6 +78,10 @@ describe('envío atómico con Horizon simulado', () => {
     await expect(submitSplit(request, () => {}, r => receipts.push(r))).rejects.toThrow('firma rechazada');
     expect(mocks.submitTransaction).not.toHaveBeenCalled(); expect(receipts).toHaveLength(0);
   });
+  it('no envía si no se puede guardar el hash antes del envío', async () => {
+    await expect(submitSplit(request, () => {}, () => { throw new Error('almacenamiento no disponible'); })).rejects.toThrow('almacenamiento no disponible');
+    expect(mocks.submitTransaction).not.toHaveBeenCalled();
+  });
   it('no envía si la wallet devuelve otra transacción', async () => {
     const altered = new TransactionBuilder(new Account(source, '10'), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.payment({ destination, asset: Asset.native(), amount: '3' })).setTimeout(180).build();

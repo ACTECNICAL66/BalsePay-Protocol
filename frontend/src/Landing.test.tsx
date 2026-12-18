@@ -30,6 +30,10 @@ describe('presentación de BalsePay', () => {
     expect(html).toContain('id="primeros-pasos"');
     expect(html).toContain('Operaciones Testnet');
     expect(html).toContain('No representa el estado de la red');
+    expect(html).toContain('Mascota BalsePay sosteniendo un teléfono');
+    expect(html).toContain('class="cp-mascot-img"');
+    expect(html).toContain('id="precios"');
+    expect(html).toContain('Precios de un vistazo');
   });
   it('renders a complete English landing and makes the Spanish-only app explicit', () => {
     const html = renderToStaticMarkup(<Landing onEnter={() => undefined} theme="light" onToggleTheme={() => undefined} initialLanguage="en"/>);

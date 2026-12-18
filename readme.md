@@ -119,7 +119,7 @@ El panel incluye un laboratorio local para crear y analizar solicitudes SEP-7, e
 
 ### API y checkout Testnet (prototipo)
 
-La primera fase añade una API local con SQLite y un checkout para solicitudes XLM Testnet. **La verificación manual depende de Horizon Testnet, aún no se probó con una transacción real y no está lista para producción**. Instrucciones, contrato y límites: [API Testnet](docs/API-TESTNET.md). Para una prueba real controlada en una máquina con acceso a Stellar, consultá [ensayo Testnet](docs/DEMO-TESTNET-REAL.md); para riesgos y requisitos pendientes, [plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md).
+La primera fase añade una API local con SQLite y un checkout para solicitudes XLM Testnet. El operador reportó un ensayo y una consulta de la transacción y operación en Horizon con valores coincidentes; sus datos y límites figuran en el [registro de transacciones](docs/DEPLOYMENT_TXS.md), aún sin consulta desde este entorno ni contraste mediante otro proveedor. **El sistema no está listo para producción**. Instrucciones, contrato y límites: [API Testnet](docs/API-TESTNET.md). Para repetir la prueba con una versión compatible de Node, consultá [ensayo Testnet](docs/DEMO-TESTNET-REAL.md); para riesgos y requisitos pendientes, [plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md).
 
 La landing ofrece acceso al centro de operaciones de la API propia y un laboratorio visual ASCII decorativo, sin estado real de red. El centro requiere configurar el backend y el proxy descritos en la guía; una web estática por sí sola no habilita la API. Para respaldo local consistente de SQLite, consultá la sección de copias de la guía.
 

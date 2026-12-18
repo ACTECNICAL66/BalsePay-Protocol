@@ -15,14 +15,14 @@ export function checkoutToken(value: string, origin: string): string {
     path = `${url.pathname}${url.search}`;
   }
   const match = pathPattern.exec(path);
-  if (!match) throw new Error('Enlace de checkout inválido.');
+  if (!match) throw new Error('Enlace inválido. Pegá el enlace completo del checkout, no el memo.');
   return match[1];
 }
 async function post(path: string, key: string, body: object, idempotencyKey?: string): Promise<unknown> {
   const res = await fetch(path, { method:'POST', headers:{Authorization:`Bearer ${key}`, 'Content-Type':'application/json', ...(idempotencyKey ? {'Idempotency-Key':idempotencyKey} : {})}, body:JSON.stringify(body), cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(30000) });
   if (!res.ok) {
     if (res.status === 401) throw new Error('La clave es incorrecta o fue revocada.');
-    if (res.status === 404) throw new Error('No se encontró la solicitud para esta clave.');
+    if (res.status === 404) throw new Error('No se encontró la solicitud. Comprobá el enlace completo, la clave y la base de datos original; no vuelvas a pagar.');
     if (res.status === 409) throw new Error('La solicitud o transacción ya fue utilizada de otra manera.');
     if (res.status === 422) throw new Error('Horizon no encontró una transacción que coincida con la solicitud.');
     if (res.status === 503) throw new Error('El servicio no está disponible o le falta configuración.');
@@ -58,6 +58,6 @@ export async function verifyCheckout(key: string, link: string, hash: string, or
   const normalized = hash.trim().toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(normalized)) throw new Error('Ingresá un hash de transacción de 64 caracteres hexadecimales.');
   const result = validateCheckout(await post(`/api/v1/checkouts/${token}/verify`, key, {transactionHash:normalized}));
-  if (result.status !== 'verified' || result.verification.transactionHash !== normalized) throw new Error('La API no devolvió evidencia válida para ese hash.');
+  if ((result.status !== 'verified' && result.status !== 'review_required') || result.verification.transactionHash !== normalized) throw new Error('La API no devolvió evidencia válida para ese hash.');
   return result;
 }

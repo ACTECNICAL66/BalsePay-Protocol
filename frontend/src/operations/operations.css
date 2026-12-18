@@ -4,3 +4,14 @@
 .ops-payment-form{display:grid;gap:14px;margin-top:22px}.ops-payment-form label{display:grid;gap:7px;color:#dbe8f7;font-size:14px;font-weight:700}.ops-payment-form input{width:100%;min-width:0;border:1px solid #40536b;background:#09111e;color:#fff;padding:12px;border-radius:10px;font:inherit}.ops-payment-form button{justify-self:start}.ops-payment-verify{border-top:1px solid #293b52;padding-top:22px}.ops-payment-verify h3,.ops-payment-verify p{margin:0}.ops-payment-verify p{color:#acbbcf;line-height:1.5}.ops-payment-proof{margin-top:18px;padding:16px;border:1px solid #296b5c;background:#14332e;color:#acf3df;border-radius:12px;overflow-wrap:anywhere}.ops-payment-proof p{margin:8px 0}.ops-new-key a{align-self:center;color:#c7f6e8;font-weight:700}.ops-new-key p{overflow-wrap:anywhere}.ops-payment-form input:focus-visible{outline:3px solid #e4fc8f;outline-offset:3px}
 
 .ops-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}.ops-overview a{display:flex;flex-direction:column;gap:10px;min-width:0;padding:18px;border:1px solid #30485b;border-radius:16px;text-decoration:none;background:linear-gradient(145deg,#16293b,#102226);color:#edf9f7}.ops-overview a:hover{border-color:#81d9c2}.ops-overview a:focus-visible{outline:3px solid #e4fc8f;outline-offset:3px}.ops-overview span{color:#84dfc8;letter-spacing:.1em;font-size:10px;font-weight:700}.ops-overview strong{font-size:18px}.ops-overview small{color:#a9bac9;line-height:1.4}@media(max-width:800px){.ops-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:380px){.ops-overview{grid-template-columns:1fr}}
+
+/* Operations shares the glass language while preserving contrast. */
+.ops-page{background:radial-gradient(ellipse at 10% 0%,#183e35 0,transparent 37%),radial-gradient(ellipse at 90% 25%,#252e4a 0,transparent 40%),#0d171b}
+.ops-header,.ops-events,.ops-overview a,.ops-login,.ops-new-key,.ops-payment-proof{border-color:#ffffff24;box-shadow:0 16px 36px #0002,inset 0 1px 0 #ffffff12;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.ops-events,.ops-login{background:linear-gradient(145deg,#1c3435e8,#172631eb)}
+.ops-overview a{background:linear-gradient(145deg,#24443eeb,#1d303bef);border-radius:16px}
+.ops-overview a:hover{border-color:#8cdec09c;transform:translateY(-2px)}
+.ops-new-key,.ops-payment-proof{border-radius:16px}
+.ops-page :focus-visible{outline:3px solid #9ae6bf;outline-offset:3px}
+@media(prefers-reduced-transparency:reduce){.ops-header,.ops-events,.ops-overview a,.ops-login,.ops-new-key,.ops-payment-proof{backdrop-filter:none;-webkit-backdrop-filter:none}.ops-events,.ops-login{background:#1a3030}}
+@media(prefers-reduced-motion:reduce){.ops-overview a{transition:none}}
