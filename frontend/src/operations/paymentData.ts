@@ -1,0 +1,63 @@
+import { validateCheckout, type CheckoutData } from '../checkout/checkoutData';
+import { formatAmount, parseAmount, validateAccount } from '../lib/validators';
+
+export type Input = { destination: string; amount: string; description: string };
+export type CreatedCheckout = { path: string; checkout: CheckoutData };
+const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+const pathPattern = /^\/\?checkout=([A-Za-z0-9_-]{43})$/;
+
+export function checkoutToken(value: string, origin: string): string {
+  let path = value.trim();
+  if (!path.startsWith('/')) {
+    let url: URL;
+    try { url = new URL(path); } catch { throw new Error('Ingresá el enlace completo de tu instalación o su ruta de checkout.'); }
+    if (url.origin !== origin || url.username || url.password || url.hash) throw new Error('El enlace debe pertenecer a esta instalación y no contener fragmentos.');
+    path = `${url.pathname}${url.search}`;
+  }
+  const match = pathPattern.exec(path);
+  if (!match) throw new Error('Enlace de checkout inválido.');
+  return match[1];
+}
+async function post(path: string, key: string, body: object, idempotencyKey?: string): Promise<unknown> {
+  const res = await fetch(path, { method:'POST', headers:{Authorization:`Bearer ${key}`, 'Content-Type':'application/json', ...(idempotencyKey ? {'Idempotency-Key':idempotencyKey} : {})}, body:JSON.stringify(body), cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(30000) });
+  if (!res.ok) {
+    if (res.status === 401) throw new Error('La clave es incorrecta o fue revocada.');
+    if (res.status === 404) throw new Error('No se encontró la solicitud para esta clave.');
+    if (res.status === 409) throw new Error('La solicitud o transacción ya fue utilizada de otra manera.');
+    if (res.status === 422) throw new Error('Horizon no encontró una transacción que coincida con la solicitud.');
+    if (res.status === 503) throw new Error('El servicio no está disponible o le falta configuración.');
+    throw new Error(`La API rechazó la operación (HTTP ${res.status}).`);
+  }
+  return res.json();
+}
+export async function fetchAuthScope(key: string): Promise<string> {
+  const res = await fetch('/api/v1/auth-context', {headers:{Authorization:`Bearer ${key}`}, cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(10000)});
+  if (!res.ok) throw new Error('No se pudo identificar el ámbito de la clave.');
+  const body: unknown = await res.json();
+  if (!object(body) || typeof body.scope !== 'string' || (body.scope !== 'admin' && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.scope))) throw new Error('Ámbito de clave inválido.');
+  return body.scope;
+}
+export function validateCheckoutInput(input: Input): {amount: string; description: string} {
+  validateAccount(input.destination);
+  const amount = formatAmount(parseAmount(input.amount));
+  const description = input.description.trim();
+  if (input.description.length > 140 || /[\u0000-\u001f\u007f]/.test(input.description)) throw new Error('La descripción debe tener hasta 140 caracteres sin caracteres de control.');
+  return {amount, description};
+}
+export async function createCheckout(key: string, input: Input, idempotencyKey: string): Promise<CreatedCheckout> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(idempotencyKey)) throw new Error('Identificador de recuperación inválido.');
+  const {amount, description} = validateCheckoutInput(input);
+  const body = await post('/api/v1/payment-intents', key, {destination:input.destination, amount:input.amount, ...(description ? {description} : {})}, idempotencyKey);
+  if (!object(body) || typeof body.checkoutPath !== 'string' || !pathPattern.test(body.checkoutPath)) throw new Error('La API devolvió un enlace inválido.');
+  const checkout = validateCheckout(body.checkout);
+  if (checkout.destination !== input.destination || checkout.amount !== amount || checkout.description !== (description || null)) throw new Error('La respuesta no coincide con la solicitud.');
+  return {path:body.checkoutPath, checkout};
+}
+export async function verifyCheckout(key: string, link: string, hash: string, origin: string): Promise<CheckoutData> {
+  const token = checkoutToken(link, origin);
+  const normalized = hash.trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(normalized)) throw new Error('Ingresá un hash de transacción de 64 caracteres hexadecimales.');
+  const result = validateCheckout(await post(`/api/v1/checkouts/${token}/verify`, key, {transactionHash:normalized}));
+  if (result.status !== 'verified' || result.verification.transactionHash !== normalized) throw new Error('La API no devolvió evidencia válida para ese hash.');
+  return result;
+}

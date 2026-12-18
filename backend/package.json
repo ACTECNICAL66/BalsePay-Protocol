@@ -1,0 +1,18 @@
+{
+  "name": "balsepay-testnet-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0 <23"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js",
+    "backup": "node src/backup-cli.js",
+    "demo:testnet": "node scripts/run-testnet-demo.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

@@ -13,6 +13,8 @@ import { ThemeToggle } from './ThemeToggle';
 import type { Theme } from './ThemeToggle';
 import Landing from './Landing';
 import DeveloperHub from './developer/DeveloperHub';
+import Checkout from './checkout/Checkout';
+import WebhookOperations from './operations/WebhookOperations';
 import './style.css';
 import './liquid-glass.css';
 
@@ -39,6 +41,7 @@ function initialTheme(): Theme {
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const checkoutToken = new URL(window.location.href).searchParams.get('checkout');
   const [entered, setEntered] = useState(() => new URL(window.location.href).searchParams.has('destination'));
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -46,7 +49,13 @@ export default function App() {
     try { localStorage.setItem('balsepay.theme', theme); } catch { /* The theme still works for this session. */ }
   }, [theme]);
   const toggleTheme = () => setTheme(current => current === 'light' ? 'dark' : 'light');
-  return <><a className="skip-link" href="#contenido-principal">Saltar al contenido</a>{entered ? <Dashboard theme={theme} onToggleTheme={toggleTheme} onExit={() => setEntered(false)}/> : <Landing theme={theme} onToggleTheme={toggleTheme} onEnter={() => setEntered(true)}/>}</>;
+  const enter = (target?: string) => {
+    setEntered(true);
+    if (target) window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 0);
+  };
+  if (checkoutToken !== null) return <Checkout token={checkoutToken}/>;
+  if (new URL(window.location.href).searchParams.get('operations') === 'webhooks') return <WebhookOperations/>;
+  return entered ? <><a className="skip-link" href="#contenido-principal">Saltar al contenido</a><Dashboard theme={theme} onToggleTheme={toggleTheme} onExit={() => setEntered(false)}/></> : <Landing theme={theme} onToggleTheme={toggleTheme} onEnter={enter}/>;
 }
 
 function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleTheme: () => void; onExit: () => void }) {
