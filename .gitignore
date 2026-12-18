@@ -10,3 +10,9 @@ target/
 
 # Stellar CLI configuration can contain private keys.
 .stellar/
+
+# Local API database (contains checkout metadata).
+backend/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
