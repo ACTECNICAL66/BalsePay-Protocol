@@ -15,6 +15,7 @@ import { transactionUrl } from './config/networks';
 import { resolveSplit, validateMemo } from './lib/validators';
 import { summarizePayment } from './lib/paymentPreview';
 import { ThemeToggle } from './ThemeToggle';
+import { FirstUseGuide } from './FirstUseGuide';
 import type { Theme } from './ThemeToggle';
 import Landing from './Landing';
 const DeveloperHub = lazy(() => import('./developer/DeveloperHub'));
@@ -242,6 +243,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       <main className={`content ${activePage === 'market' ? 'market-page-content' : ''} ${activePage === 'vault' ? 'vault-page-content' : activePage === 'docs' ? 'docs-page-content' : ''}`} id="contenido-principal">
         {incomingNotice && <div className="alert notice" role="status"><Activity size={18}/><span>{incomingNotice.text} Detectado en el stream de Horizon. <a href={transactionUrl(network, incomingNotice.hash)} target="_blank" rel="noreferrer">Ver hash en explorador</a>; confirmá detalles antes de considerar liquidado el pago.</span><button className="icon-button" aria-label="Cerrar aviso de pago recibido" onClick={() => setIncomingNotice(null)}><X size={16}/></button></div>}
         {activePage === 'games' ? <GamesHub/> : activePage === 'market' ? <MarketStats network={network} onBack={() => setActivePage('home')} onVault={() => setActivePage('vault')} onReceipt={saveReceipt} onCoinsLoaded={keepMarketAssets} onPaymentAction={(action, asset) => { if (asset.type === 'credit' && network !== 'testnet') { setError('El activo emitido está disponible solo en Testnet.'); return; } setPaymentAsset(asset); setInvoiceLink(''); setActivePage('home'); window.setTimeout(() => document.getElementById(action === 'pay' ? 'pagar' : 'cobrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network} xlmBalance={nativeBalance?.balance}/> : activePage === 'card' ? <VirtualCard/> : activePage === 'docs' ? <ProtocolDocs/> : <>
+        <FirstUseGuide onConnect={() => void connect()}/>
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
         {network === 'mainnet' && <div className="alert warning" role="alert"><ShieldCheck size={19}/><span><strong>Estás en Mainnet.</strong> Las operaciones usan activos reales. Revisá cada detalle antes de firmar.</span></div>}
         {error && <div className="alert error" role="alert"><CircleHelp size={19}/><span>{error}</span><button className="icon-button" aria-label="Cerrar error" onClick={() => setError('')}><X size={17}/></button></div>}
