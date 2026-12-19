@@ -79,7 +79,7 @@ export default function App() {
 function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleTheme: () => void; onExit: () => void }) {
   const [network, setNetwork] = useState<Network>('testnet');
   const [paymentAsset, setPaymentAsset] = useState<StellarAsset>({ type: 'native' });
-  const [activePage, setActivePage] = useState<'home' | 'market' | 'vault' | 'card' | 'docs' | 'games'>('home');
+  const [activePage, setActivePage] = useState<'home' | 'market' | 'vault' | 'card' | 'docs' | 'games'>(() => new URL(window.location.href).searchParams.get('market') === '1' ? 'market' : 'home');
   const [address, setAddress] = useState('');
   const [networkVerified, setNetworkVerified] = useState(false);
   const [balances, setBalances] = useState<AssetBalance[]>([]);
