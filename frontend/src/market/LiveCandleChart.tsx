@@ -51,7 +51,14 @@ export function LiveCandleChart({ symbol = 'XLM' }: { symbol?: string }) {
         if (!response.ok) throw new Error('No se pudieron consultar las velas');
         const rows = await response.json() as (string | number)[][];
         if (!live) return;
-        const data: Kline[] = rows.map(row => ({ time: Math.floor(Number(row[0]) / 1000) as UTCTimestamp, open: Number(row[1]), high: Number(row[2]), low: Number(row[3]), close: Number(row[4]), volume: Number(row[5]) }));
+        if (!Array.isArray(rows)) throw new Error('Respuesta de velas inválida');
+        const data: Kline[] = rows.flatMap(row => {
+          if (!Array.isArray(row) || row.length < 6) return [];
+          const [timestamp, open, high, low, close, volume] = row.slice(0, 6).map(Number);
+          if (![timestamp, open, high, low, close, volume].every(Number.isFinite) || timestamp <= 0 || open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0 || high < Math.max(open, close, low) || low > Math.min(open, close, high)) return [];
+          return [{ time: Math.floor(timestamp / 1000) as UTCTimestamp, open, high, low, close, volume }];
+        });
+        if (data.length < 2) throw new Error('No hay suficientes velas válidas');
         candles.setData(data);
         volumes.setData(data.map(item => ({ time: item.time, value: item.volume, color: item.close >= item.open ? '#2e9f65aa' : '#dc5e68aa' })));
         ema.setData(averageLine(data, 20));
@@ -65,6 +72,7 @@ export function LiveCandleChart({ symbol = 'XLM' }: { symbol?: string }) {
             const payload = JSON.parse(event.data) as { k: { t: number; o: string; h: string; l: string; c: string; v: string; x: boolean } };
             const k = payload.k;
             const item: Kline = { time: Math.floor(k.t / 1000) as UTCTimestamp, open: Number(k.o), high: Number(k.h), low: Number(k.l), close: Number(k.c), volume: Number(k.v) };
+            if (!Number.isFinite(k.t) || k.t <= 0 || ![item.open, item.high, item.low, item.close, item.volume].every(Number.isFinite) || item.open <= 0 || item.high < Math.max(item.open, item.close, item.low) || item.low > Math.min(item.open, item.close, item.high) || item.volume < 0) return;
             candles.update(item);
             volumes.update({ time: item.time, value: item.volume, color: item.close >= item.open ? '#2e9f65aa' : '#dc5e68aa' });
             setLastClose(item.close);
