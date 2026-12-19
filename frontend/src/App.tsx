@@ -1,29 +1,33 @@
 import balsepayLogo from './assets/balsepay-logo.webp';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Gamepad2, CircleHelp, Clipboard, Copy, CreditCard, ExternalLink, Eye, EyeOff, FileText, Fingerprint, Globe2, LayoutDashboard, Link2, LoaderCircle, LockKeyhole, LogOut, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Trash2, TrendingUp, Wallet, X } from 'lucide-react';
 import type { AssetBalance, InvoiceData, Network, OperationStatus, SplitRecipient, StellarAsset, TxReceipt } from './types/protocol';
-import { TESTNET_USDC } from './config/assets';
+import { TESTNET_EURC, TESTNET_USDC } from './config/assets';
+const FiatXlmConverter = lazy(() => import('./payments/FiatXlmConverter'));
+import { formatAmount, parseAmount } from './lib/validators';
+import { openIncomingPaymentStream } from './lib/horizonPaymentStream';
+const AssistantDrawer = lazy(() => import('./assistant/AssistantDrawer'));
+import { splitDraft, type AssistantDraft } from './assistant/assistantData';
+import type { AgentAction, MarketAsset } from './lib/balseAgent';
 import { createInvoiceLink, parseInvoiceLink } from './lib/qrInvoice';
 import { transactionUrl } from './config/networks';
-import { submitSplit } from './lib/splitPayment';
 import { resolveSplit, validateMemo } from './lib/validators';
 import { summarizePayment } from './lib/paymentPreview';
-import { checkWallet, connectWallet, getBalances } from './lib/wallet';
 import { ThemeToggle } from './ThemeToggle';
 import type { Theme } from './ThemeToggle';
 import Landing from './Landing';
-import DeveloperHub from './developer/DeveloperHub';
-import Checkout from './checkout/Checkout';
-import DirectCheckout from './checkout/DirectCheckout';
-import EscrowCheckout from './checkout/EscrowCheckout';
-import ReceiptViewer from './checkout/ReceiptViewer';
-import { MarketStats } from './MarketStats';
-import { VaultDashboard } from './VaultDashboard';
-import VirtualCard from './cards/VirtualCard';
-import ProtocolDocs from './docs/ProtocolDocs';
-import GamesHub from './games/GamesHub';
-import WebhookOperations from './operations/WebhookOperations';
+const DeveloperHub = lazy(() => import('./developer/DeveloperHub'));
+const Checkout = lazy(() => import('./checkout/Checkout'));
+const DirectCheckout = lazy(() => import('./checkout/DirectCheckout'));
+const EscrowCheckout = lazy(() => import('./checkout/EscrowCheckout'));
+const ReceiptViewer = lazy(() => import('./checkout/ReceiptViewer'));
+const MarketStats = lazy(() => import('./MarketStats').then(module => ({ default: module.MarketStats })));
+const VaultDashboard = lazy(() => import('./VaultDashboard').then(module => ({ default: module.VaultDashboard })));
+const VirtualCard = lazy(() => import('./cards/VirtualCard'));
+const ProtocolDocs = lazy(() => import('./docs/ProtocolDocs'));
+const GamesHub = lazy(() => import('./games/GamesHub'));
+const WebhookOperations = lazy(() => import('./operations/WebhookOperations'));
 import './style.css';
 import './liquid-glass.css';
 
@@ -51,7 +55,7 @@ function initialTheme(): Theme {
 export default function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const checkoutToken = new URL(window.location.href).searchParams.get('checkout');
-  const [entered, setEntered] = useState(() => new URL(window.location.href).searchParams.has('destination'));
+  const [entered, setEntered] = useState(() => { const params = new URL(window.location.href).searchParams; return params.has('destination') || params.get('app') === '1'; });
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
@@ -91,9 +95,20 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const [invoiceLink, setInvoiceLink] = useState('');
   const [invoiceNotice, setInvoiceNotice] = useState('');
   const [copied, setCopied] = useState('');
+  const [incomingNotice, setIncomingNotice] = useState<{ text: string; hash: string } | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [marketAssets, setMarketAssets] = useState<MarketAsset[]>([]);
+  const keepMarketAssets = useCallback((assets: MarketAsset[]) => setMarketAssets(assets), []);
   const busy = status === 'loading' || status === 'signing' || status === 'submitting';
   const nativeBalance = balances.find(b => b.asset.type === 'native');
   const visibleHistory = history.filter(r => r.network === network);
+  useEffect(() => {
+    if (!address || !networkVerified) return;
+    return openIncomingPaymentStream(network, address, notice => {
+      setIncomingNotice({ text: `Pago recibido en ${network.toUpperCase()}: ${notice.amount} ${notice.asset}.`, hash: notice.transactionHash });
+      if (network === 'testnet') void import('./lib/wallet').then(({ getBalances }) => getBalances(network, address)).then(setBalances).catch(() => {});
+    });
+  }, [address, network, networkVerified]);
   const paymentPreview = useMemo(() => {
     const recipients: SplitRecipient[] = rows.map(row => mode === 'amount'
       ? { destination: row.destination.trim(), amount: row.value.trim() }
@@ -116,12 +131,12 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const saveReceipt = (receipt: TxReceipt) => setHistory(previous => [receipt, ...previous.filter(r => !(r.hash === receipt.hash && r.network === receipt.network))].slice(0, 100));
   async function connect() {
     setError(''); setStatus('loading'); setNetworkVerified(false); setBalances([]);
-    try { const a = await connectWallet(); setAddress(a); await checkWallet(network, a); setNetworkVerified(true); setBalances(await getBalances(network, a)); setStatus('idle'); }
+    try { const wallet = await import('./lib/wallet'); const a = await wallet.connectWallet(); setAddress(a); await wallet.checkWallet(network, a); setNetworkVerified(true); setBalances(await wallet.getBalances(network, a)); setStatus('idle'); }
     catch (e) { setError(message(e)); setStatus('error'); }
   }
   async function refresh() {
     setError(''); setStatus('loading'); setNetworkVerified(false);
-    try { await checkWallet(network, address); setNetworkVerified(true); setBalances(await getBalances(network, address)); setStatus('idle'); }
+    try { const wallet = await import('./lib/wallet'); await wallet.checkWallet(network, address); setNetworkVerified(true); setBalances(await wallet.getBalances(network, address)); setStatus('idle'); }
     catch (e) { setBalances([]); setError(message(e)); setStatus('error'); }
   }
   async function pay() {
@@ -133,20 +148,59 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       const selectedMemo = memoType === 'none' ? undefined : { type: memoType, value: memo };
       validateMemo(selectedMemo);
       const assetLabel = paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code;
-      if (paymentAsset.type === 'credit' && (network !== 'testnet' || !balances.some(balance => balance.asset.type === 'credit' && balance.asset.code === paymentAsset.code && balance.asset.issuer === paymentAsset.issuer))) throw new Error('Para pagar en USDC Testnet, conectá una wallet Testnet con la trustline USDC correspondiente.');
+      if (paymentAsset.type === 'credit' && (network !== 'testnet' || !balances.some(balance => balance.asset.type === 'credit' && balance.asset.code === paymentAsset.code && balance.asset.issuer === paymentAsset.issuer))) throw new Error(`Para pagar en ${paymentAsset.code} Testnet, conectá una wallet con la trustline exacta del emisor mostrado.`);
       const summary = resolved.map(r => `${r.destination}: ${r.amount} ${assetLabel}`).join('\n');
-      if (!window.confirm(`Revisá el pago en ${network.toUpperCase()}:\n\nActivo: ${assetLabel}\n${summary}\n\nMemo: ${selectedMemo ? `${selectedMemo.type}: ${selectedMemo.value}` : 'sin memo'}\n\nComisión total: ${resolved.length * 100} stroops (${resolved.length} operaciones × 100). ¿Continuar?`)) return;
+      if (!window.confirm(`Revisá el pago en ${network.toUpperCase()}:\n\nActivo: ${assetLabel}${paymentAsset.type === 'credit' ? ` clásico · emisor: ${paymentAsset.issuer}` : ''}\n${summary}\n\nMemo: ${selectedMemo ? `${selectedMemo.type}: ${selectedMemo.value}` : 'sin memo'}\n\nComisión total: ${resolved.length * 100} stroops (${resolved.length} operaciones × 100). ¿Continuar?`)) return;
+      const { submitSplit } = await import('./lib/splitPayment');
       await submitSplit({ network, source: address, asset: paymentAsset, recipients, totalAmount: mode === 'percentage' ? total.trim() : undefined, memo: selectedMemo }, setStatus, saveReceipt);
-      try { setBalances(await getBalances(network, address)); } catch { /* A confirmed receipt remains valid if the balance refresh fails. */ }
+      try { setBalances(await (await import('./lib/wallet')).getBalances(network, address)); } catch { /* A confirmed receipt remains valid if the balance refresh fails. */ }
     } catch (e) { setError(message(e)); setStatus('error'); }
   }
   function makeInvoice() {
     setError(''); setInvoiceLink('');
     try {
-      if (paymentAsset.type === 'credit' && network !== 'testnet') throw new Error('USDC está habilitado aquí solo en Testnet.');
+      if (paymentAsset.type === 'credit' && network !== 'testnet') throw new Error('Los activos emitidos están habilitados aquí solo en Testnet.');
       const invoice: InvoiceData = { network, destination: address, asset: paymentAsset, amount: invoiceAmount.trim() || undefined, description: description.trim() || undefined };
       setInvoiceLink(createInvoiceLink(invoice, window.location.href));
     } catch (e) { setError(message(e)); }
+  }
+  function applyAssistantDraft(draft: AssistantDraft) {
+    let asset: StellarAsset;
+    if (draft.asset === 'EURC') {
+      if (!TESTNET_EURC) throw new Error('EURC Testnet no tiene emisor configurado; no se cargó el borrador.');
+      asset = TESTNET_EURC;
+    } else asset = draft.asset === 'USDC' ? TESTNET_USDC : { type: 'native' };
+    if (asset.type === 'credit' && network !== 'testnet') throw new Error(`${draft.asset} no está habilitado en esta red; no se cargó el borrador.`);
+    const split = splitDraft(draft);
+    setPaymentAsset(asset); setMode('percentage'); setTotal(split.total); setRows(split.recipients.map(row => ({ destination: row.destination, value: row.percentage }))); setInvoiceLink(''); setActivePage('home');
+    window.setTimeout(() => document.getElementById('pagar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+  }
+  function handleAgentAction(action: AgentAction) {
+    if (action.type === 'FILL_PAYMENT') {
+      if (action.payload.asset === 'USDC' && network !== 'testnet') { setNetwork('testnet'); }
+      setPaymentAsset(action.payload.asset === 'USDC' ? TESTNET_USDC : { type: 'native' });
+      setRows([{ destination: action.payload.destination, value: String(action.payload.amount) }]); setMode('amount'); setTotal(''); setInvoiceLink(''); setError(''); setActivePage('home');
+      window.setTimeout(() => document.getElementById('pagar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+      return;
+    }
+    if (action.type === 'SELECT_COIN') {
+      const url = new URL(window.location.href); url.searchParams.set('coin', action.payload); window.history.replaceState({}, '', url);
+      setActivePage('market'); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    }
+    if (network !== 'testnet') { setError('Friendbot solo funciona en Stellar Testnet.'); return; }
+    if (!address) { setError('Conectá Freighter en Testnet y volvé a abrir Friendbot.'); return; }
+    window.open(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`, '_blank', 'noopener,noreferrer');
+  }
+  function selectPayAsset(code: string) {
+    const next = code === 'USDC' ? TESTNET_USDC : code === 'EURC' && TESTNET_EURC ? TESTNET_EURC : { type: 'native' as const };
+    if (next.type === 'credit' && network !== 'testnet') { setError('Los activos emitidos solo están habilitados aquí en Testnet.'); return; }
+    setPaymentAsset(next); setInvoiceLink(''); setError('');
+  }
+  function applyFiatToSplit(amount: string) {
+    try {
+      const units = parseAmount(amount); const count = BigInt(rows.length); const base = 1_000_000_000n / count; const remainder = 1_000_000_000n % count;
+      setMode('percentage'); setTotal(amount); setRows(current => current.map((row, index) => ({ ...row, value: formatAmount(base + (BigInt(index) < remainder ? 1n : 0n)) })));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo aplicar la conversión.'); }
   }
   async function copy(text: string, key: string) { try { await navigator.clipboard.writeText(text); setCopied(key); } catch { setError('No se pudo copiar automáticamente. Seleccioná el texto y copialo manualmente.'); } }
   const disconnect = () => { setAddress(''); setBalances([]); setInvoiceLink(''); setNetworkVerified(false); setError(''); setStatus('idle'); };
@@ -184,7 +238,8 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
         <a href="#developer"><Link2 size={16}/> Developer</a>
       </nav>
       <main className={`content ${activePage === 'market' ? 'market-page-content' : ''} ${activePage === 'vault' ? 'vault-page-content' : activePage === 'docs' ? 'docs-page-content' : ''}`} id="contenido-principal">
-        {activePage === 'games' ? <GamesHub/> : activePage === 'market' ? <MarketStats network={network} onBack={() => setActivePage('home')} onVault={() => setActivePage('vault')} onReceipt={saveReceipt}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network} xlmBalance={nativeBalance?.balance}/> : activePage === 'card' ? <VirtualCard/> : activePage === 'docs' ? <ProtocolDocs/> : <>
+        {incomingNotice && <div className="alert notice" role="status"><Activity size={18}/><span>{incomingNotice.text} Detectado en el stream de Horizon. <a href={transactionUrl(network, incomingNotice.hash)} target="_blank" rel="noreferrer">Ver hash en explorador</a>; confirmá detalles antes de considerar liquidado el pago.</span><button className="icon-button" aria-label="Cerrar aviso de pago recibido" onClick={() => setIncomingNotice(null)}><X size={16}/></button></div>}
+        {activePage === 'games' ? <GamesHub/> : activePage === 'market' ? <MarketStats network={network} onBack={() => setActivePage('home')} onVault={() => setActivePage('vault')} onReceipt={saveReceipt} onCoinsLoaded={keepMarketAssets} onPaymentAction={(action, asset) => { if (asset.type === 'credit' && network !== 'testnet') { setError('El activo emitido está disponible solo en Testnet.'); return; } setPaymentAsset(asset); setInvoiceLink(''); setActivePage('home'); window.setTimeout(() => document.getElementById(action === 'pay' ? 'pagar' : 'cobrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network} xlmBalance={nativeBalance?.balance}/> : activePage === 'card' ? <VirtualCard/> : activePage === 'docs' ? <ProtocolDocs/> : <>
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
         {network === 'mainnet' && <div className="alert warning" role="alert"><ShieldCheck size={19}/><span><strong>Estás en Mainnet.</strong> Las operaciones usan activos reales. Revisá cada detalle antes de firmar.</span></div>}
         {error && <div className="alert error" role="alert"><CircleHelp size={19}/><span>{error}</span><button className="icon-button" aria-label="Cerrar error" onClick={() => setError('')}><X size={17}/></button></div>}
@@ -204,7 +259,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
         <div className="actions-grid">
           <section className="panel pay-panel" id="pagar"><div className="panel-header"><div className="panel-title-wrap"><span className="panel-icon green"><ArrowUpRight size={21}/></span><div><h3>Pago al Toque</h3><p>Un pago, todas las personas.</p></div></div><span className="panel-badge">ENVIAR</span></div><div className="panel-divider"/>
             <fieldset disabled={busy}><div className="field-heading"><strong>¿Cómo querés dividir?</strong><span>Hasta 100 destinos</span></div><div className="segmented" role="group" aria-label="Modo de división"><button type="button" aria-pressed={mode === 'amount'} className={mode === 'amount' ? 'selected' : ''} onClick={() => setMode('amount')}>Monto exacto</button><button type="button" aria-pressed={mode === 'percentage'} className={mode === 'percentage' ? 'selected' : ''} onClick={() => setMode('percentage')}>Por porcentaje</button></div>
-              <label className="field-label">Activo<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => { setPaymentAsset(e.target.value === 'USDC' ? TESTNET_USDC : { type: 'native' }); setInvoiceLink(''); }}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option></select></label>{paymentAsset.type === 'credit' && <p className="asset-network-note">USDC de Testnet · el emisor está fijado al activo oficial y tu wallet debe tener la trustline.</p>}{mode === 'percentage' && <label className="field-label">Monto total <div className="input-suffix"><input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>}
+              <label className="field-label">Activo<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => selectPayAsset(e.target.value)}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option>{TESTNET_EURC && <option value="EURC" disabled={network !== 'testnet'}>EURC · Testnet · emisor no verificado</option>}</select></label>{paymentAsset.type === 'credit' && <p className="asset-network-note">{paymentAsset.code} clásico · Testnet · emisor: <code>{paymentAsset.issuer}</code> · verificá el emisor y la trustline antes de firmar{paymentAsset.code === 'EURC' ? ' · no verificado por BalsePay' : ''}.</p>}{paymentAsset.type === 'native' && <FiatXlmConverter onApply={applyFiatToSplit} label="Aplicar como total y dividir en partes iguales"/>}{mode === 'percentage' && <label className="field-label">Monto total <div className="input-suffix"><input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>}
               <div className="recipient-list">{rows.map((row, i) => <div className="recipient-group" key={i}><div className="field-heading"><label htmlFor={`destination-${i}`}>Destinatario {rows.length > 1 ? i + 1 : ''}</label>{rows.length > 1 && <button className="remove-recipient" onClick={() => setRows(rows.filter((_, j) => i !== j))} aria-label={`Quitar destinatario ${i + 1}`}><Trash2 size={14}/> Quitar</button>}</div><div className="recipient-inputs"><input id={`destination-${i}`} value={row.destination} onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, destination: e.target.value } : r))} placeholder="Dirección Stellar (G...)" autoComplete="off"/><div className="input-suffix"><input aria-label={`${mode === 'amount' ? `Monto ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Porcentaje'} destinatario ${i + 1}`} value={row.value} inputMode="decimal" onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, value: e.target.value } : r))} placeholder="0.00"/><span>{mode === 'amount' ? (paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code) : '%'}</span></div></div></div>)}</div>
               <button className="add-recipient" disabled={rows.length >= 100} onClick={() => setRows([...rows, emptyRow()])}><Plus size={15}/> Agregar destinatario</button>
               <div className="memo-fields"><label className="field-label">Memo <span className="optional">Opcional</span><select value={memoType} onChange={e => setMemoType(e.target.value as typeof memoType)}><option value="none">Sin memo</option><option value="text">Texto</option><option value="id">ID</option></select></label>{memoType !== 'none' && <label className="field-label">Valor del memo<input value={memo} onChange={e => setMemo(e.target.value)} placeholder={memoType === 'text' ? 'Hasta 28 bytes' : 'Número de ID'}/></label>}</div>
@@ -216,7 +271,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
             </fieldset><div className="panel-foot"><LockKeyhole size={13}/><span>Una sola transacción. Vos aprobás antes de enviar.</span></div></section>
           <section className="panel invoice-panel" id="cobrar"><div className="panel-header"><div className="panel-title-wrap"><span className="panel-icon violet"><ArrowDownLeft size={21}/></span><div><h3>Cobro rápido</h3><p>Compartí un link y listo.</p></div></div><span className="panel-badge lilac">RECIBIR</span></div><div className="panel-divider"/>
             <div className="invoice-illustration"><div className="qr-illustration"><QrCode size={29}/></div><div><strong>Cobrar puede ser así de fácil.</strong><p>Creá una solicitud y compartila con quien quieras.</p></div><span>✦</span></div>
-            <label className="field-label">Activo del cobro<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => { setPaymentAsset(e.target.value === 'USDC' ? TESTNET_USDC : { type: 'native' }); setInvoiceLink(''); }}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option></select></label><label className="field-label">Monto a solicitar <span className="optional">Opcional</span><div className="input-suffix"><input value={invoiceAmount} onChange={e => { setInvoiceAmount(e.target.value); setInvoiceLink(''); }} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>
+            <label className="field-label">Activo del cobro<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => selectPayAsset(e.target.value)}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option>{TESTNET_EURC && <option value="EURC" disabled={network !== 'testnet'}>EURC · Testnet · emisor no verificado</option>}</select></label>{paymentAsset.type === 'credit' && <p className="asset-network-note">{paymentAsset.code} clásico · Testnet únicamente · emisor: <code>{paymentAsset.issuer}</code>. Verificá la trustline; no es EURC Mainnet verificado.</p>}{paymentAsset.type === 'native' && <FiatXlmConverter onApply={amount => { setInvoiceAmount(amount); setInvoiceLink(''); }} label="Usar monto convertido en el cobro"/>}<label className="field-label">Monto a solicitar <span className="optional">Opcional</span><div className="input-suffix"><input value={invoiceAmount} onChange={e => { setInvoiceAmount(e.target.value); setInvoiceLink(''); }} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>
             <label className="field-label">Concepto <span className="optional">Opcional</span><input value={description} onChange={e => { setDescription(e.target.value); setInvoiceLink(''); }} maxLength={200} placeholder="Ej. cena, diseño, alquiler..."/></label>
             <button className="secondary-button" disabled={!address || busy} onClick={makeInvoice}><Link2 size={17}/><span>Generar link de cobro</span><ArrowRight size={17}/></button>
             {!address && <div className="invoice-hint">Conectá tu wallet para crear una solicitud.</div>}
@@ -230,5 +285,6 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
         <p className="scope-note">Bóvedas Soroban aún no disponibles. Probá primero en Testnet. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">¿Necesitás Freighter? <ExternalLink size={12}/></a></p>
       </main>
     </div>
+    <AssistantDrawer network={network} walletConnected={Boolean(address)} marketAssets={marketAssets} onApplyDraft={applyAssistantDraft} onAgentAction={handleAgentAction}/>
   </div>;
 }

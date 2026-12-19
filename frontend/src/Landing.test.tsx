@@ -19,8 +19,8 @@ describe('presentación de BalsePay', () => {
     expect(html).toContain('Productos');
     expect(html).toContain('Desarrolladores');
     expect(html).toContain('Recursos');
-    expect(html).toContain('Documentación de Developer Hub');
-    expect(html).toContain('https://github.com/ACTECNICAL66/BalsePay-Protocol/blob/main/docs/DEVELOPER-HUB.md');
+    expect(html).toContain('Abrir documentación de BalsePay');
+    expect(html).toContain('href="/docs"');
     expect(html).toContain('Idioma actual: español');
     expect(html).toContain('La app y la documentación siguen en español.');
     expect(html).toContain('English');
