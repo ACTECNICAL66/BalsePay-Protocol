@@ -241,3 +241,25 @@
 @media(max-width:900px){.cp-market-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){.cp-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.cp-market-grid{grid-template-columns:1fr}}
+
+/* Searchable coin catalogue and CoinGecko asset marks. */
+.cp-market-description{margin:12px 0 0;color:#74847a;font-size:13px;line-height:1.6}
+.cp-market-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 15px;padding:10px 12px;border:1px solid #e1e9e3;border-radius:14px;background:#ffffffa8;color:#77877c;font-size:10px;font-weight:700}
+.cp-market-search{display:flex;align-items:center;gap:9px;flex:1;max-width:460px;color:#829187}
+.cp-market-search input{width:100%;border:0;outline:0;background:transparent;color:#24392b;font:inherit;font-size:12px}
+.cp-market-search input::placeholder{color:#9aa69d}
+.cp-market-search:focus-within{color:#378354}
+.cp-market-coin{position:relative;overflow:hidden;flex:none;border-radius:50%;}
+.cp-market-coin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;background:#fff}
+.cp-market-actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 0}
+.cp-market-more,.cp-market-full{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:9px 14px;border:1px solid #dbe8de;border-radius:999px;background:#ffffffc9;color:#365d44;font-size:11px;font-weight:750;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.cp-market-more:hover,.cp-market-full:hover{transform:translateY(-1px);background:#eff9f1;border-color:#b9d8c1}
+.cp-market-more span{padding:3px 6px;border-radius:99px;background:#e7f3e9;color:#398055;font-size:9px}
+.cp-market-full{border-color:#c6dfcd;background:#eaf7ed;color:#286640}
+.cp-market-empty{grid-column:1/-1;padding:28px 12px;text-align:center;color:#718078;font-size:12px}
+[data-theme='dark'] .cp-market-description,[data-theme='dark'] .cp-market-toolbar{color:#a9c4b2}
+[data-theme='dark'] .cp-market-toolbar{border-color:#ffffff20;background:#1c2b22}
+[data-theme='dark'] .cp-market-search input{color:#eaf6ed}
+[data-theme='dark'] .cp-market-more,[data-theme='dark'] .cp-market-full{border-color:#ffffff26;background:#203327;color:#d8efdf}
+[data-theme='dark'] .cp-market-more span{background:#294633;color:#c1e4ca}
+@media(max-width:600px){.cp-market-toolbar{align-items:stretch;flex-direction:column;gap:8px}.cp-market-search{max-width:none}.cp-market-actions{align-items:stretch;flex-direction:column}.cp-market-actions button{width:100%}}

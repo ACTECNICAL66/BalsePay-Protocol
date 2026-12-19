@@ -57,7 +57,7 @@ export default function Landing({ onEnter, theme, onToggleTheme, initialLanguage
         <div className="cp-hero-visual"><div className="cp-hero-ascii" aria-hidden="true"><pre>{'  .      *      .\n    .-~~~~~~~-.\n  .\'  BP  *  \'.\n    `-~~~~~~~-`\n  *      .      +'}</pre><span>TESTNET LAB</span></div><div className="cp-hero-image"><img src={heroArtwork} alt="Ilustración de BalsePay con un teléfono y elementos de pago" fetchPriority="high"/><div className="cp-glass-label cp-glass-label-one" aria-hidden="true"><span>✳</span><div><b>STELLAR</b><small>Explorá a tu ritmo</small></div></div><div className="cp-glass-label cp-glass-label-two" aria-hidden="true"><QrCode size={20}/><div><b>LINK + QR</b><small>Solicitudes simples</small></div></div><div className="cp-glass-label cp-glass-label-three" aria-hidden="true"><span>✦</span><div><b>FREIGHTER</b><small>Revisá antes de firmar</small></div></div></div><div className="cp-visual-caption"><span>UNA NUEVA FORMA DE EXPLORAR</span><span>STELLAR ✳</span></div></div>
       </section>
       <div className="cp-strip"><div className="cp-wrap"><span>BA L S E P A Y <b>✳</b></span><span>UNA APP WEB PARA STELLAR</span><span>TESTNET + MAINNET</span><a href="#herramientas">DESCUBRÍ MÁS <ArrowDown size={15}/></a></div></div>
-      <MarketPrices language="es"/>
+      <MarketPrices language="es" onOpenMarket={() => window.location.assign('/?app=1&market=1')}/>
 
       <section className="cp-showcase" id="tu-espacio"><div className="cp-wrap cp-showcase-grid">
         <div className="cp-showcase-art" role="img" aria-label="Vista ilustrativa de la interfaz de BalsePay, con una billetera y accesos para enviar y cobrar">
