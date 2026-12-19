@@ -7,8 +7,8 @@ import ProtocolDocs from './ProtocolDocs';
 import './docs-portal.css';
 
 function savedTheme(): Theme {
-  try { const value = localStorage.getItem('balsepay.theme'); if (value === 'light' || value === 'dark') return value; } catch { /* Use light by default. */ }
-  return 'light';
+  try { const value = localStorage.getItem('balsepay.theme'); if (value === 'light' || value === 'dark') return value; } catch { /* Keep the dark terminal as the default. */ }
+  return 'dark';
 }
 export default function DocsPortal() {
   const [theme, setTheme] = useState<Theme>(savedTheme);
