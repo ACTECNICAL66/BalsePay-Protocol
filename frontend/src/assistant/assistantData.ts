@@ -4,6 +4,25 @@ import { parseAmount, formatAmount, resolveSplit } from '../lib/validators';
 
 export type MarketSnapshot = { xlmUsd?: number; xlmArs?: number; change7d?: number; fearGreed?: number; sampledAt: number };
 export type AssistantDraft = { asset: 'XLM' | 'USDC' | 'EURC'; totalAmount: string; recipients: string[]; split: 'equal' };
+export type AccountSafety = { exists: boolean; minimumBalance?: string };
+export async function inspectDestination(network: Network, address: string, fetchImpl: typeof fetch = fetch): Promise<AccountSafety> {
+  if (!/^[G][A-Z2-7]{55}$/.test(address)) throw new Error('La dirección debe ser una cuenta Stellar G válida.');
+  const response = await fetchImpl(`${NETWORKS[network].horizon}/accounts/${address}`, { headers: { accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(7000) });
+  if (response.status === 404) return { exists: false };
+  if (!response.ok) throw new Error('No se pudo comprobar el estado de la cuenta en Horizon.');
+  const data: unknown = await response.json();
+  if (!data || typeof data !== 'object' || !('account_id' in data) || data.account_id !== address) throw new Error('La respuesta de Horizon no coincide con la cuenta consultada.');
+  return { exists: true, ...('balances' in data && Array.isArray(data.balances) ? { minimumBalance: 'Cuenta activa' } : {}) };
+}
+export async function readArgentinaRates(fetchImpl: typeof fetch = fetch): Promise<{ cryptoArs: number; xlmUsd: number }> {
+  const [dolar, xlm] = await Promise.all([
+    fetchImpl('https://dolarapi.com/v1/dolares/cripto', { headers: { accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(7000) }).then(async r => { if (!r.ok) throw new Error('Cotización Dólar Cripto no disponible.'); return r.json(); }),
+    fetchImpl('https://api.coingecko.com/api/v3/simple/price?ids=stellar&vs_currencies=usd', { headers: { accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(7000) }).then(async r => { if (!r.ok) throw new Error('Cotización XLM/USDT no disponible.'); return r.json(); }),
+  ]);
+  const cryptoArs = Number(dolar?.venta), xlmUsd = Number(xlm?.stellar?.usd);
+  if (!Number.isFinite(cryptoArs) || cryptoArs <= 0 || !Number.isFinite(xlmUsd) || xlmUsd <= 0) throw new Error('La API devolvió cotizaciones inválidas.');
+  return { cryptoArs, xlmUsd };
+}
 export async function readMarketSnapshot(fetchImpl: typeof fetch = fetch): Promise<MarketSnapshot> {
   const snapshot: MarketSnapshot = { sampledAt: Date.now() };
   const [prices, trend, sentiment] = await Promise.allSettled([
