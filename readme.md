@@ -1,6 +1,6 @@
 # BalsePay Protocol
 
-**Pagá, dividí y cobrá en Stellar desde una interfaz web.** BalsePay es un proyecto en desarrollo para preparar pagos de XLM a una o varias cuentas, y compartir solicitudes de cobro mediante enlaces o códigos QR.
+**Pagos múltiples, cobros QR/SEP-7 y análisis de mercado en Stellar.** BalsePay es una interfaz web en desarrollo para preparar pagos de XLM a varias cuentas, compartir solicitudes de cobro y explorar activos y cotizaciones. La firma permanece bajo control de la persona usuaria en Freighter.
 
 [Probar la aplicación](https://balsepay-protocol.vercel.app/) · [Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [Guía de Testnet](docs/TESTNET-GUIA.md)
 
@@ -24,6 +24,8 @@ Las capturas muestran la interfaz, no una transacción confirmada. En la [demo d
 - **Cobro rápido:** con la billetera conectada, crear un enlace o QR que comparte los datos de una solicitud. El enlace no mueve fondos por sí solo.
 - **Tu billetera:** conectar Freighter, verificar que su red coincida con la elegida y consultar el balance.
 - **Actividad reciente:** consultar el historial guardado en el navegador y abrir las transacciones en Stellar Expert. El historial local no reemplaza la consulta en red.
+- **Mercado interactivo:** explorar activos, selector de instrumentos y gráficos de velas con indicadores; los datos de mercado son informativos y no representan un precio ejecutable.
+- **Copiloto local:** consultar cotizaciones, preparar borradores, interpretar SEP-7, usar alias guardados en la agenda y revisar advertencias de Horizon. No accede a claves privadas ni firma o envía transacciones.
 - **Interfaz accesible:** usar temas claro y oscuro, navegación móvil y subtítulos o transcripción de la demo.
 
 ## Ejecutar en local
