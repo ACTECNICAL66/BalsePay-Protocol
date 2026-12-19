@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { createHash, createHmac, timingSafeEqual, randomBytes, randomUUID } from 'node:crypto';
 import { checkoutData, newPayment } from './payment.js';
 import { verifyTestnetPayment, normalizeHash, VerificationMismatch, HorizonUnavailable } from './horizon.js';
+import { assistantLimited, createAssistantReply } from './assistant.js';
 const digest = value => createHash('sha256').update(value).digest();
 const BODY_LIMIT = 4096;
 function json(res, status, body, headers = {}) {
@@ -13,7 +14,7 @@ async function readJson(req) {
   for await (const chunk of req) { size += chunk.length; if (size > BODY_LIMIT) throw new Error('Request too large.'); chunks.push(chunk); }
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
 }
-export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnabled = false, idempotencySecret = null }) {
+export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnabled = false, idempotencySecret = null, assistantOptions = {} }) {
   if (idempotencySecret !== null && (typeof idempotencySecret !== 'string' || !/^[0-9a-f]{64}$/.test(idempotencySecret))) throw new Error('BALSEPAY_IDEMPOTENCY_SECRET must be 32 random bytes encoded as lowercase hex.');
   if (typeof apiKey !== 'string' || Buffer.byteLength(apiKey) < 32 || /\s/.test(apiKey)) throw new Error('BALSEPAY_API_KEY must be a random secret of at least 32 bytes without whitespace.');
   const expected = digest(apiKey);
@@ -76,6 +77,14 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
         if (outcome === 'unavailable') return json(res, 503, { error:'Idempotent checkout cannot be recovered with the current configuration.' });
         const saved = store.get(payment.token, actor.merchantId);
         return json(res, outcome === 'created' ? 201 : 200, { checkoutPath: `/?checkout=${payment.token}`, checkout: checkoutData(saved) }, { 'Idempotency-Replayed': outcome === 'replayed' ? 'true' : 'false' });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/assistant' && !url.search) {
+        if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) return json(res, 415, { error: 'Expected application/json.' });
+        if (assistantLimited(req.socket?.remoteAddress ?? 'unknown')) return json(res, 429, { error: 'Alcanzaste el límite temporal del asistente. Probá en un minuto.' });
+        let body;
+        try { body = await readJson(req); } catch { return json(res, 400, { error: 'Solicitud inválida.' }); }
+        try { return json(res, 200, await createAssistantReply(body, assistantOptions)); }
+        catch (error) { const status = error && typeof error === 'object' && 'status' in error && typeof error.status === 'number' ? error.status : 502; return json(res, status, { error: error instanceof Error ? error.message : 'No se pudo consultar al asistente.' }); }
       }
       if (req.method === 'GET' && url.pathname === '/api/v1/detector' && !url.search) {
         const actor = authorize(req); if (!actor) return unauthorized(res);
