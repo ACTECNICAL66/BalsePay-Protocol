@@ -38,6 +38,82 @@ impl<'a> Fixture<'a> {
     fn set_timestamp(&self, timestamp: u64) {
         self.env.ledger().with_mut(|ledger| ledger.timestamp = timestamp);
     }
+
+    fn escrow(&self, id: u64, amount: i128, deadline: u64) -> EscrowRecord {
+        self.contract.create_escrow(&self.depositor, &self.beneficiary, &self.token.address, &id, &amount, &deadline)
+    }
+}
+
+#[test]
+fn escrow_holds_tokens_until_buyer_approves_release() {
+    let t = Fixture::new();
+    let record = t.escrow(17, 250, 1_100);
+    assert_eq!(record.buyer, t.depositor);
+    assert_eq!(record.seller, t.beneficiary);
+    assert_eq!(record.token, t.token.address);
+    assert_eq!(record.id, 17);
+    assert_eq!(record.amount, 250);
+    assert_eq!(record.deadline, 1_100);
+    assert_eq!(record.status, EscrowStatus::Pending);
+    assert_eq!(t.token.balance(&t.depositor), 750);
+    assert_eq!(t.token.balance(&t.contract.address), 250);
+    assert_eq!(t.contract.get_escrow(&t.depositor, &17), record);
+    let released = t.contract.release_escrow(&t.depositor, &17);
+    assert_eq!(released.status, EscrowStatus::Released);
+    assert_eq!(t.token.balance(&t.beneficiary), 250);
+    assert_eq!(t.token.balance(&t.contract.address), 0);
+    assert_eq!(t.contract.try_release_escrow(&t.depositor, &17), Err(Ok(VaultError::EscrowFinalized)));
+}
+
+#[test]
+fn escrow_refund_is_buyer_only_by_auth_and_available_at_deadline() {
+    let t = Fixture::new();
+    t.escrow(18, 300, 1_100);
+    t.set_timestamp(1_099);
+    assert_eq!(t.contract.try_refund_escrow(&t.depositor, &18), Err(Ok(VaultError::RefundNotAvailable)));
+    assert_eq!(t.token.balance(&t.contract.address), 300);
+    t.set_timestamp(1_100);
+    let refunded = t.contract.refund_escrow(&t.depositor, &18);
+    assert_eq!(refunded.status, EscrowStatus::Refunded);
+    assert_eq!(t.token.balance(&t.depositor), 1_000);
+    assert_eq!(t.token.balance(&t.contract.address), 0);
+    assert_eq!(t.contract.try_refund_escrow(&t.depositor, &18), Err(Ok(VaultError::EscrowFinalized)));
+}
+
+#[test]
+fn escrow_rejects_invalid_values_and_duplicate_ids_and_rolls_back_transfer_failure() {
+    let t = Fixture::new();
+    assert_eq!(t.contract.try_create_escrow(&t.depositor, &t.beneficiary, &t.token.address, &19, &0, &1_100), Err(Ok(VaultError::InvalidAmount)));
+    assert_eq!(t.contract.try_create_escrow(&t.depositor, &t.beneficiary, &t.token.address, &19, &10, &1_000), Err(Ok(VaultError::InvalidDeadline)));
+    t.escrow(19, 10, 1_100);
+    assert_eq!(t.contract.try_create_escrow(&t.depositor, &t.beneficiary, &t.token.address, &19, &10, &1_200), Err(Ok(VaultError::EscrowAlreadyExists)));
+    assert!(t.contract.try_create_escrow(&t.depositor, &t.beneficiary, &t.token.address, &20, &2_000, &1_200).is_err());
+    assert_eq!(t.contract.try_get_escrow(&t.depositor, &20), Err(Ok(VaultError::EscrowNotFound)));
+    assert_eq!(t.token.balance(&t.contract.address), 10);
+}
+
+#[test]
+fn escrow_requires_buyer_authorization_for_creation_and_release() {
+    let t = Fixture::new();
+    t.env.set_auths(&[]);
+    assert!(t.contract.try_create_escrow(&t.depositor, &t.beneficiary, &t.token.address, &31, &100, &1_100).is_err());
+    assert_eq!(t.token.balance(&t.depositor), 1_000);
+    t.env.mock_all_auths();
+    t.escrow(31, 100, 1_100);
+    t.env.set_auths(&[]);
+    assert!(t.contract.try_release_escrow(&t.depositor, &31).is_err());
+    assert_eq!(t.contract.get_escrow(&t.depositor, &31).status, EscrowStatus::Pending);
+    assert_eq!(t.token.balance(&t.contract.address), 100);
+}
+
+#[test]
+fn escrow_keep_alive_extends_only_pending_records() {
+    let t = Fixture::new();
+    assert_eq!(t.contract.try_keep_alive_escrow(&t.depositor, &30), Err(Ok(VaultError::EscrowNotFound)));
+    t.escrow(30, 40, 1_100);
+    t.contract.keep_alive_escrow(&t.depositor, &30);
+    t.contract.release_escrow(&t.depositor, &30);
+    assert_eq!(t.contract.try_keep_alive_escrow(&t.depositor, &30), Err(Ok(VaultError::EscrowFinalized)));
 }
 
 #[test]
