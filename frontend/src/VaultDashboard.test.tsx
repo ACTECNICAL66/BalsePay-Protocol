@@ -11,7 +11,7 @@ describe('panel de bóveda experimental', () => {
     expect(html).toContain('Guardar borrador local');
     expect(html).toContain('No conectado');
     expect(html).toContain('Las liberaciones parciales no están en el contrato actual');
-    expect(html).toContain('no crear depósitos, reclamar premios ni liberar pagos en cadena');
+    expect(html).toContain('Escrow se habilita únicamente si se configura una dirección contractual explícita de Testnet');
     expect(html).toContain('Sin movimientos en cadena');
   });
 });
