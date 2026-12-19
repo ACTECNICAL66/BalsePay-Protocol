@@ -1,5 +1,5 @@
-import { StrKey } from '@stellar/stellar-sdk';
 import type { PaymentMemo, SplitRecipient, StellarAsset } from '../types/protocol';
+import { isValidStellarPublicKey } from './stellarStrKey';
 
 const MAX_AMOUNT = 9223372036854775807n;
 const SCALE = 10_000_000n;
@@ -16,7 +16,7 @@ export function formatAmount(value: bigint): string {
   return `${value / SCALE}.${(value % SCALE).toString().padStart(7, '0')}`;
 }
 export function validateAccount(address: string): void {
-  if (!StrKey.isValidEd25519PublicKey(address)) throw new Error('La dirección debe ser una cuenta Stellar G válida.');
+  if (!isValidStellarPublicKey(address)) throw new Error('La dirección debe ser una cuenta Stellar G válida.');
 }
 export function validateAsset(asset: StellarAsset): void {
   if (asset.type === 'credit') {
