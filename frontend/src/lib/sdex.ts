@@ -1,8 +1,8 @@
-import { Asset, BASE_FEE, Horizon, Operation, Transaction, TransactionBuilder } from '@stellar/stellar-sdk';
+import { Asset, BASE_FEE, Horizon, Memo, Operation, Transaction, TransactionBuilder } from '@stellar/stellar-sdk';
 import { NETWORKS, transactionUrl } from '../config/networks';
-import { validateAccount } from './validators';
+import { validateAccount, validateMemo } from './validators';
 import { signXdr } from './wallet';
-import type { Network, TxReceipt } from '../types/protocol';
+import type { Network, PaymentMemo, TxReceipt } from '../types/protocol';
 
 export type SdexOffer = { id: string; seller: string; amount: string; price: string; selling: Asset; buying: Asset; lastModifiedLedger: number };
 export type SdexBook = { bids: Array<{ price: string; amount: string }>; asks: Array<{ price: string; amount: string }> };
@@ -43,11 +43,13 @@ export async function getAccountTrades(network: Network, account: string): Promi
   const page = await serverFor(network).trades().forAccount(account).order('desc').limit(50).call();
   return page.records.map(row => ({ id: row.id, price: row.price ? String(Number(row.price.n) / Number(row.price.d)) : '0', baseAmount: row.base_amount, counterAmount: row.counter_amount, timestamp: row.ledger_close_time, baseIsBuyer: row.base_is_seller === false }));
 }
-async function submitOperation(network: Network, account: string, operation: ReturnType<typeof Operation.manageSellOffer>, type: 'sdex_market' | 'sdex_limit' | 'sdex_cancel' | 'trustline_create', summary: string, onReceipt?: (receipt: TxReceipt) => void): Promise<TxReceipt> {
+async function submitOperation(network: Network, account: string, operation: ReturnType<typeof Operation.manageSellOffer>, type: 'sdex_market' | 'sdex_limit' | 'sdex_cancel' | 'trustline_create', summary: string, onReceipt?: (receipt: TxReceipt) => void, memo?: PaymentMemo): Promise<TxReceipt> {
   validateAccount(account);
   const server = serverFor(network);
   const source = await server.loadAccount(account);
-  const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: NETWORKS[network].passphrase }).addOperation(operation).setTimeout(180).build();
+  const builder = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: NETWORKS[network].passphrase }).addOperation(operation);
+  if (memo) { validateMemo(memo); builder.addMemo(memo.type === 'text' ? Memo.text(memo.value) : Memo.id(memo.value)); }
+  const tx = builder.setTimeout(180).build();
   const hash = Array.from(tx.hash(), byte => byte.toString(16).padStart(2, '0')).join('');
   const signed = new Transaction(await signXdr(tx.toXDR(), network, account), NETWORKS[network].passphrase);
   if (Array.from(signed.hash()).join(',') !== Array.from(tx.hash()).join(',')) throw new Error('La transacción firmada no coincide con la operación revisada.');
@@ -86,8 +88,10 @@ export async function executeMarketSwap(network: Network, account: string, asset
   const op = Operation.pathPaymentStrictSend({ sendAsset: assetIn, sendAmount: amountIn, destination: account, destAsset: assetOut, destMin: minAmountOut, path });
   return submitOperation(network, account, op, 'sdex_market', `Intercambio de mercado ${amountIn} ${assetIn.isNative() ? 'XLM' : assetIn.getCode()} → ${assetOut.isNative() ? 'XLM' : assetOut.getCode()}`, onReceipt);
 }
-export async function payWithAutoConvert(network: Network, source: string, destination: string, sourceAsset: Asset, destinationAsset: Asset, destinationAmount: string, maxSourceAmount: string, onReceipt?: (receipt: TxReceipt) => void): Promise<TxReceipt> {
-  validateAccount(source); validateAccount(destination); safeAmount(destinationAmount, 'El monto de destino'); safeAmount(maxSourceAmount, 'El máximo de origen');
+export async function payWithAutoConvert(network: Network, source: string, destination: string, sourceAsset: Asset, destinationAsset: Asset, destinationAmount: string, maxSourceAmount?: string, onReceipt?: (receipt: TxReceipt) => void, memo?: PaymentMemo): Promise<TxReceipt> {
+  validateAccount(source); validateAccount(destination); safeAmount(destinationAmount, 'El monto de destino');
+  if (memo) validateMemo(memo);
+  if (maxSourceAmount !== undefined) safeAmount(maxSourceAmount, 'El máximo de origen');
   if (source === destination) throw new Error('La cuenta pagadora y la cuenta receptora deben ser distintas.');
   if (sourceAsset.equals(destinationAsset)) throw new Error('Para pago con conversión, los activos de origen y destino deben ser distintos.');
   const server = serverFor(network);
@@ -97,10 +101,11 @@ export async function payWithAutoConvert(network: Network, source: string, desti
   const paths = await server.strictReceivePaths([sourceAsset], destinationAsset, destinationAmount).call();
   const path = paths.records.filter(row => row.source_asset_type === (sourceAsset.isNative() ? 'native' : sourceAsset.getAssetType()) && (sourceAsset.isNative() || (row.source_asset_code === sourceAsset.getCode() && row.source_asset_issuer === sourceAsset.getIssuer()))).sort((a,b) => { const left = amountUnits(a.source_amount); const right = amountUnits(b.source_amount); return left === right ? 0 : left < right ? -1 : 1; })[0];
   if (!path) throw new Error('Horizon no encontró una ruta que cumpla el importe exacto del comercio.');
-  if (amountUnits(path.source_amount) > amountUnits(maxSourceAmount)) throw new Error(`La mejor ruta requiere ${path.source_amount} de origen; excede tu máximo configurado.`);
+  const effectiveMax = maxSourceAmount ?? path.source_amount;
+  if (amountUnits(path.source_amount) > amountUnits(effectiveMax)) throw new Error(`La mejor ruta requiere ${path.source_amount} de origen; excede tu máximo configurado.`);
   const route = path.path.map(row => toAsset(row));
-  const op = Operation.pathPaymentStrictReceive({ sendAsset: sourceAsset, sendMax: maxSourceAmount, destination, destAsset: destinationAsset, destAmount: destinationAmount, path: route });
-  return submitOperation(network, source, op, 'sdex_market', `Pago convertido: ${destinationAmount} ${destinationAsset.isNative() ? 'XLM' : destinationAsset.getCode()}`, onReceipt);
+  const op = Operation.pathPaymentStrictReceive({ sendAsset: sourceAsset, sendMax: effectiveMax, destination, destAsset: destinationAsset, destAmount: destinationAmount, path: route });
+  return submitOperation(network, source, op, 'sdex_market', `Pago convertido: ${destinationAmount} ${destinationAsset.isNative() ? 'XLM' : destinationAsset.getCode()}`, onReceipt, memo);
 }
 
 export async function placeLimitOrder(network: Network, account: string, selling: Asset, buying: Asset, amount: string, price: string, onReceipt?: (receipt: TxReceipt) => void): Promise<TxReceipt> {

@@ -7,7 +7,8 @@ const renderLanding = () => renderToStaticMarkup(<Landing onEnter={() => undefin
 describe('presentación de BalsePay', () => {
   it('conserva la mascota y la vista ilustrativa de la billetera', () => {
     const html = renderLanding();
-    expect(html).toContain('Ilustración de BalsePay con un teléfono');
+    expect(html).toContain('class="cp-hero-video"');
+    expect(html).toContain('Video principal de BalsePay');
     expect(html).toContain('Vista ilustrativa de la interfaz de BalsePay');
     expect(html).toContain('VISTA ILUSTRATIVA');
     expect(html).toContain('id="tu-espacio"');

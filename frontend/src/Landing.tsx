@@ -3,7 +3,7 @@ import EnglishLanding from './EnglishLanding';
 import { getLandingLanguage, saveLandingLanguage, type LandingLanguage } from './landingLanguage';
 import { ArrowDown, ArrowRight, ArrowUpRight, Braces, Check, ChevronDown, CircleHelp, Code2, ExternalLink, FileText, Globe2, Layers3, Link2, Menu, QrCode, ShieldCheck, Sparkles, Split, Wallet, X } from 'lucide-react';
 import balsepayLogo from './assets/balsepay-logo.webp';
-import heroArtwork from './assets/balsepay-hero.webp';
+import heroVideo from './assets/qwen-video-1.mp4';
 import mascot from './assets/balsepay-mascot.png';
 import glassOrb from './assets/glass-orb.webp';
 import { MarketPrices } from './MarketPrices';
@@ -11,6 +11,7 @@ import { ThemeToggle } from './ThemeToggle';
 import type { Theme } from './ThemeToggle';
 import { DemoSection } from './demo/DemoSection';
 import './cosmos-inspired.css';
+import './video-hero.css';
 
 type Props = { onEnter: (target?: string) => void; theme: Theme; onToggleTheme: () => void; initialLanguage?: LandingLanguage };
 
@@ -54,7 +55,7 @@ export default function Landing({ onEnter, theme, onToggleTheme, initialLanguage
           <div className="cp-ways"><button className="cp-way cp-way-main" onClick={() => enter()}><span className="cp-way-icon"><Globe2 size={23}/></span><span><strong>Probar en el navegador</strong><small>Abrí la app web. Para firmar necesitás Freighter.</small></span><ArrowUpRight className="cp-way-arrow" size={19}/></button><button className="cp-way" onClick={() => enter('developer')}><span className="cp-way-icon"><Code2 size={23}/></span><span><strong>Explorar Developer Hub</strong><small>Herramientas locales para construir en Stellar.</small></span><ArrowUpRight className="cp-way-arrow" size={19}/></button></div>
           <p className="cp-hero-note"><ShieldCheck size={16}/> Proyecto en desarrollo. Empezá en Testnet.</p><nav className="cp-quick-links" aria-label="Accesos rápidos"><button onClick={() => enter('pagar')}>Enviar <ArrowRight size={14}/></button><button onClick={() => enter('cobrar')}>Solicitar <ArrowRight size={14}/></button><a href="?operations=webhooks">Operaciones Testnet <ArrowUpRight size={14}/></a></nav>
         </div>
-        <div className="cp-hero-visual"><div className="cp-hero-ascii" aria-hidden="true"><pre>{'  .      *      .\n    .-~~~~~~~-.\n  .\'  BP  *  \'.\n    `-~~~~~~~-`\n  *      .      +'}</pre><span>TESTNET LAB</span></div><div className="cp-hero-image"><img src={heroArtwork} alt="Ilustración de BalsePay con un teléfono y elementos de pago" fetchPriority="high"/><div className="cp-glass-label cp-glass-label-one" aria-hidden="true"><span>✳</span><div><b>STELLAR</b><small>Explorá a tu ritmo</small></div></div><div className="cp-glass-label cp-glass-label-two" aria-hidden="true"><QrCode size={20}/><div><b>LINK + QR</b><small>Solicitudes simples</small></div></div><div className="cp-glass-label cp-glass-label-three" aria-hidden="true"><span>✦</span><div><b>FREIGHTER</b><small>Revisá antes de firmar</small></div></div></div><div className="cp-visual-caption"><span>UNA NUEVA FORMA DE EXPLORAR</span><span>STELLAR ✳</span></div></div>
+        <div className="cp-hero-visual"><div className="cp-hero-ascii" aria-hidden="true"><pre>{'  .      *      .\n    .-~~~~~~~-.\n  .\'  BP  *  \'.\n    `-~~~~~~~-`\n  *      .      +'}</pre><span>TESTNET LAB</span></div><div className="cp-hero-image"><video className="cp-hero-video" src={heroVideo} poster="/media/balsepay-demo-portada.webp" autoPlay muted loop playsInline preload="metadata" aria-label="Video principal de BalsePay"/><div className="cp-glass-label cp-glass-label-one" aria-hidden="true"><span>✳</span><div><b>STELLAR</b><small>Explorá a tu ritmo</small></div></div><div className="cp-glass-label cp-glass-label-two" aria-hidden="true"><QrCode size={20}/><div><b>LINK + QR</b><small>Solicitudes simples</small></div></div><div className="cp-glass-label cp-glass-label-three" aria-hidden="true"><span>✦</span><div><b>FREIGHTER</b><small>Revisá antes de firmar</small></div></div></div><div className="cp-visual-caption"><span>UNA NUEVA FORMA DE EXPLORAR</span><span>STELLAR ✳</span></div></div>
       </section>
       <div className="cp-strip"><div className="cp-wrap"><span>BA L S E P A Y <b>✳</b></span><span>UNA APP WEB PARA STELLAR</span><span>TESTNET + MAINNET</span><a href="#herramientas">DESCUBRÍ MÁS <ArrowDown size={15}/></a></div></div>
       <MarketPrices language="es" onOpenMarket={() => window.location.assign('/?app=1&market=1')}/>

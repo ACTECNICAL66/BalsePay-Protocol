@@ -1,0 +1,2 @@
+.cp-hero-image{aspect-ratio:1/1;width:min(100%,560px);margin-inline:auto;display:grid;place-items:center}.cp-hero-image .cp-hero-video{position:relative;z-index:0;display:block;width:100%;height:100%;max-height:none;object-fit:contain;mix-blend-mode:normal;background:transparent}.cp-hero-image:after{z-index:2}.cp-glass-label{z-index:3}@media(max-width:720px){.cp-hero-image{width:min(100%,480px)}}@media(prefers-reduced-motion:reduce){.cp-hero-image .cp-hero-video{animation:none}}
+.cp-hero-image .cp-hero-video{pointer-events:none;cursor:default}
