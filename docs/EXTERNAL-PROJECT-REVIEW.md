@@ -1,0 +1,42 @@
+# Revisión de proyectos Stellar externos para BalsePay
+
+Fecha de revisión local: 2026-12-13. Este documento separa lo que los proyectos describen en sus repositorios de lo que se verificó en BalsePay. Revisar código público no equivale a auditarlo, validar despliegues o confirmar resultados de hackathon.
+
+## Recomendación ejecutiva
+
+**No copiar contratos de terceros ni habilitar automatización de fondos en esta etapa.** Los proyectos con mayor utilidad inmediata son los repositorios oficiales `stellar/basic-payment-app` (patrones educativos de Horizon/SEPs) y `stellar/x402-stellar` (protocolo HTTP 402 para APIs). BalsePay ya implementa pagos de wallet, solicitudes/enlaces, split payments, checkout público y un API de checkout/verificación; por ello conviene añadir valor en interoperabilidad HTTP 402 y controles verificables alrededor de cada pago, no duplicar un wallet de ejemplo.
+
+La integración x402 debe ser un paquete/servicio separado del checkout actual. No se debe confundir con los enlaces de pago: x402 necesita un merchant API que emita retos 402, un cliente compatible y un facilitador que valide y liquide las credenciales. No se considerará listo hasta tener pruebas de integración contra Testnet y registros verificables. El repo oficial revisado declara Node.js >=22.23.4; el runtime disponible al momento de revisar es v22.22.3, por lo que instalarlo directamente requiere primero resolver la versión de runtime y revisar el despliegue.
+
+## Proyectos revisados y decisión
+
+| Proyecto | Qué propone su documentación | Decisión para BalsePay |
+|---|---|---|
+| [stellar/basic-payment-app](https://github.com/stellar/basic-payment-app) | Aplicación de ejemplo con Horizon, transacciones y SEPs. El propio README advierte que es educativa y no se debe copiar/pegar a Mainnet. | Usar como referencia puntual para patrones SEPs/Horizon y comparar pruebas. No copiar la app completa ni suponer que su flujo está listo para producción. El pago básico de BalsePay ya cubre el caso principal. |
+| [stellar/x402-stellar](https://github.com/stellar/x402-stellar) | Monorepo oficial con facilitator y demo de paywall HTTP 402. Documenta servicios separados y una ruta de pago entre cliente, merchant y facilitator. | **Mejor candidato para la siguiente integración funcional**, como módulo aislado de pagos a APIs/agentes. No reemplazar el checkout existente ni incorporar claves del facilitator al frontend. Verificar compatibilidad/runtime, modelo de custodia, coste operativo, límites y pruebas antes de desplegar. Licencia Apache-2.0 en el repositorio revisado. |
+| [stellar/stellar-mpp-sdk](https://github.com/stellar/stellar-mpp-sdk) | SDK para pagos MPP de una sola vez vía token SEP-41/Soroban, con canales opcionales. | Mantener en evaluación. La ruta actual de USDC seleccionada en BalsePay es un activo clásico Testnet con trustline, no USDC SAC/Soroban ni token SEP-41. No mezclar representaciones ni presentar una transferencia clásica como pago MPP. Confirmar licencia en el tag que se integre y compatibilidad de versión antes de añadir dependencia. |
+| [deegalabs/stellar-402-spendguard](https://github.com/deegalabs/stellar-402-spendguard) | Contrato BudgetGuard descrito como límites diarios, máximo por transacción, allowlist y pausa para un agente x402 que usa USDC SAC. README informa pruebas propias del proyecto y una dirección de Testnet. | **No integrar todavía**. Su modelo mantiene fondos/autoridad en Soroban y depende de contrato, token SAC, permisos de invocación y operación de agente; no es una opción de UI que pueda añadirse a los pagos clásicos actuales. Auditar fuente, reproducir pruebas desde un entorno limpio y verificar despliegue/ABI antes de considerar experimento separado. Licencia Apache-2.0 declarada. No usar su dirección de contrato como evidencia de BalsePay. |
+| [nirmalplays/Stellar-x402](https://github.com/nirmalplays/Stellar-x402) | Executor/infraestructura para tareas pagadas en USDC y contratos Soroban, según el README. | No adoptar como dependencia del wallet ni importar flujo de secretos/ejecutor. Es una arquitectura de agente y backend independiente. El checkout de BalsePay no necesita claves de agente. No se encontró archivo LICENSE en la raíz revisada; no copiar código hasta aclarar licencia. |
+| [lucylow/stellar-hacks-agents](https://github.com/lucylow/stellar-hacks-agents) | Proyecto de agentes/servicios MCP con pagos según sus archivos de documentación. | Referencia para MCP solamente si BalsePay decide exponer herramientas para agentes. Requiere threat model de prompt injection, autenticación, autorización por acción y límites server-side. No se encontró LICENSE en la raíz revisada; no copiar código. |
+| [ASGCompute/XLMx402earn](https://github.com/ASGCompute/XLMx402earn) | Marketplace de tareas y pagos automáticos a agentes, de acuerdo con el README. | No corresponde al producto de pagos/checkout BalsePay; introduce payout, reputación y custodia/abuso de fondos. No integrar. Licencia Apache-2.0 declarada; el permiso de licencia no convierte esa lógica en adecuada o segura para este producto. |
+| [MrSufferer/paymage](https://github.com/MrSufferer/paymage) | Nómina privada con circuitos ZK y contratos Soroban. El propio README la califica como Testnet y no auditada, y admite motor ZK mock en el dashboard. | No incorporar a la bóveda ni a pagos generales. Es una línea de producto independiente con circuitos, proving, verificador, contratos y ciclo de auditoría propios. No reutilizar datos de demo ni contratos sin auditoría y validación criptográfica. |
+| PayZoll / AutoLayer / Sealed | En los enlaces entregados, algunos repositorios no son públicos o solo hay fichas del hackathon. | No es posible integrar código sin una fuente pública/licencia y evidencia reproducible. Las fichas/descripciones no prueban que el código o despliegue esté disponible. |
+
+## Qué agregaría de forma correcta
+
+1. **Primera etapa — x402 en un servicio aislado (Testnet solamente):** usar el SDK y facilitator oficiales en vez de recrear el protocolo. Crear una ruta demo de merchant que responda `402`, un cliente BalsePay que permita revisar la solicitud y firmar en Freighter, y una capa que valide network/asset/importe/destinatario/expiración antes de entregar el recurso. No habilitar Mainnet en esta etapa. No guardar secretos en el frontend.
+2. **Límites de gasto, solo con enforcement verificable:** comenzar con límites por solicitud en el backend del merchant (validación del importe y allowlist del recurso). No etiquetar esto como SpendGuard ni como protección on-chain. Un límite diario resistente a manipulación requiere almacenamiento confiable o contrato; en la ruta on-chain requiere contrato separado, tests de invariantes, ABI conocida, revisión de permisos y auditoría antes de mover fondos.
+3. **Mantener separados los tipos de USDC:** activo clásico (código + issuer + trustline) y USDC SAC/Soroban (contract ID + interfaz SEP-41) deben tener configuraciones y validaciones diferentes. No reutilizar el issuer clásico en llamadas Soroban ni presumir equivalencia entre redes.
+4. **No integrar ahora MPP, nómina ZK, agentes con payout o tarjeta emitida.** Cada uno necesita capacidad distinta, requisitos operativos y seguridad que el producto actual no tiene. La vista de tarjeta que se añadió sigue siendo solo un prototipo visual.
+
+## Requisitos para aprobar una integración externa
+
+- Fijar commit/tag, licencia y avisos de atribución; revisar dependencias y política de seguridad.
+- Reproducir build/tests del upstream y revisar el flujo crítico de autorización, red, asset y replay.
+- Mantener credenciales y claves de servicio solo en backend; añadir límites, rate limits, idempotencia y recuperación ante resultados inciertos.
+- Probar en Testnet con wallets de prueba y registrar hashes reales solo después de verificar el resultado en Horizon/Soroban.
+- Documentar explícitamente lo que sigue simulado/no desplegado. No afirmar seguridad, custodia, límites on-chain ni compatibilidad Mainnet antes de la evidencia correspondiente.
+
+## Estado de BalsePay considerado en esta evaluación
+
+El checkout público directo y el soporte provisional de USDC clásico Testnet existen en el árbol de trabajo, con build y 118 pruebas automatizadas aprobadas en la última validación. Esto **no** verifica una operación real, no confirma el issuer como activo oficial para cualquier contexto, no despliega la bóveda y no prueba una integración x402/MPP. No se registraron transacciones ni hashes en esta revisión.
