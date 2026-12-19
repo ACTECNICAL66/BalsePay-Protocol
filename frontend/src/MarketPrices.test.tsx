@@ -10,6 +10,9 @@ describe('sección de precios del mercado', () => {
     expect(html).toContain('Bitcoin');
     expect(html).toContain('Ethereum');
     expect(html).toContain('Solana');
+    expect(html).toContain('XRP');
+    expect(html).toContain('Dogecoin');
+    expect(html).toContain('USDC');
     expect(html).toContain('CoinGecko');
     expect(html).toContain('no son una oferta de compra o venta');
   });
