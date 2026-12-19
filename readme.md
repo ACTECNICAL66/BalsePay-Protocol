@@ -1,128 +1,140 @@
 # BalsePay Protocol
 
-**Pagos múltiples, cobros QR/SEP-7 y análisis de mercado en Stellar.** BalsePay es una interfaz web en desarrollo para preparar pagos de XLM a varias cuentas, compartir solicitudes de cobro y explorar activos y cotizaciones. La firma permanece bajo control de la persona usuaria en Freighter.
+**Pagos simples y pagos múltiples sobre Stellar, con firma siempre bajo control de la persona usuaria.** BalsePay es una aplicación web en desarrollo para preparar pagos, compartir solicitudes de cobro y explorar activos y mercados de Stellar.
 
-[Probar la aplicación](https://balsepay-protocol.vercel.app/) · [Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [Guía de Testnet](docs/TESTNET-GUIA.md)
+[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
 
-> **Estado del proyecto:** la app permite seleccionar Testnet o Mainnet y usa Freighter para la firma. Empezá en **Testnet** con fondos de prueba. La demostración usa datos de ejemplo y no muestra una transacción real. El contrato de bóveda es experimental, no está auditado ni integrado en la app y no tiene un despliegue verificado documentado. No lo uses con fondos reales.
+> **Importante:** comenzá en **Testnet**. Mainnet opera con activos reales. BalsePay no solicita ni almacena frases semilla o claves privadas: Freighter presenta la operación y solicita la firma. El contrato Soroban de bóveda es experimental, no auditado, no integrado en la app y no debe usarse con fondos reales.
 
-## Así se ve
+## El problema que abordamos
+
+Enviar varios pagos o pedir un cobro en Stellar puede requerir copiar direcciones, revisar importes y cambiar entre herramientas. BalsePay reúne la preparación de pagos, solicitudes compartibles y revisión de actividad en una interfaz web. La persona usuaria conserva el control de cada firma.
+
+## Funciones principales
+
+- **Pago al Toque:** preparar un pago a varios destinatarios en una sola transacción Stellar, con importes definidos o reparto porcentual. La app permite hasta 100 destinatarios y muestra una revisión antes de pedir la firma.
+- **Solicitudes de cobro:** crear enlaces o códigos QR con los datos de una solicitud. Compartir una solicitud **no transfiere fondos**; quien paga debe revisar y firmar la transacción desde su wallet.
+- **Conexión de wallet y selección de red:** conectar Freighter, comprobar que su red coincida con la seleccionada y consultar saldos.
+- **Recibos y actividad:** consultar recibos locales, abrir el hash en Stellar Expert y volver a consultar el estado en Horizon/RPC. El registro local no es por sí solo evidencia de confirmación.
+- **Mercado:** explorar activos y gráficos de velas. Las cotizaciones y datos visualizados son informativos, no una oferta ni un precio ejecutable.
+- **Copiloto local y Developer Hub:** preparar borradores, analizar solicitudes SEP-7, gestionar alias localmente y probar utilidades de desarrollo. El copiloto no tiene acceso a claves privadas y no firma ni envía transacciones.
+- **Experiencia accesible:** interfaz adaptable a móvil, temas claro/oscuro y demo con subtítulos y transcripción.
+
+La portada está disponible en español e inglés. El panel de la aplicación, el checkout y la documentación están principalmente en español.
+
+## Demo y capturas
+
+La demo web incluye un recorrido narrado, subtítulos y transcripción. Es una demostración de interfaz y **no representa por sí sola una transacción real**.
 
 **Portada**
 
-![Portada de BalsePay con una presentación de la app y el botón para abrirla](docs/capturas/portada.webp)
+![Portada de BalsePay](docs/capturas/portada.webp)
 
 **Panel de pagos**
 
-![Panel de BalsePay en Testnet, con Freighter sin conectar y formularios para enviar y cobrar](docs/capturas/panel.webp)
+![Panel de pagos de BalsePay](docs/capturas/panel.webp)
 
-Las capturas muestran la interfaz, no una transacción confirmada. En la [demo de la web](https://balsepay-protocol.vercel.app/#demo) hay un recorrido narrado, subtítulos y transcripción.
-
-## ¿Qué podés hacer?
-
-- **Pago al Toque:** preparar envíos de XLM a hasta 100 destinatarios, por montos exactos o porcentajes. La app construye una transacción Stellar con una operación de pago por destinatario.
-- **Cobro rápido:** con la billetera conectada, crear un enlace o QR que comparte los datos de una solicitud. El enlace no mueve fondos por sí solo.
-- **Tu billetera:** conectar Freighter, verificar que su red coincida con la elegida y consultar el balance.
-- **Actividad reciente:** consultar el historial guardado en el navegador y abrir las transacciones en Stellar Expert. El historial local no reemplaza la consulta en red.
-- **Mercado interactivo:** explorar activos, selector de instrumentos y gráficos de velas con indicadores; los datos de mercado son informativos y no representan un precio ejecutable.
-- **Copiloto local:** consultar cotizaciones, preparar borradores, interpretar SEP-7, usar alias guardados en la agenda y revisar advertencias de Horizon. No accede a claves privadas ni firma o envía transacciones.
-- **Interfaz accesible:** usar temas claro y oscuro, navegación móvil y subtítulos o transcripción de la demo.
+Las capturas ilustran la interfaz; no prueban que se haya confirmado un pago.
 
 ## Ejecutar en local
 
 ### Requisitos
 
-- Git y **Node.js 22.12 o superior**, con npm. Se probó con Node 22 y npm 10.
-- Para explorar la interfaz no necesitás una billetera. Para conectar y firmar, instalá [Freighter](https://www.freighter.app/) en un navegador compatible.
-- Para una prueba de pago real en Testnet necesitás cuentas de prueba válidas, fondos de prueba y conexión a Horizon. No se requieren claves privadas en el repositorio ni archivos `.env` para iniciar la interfaz.
+- Git.
+- Node.js **22.12 o superior** y npm (probado con Node 22 y npm 10).
+- Freighter en un navegador compatible solo si querés conectar una wallet. Para explorar la interfaz no hace falta.
 
-### Paso a paso
+### Instalación
 
 ```bash
-# 1. Cloná el repositorio
 git clone https://github.com/ACTECNICAL66/BalsePay-Protocol.git
-
-# 2. Entrá al frontend
 cd BalsePay-Protocol/frontend
-
-# 3. Instalá las dependencias fijadas en package-lock.json
 npm ci
-
-# 4. Iniciá el servidor de desarrollo
 npm run dev
 ```
 
-Abrí en el navegador la **Local URL** que indique Vite, normalmente `http://localhost:5173/`. Si el puerto está ocupado, Vite indicará otro. Hacé clic en **Abrir app** para explorar el panel. Para detener el servidor, presioná `Ctrl+C` en la terminal.
+Abrí la URL local que informe Vite (normalmente `http://localhost:5173`). Para detener el servidor, usá `Ctrl+C`.
 
-### Probar con Freighter en Testnet
+### Probar un pago en Testnet
 
-1. Elegí **Testnet** en la app y configurá la misma red en Freighter.
-2. Conectá tu billetera. Para enviar, usá una cuenta de prueba con XLM de prueba y cuentas destinatarias válidas. Consultá la [guía de Testnet](docs/TESTNET-GUIA.md).
-3. Ingresá direcciones y montos; revisá el resumen, la red y la comisión. Al continuar, Freighter pide autorización de firma.
-4. Si se confirma, consultá el hash y el resultado en el explorador. Si queda pendiente o hay un error de comunicación, **verificá el hash antes de volver a enviar**.
+1. Elegí **Testnet** tanto en BalsePay como en Freighter.
+2. Conectá una cuenta de prueba con fondos Testnet y usá una dirección destinataria válida.
+3. Revisá red, activo, importe, destinatario, memo y comisión antes de aprobar en Freighter.
+4. Tras el envío, guardá el hash y consultalo en el explorador. Si el estado queda pendiente o falla la comunicación, **comprobá el hash antes de intentar de nuevo**.
 
-**Mainnet usa activos reales.** No compartas frases semilla ni claves privadas; no firmes operaciones que no entiendas.
+La integración de Freighter permite firmar operaciones con la wallet; las pruebas automatizadas no sustituyen una prueba manual con cuentas y fondos de Testnet. Seguí la [guía paso a paso](docs/TESTNET-GUIA.md). No pegues claves privadas, frases semilla ni secretos en la app, el repositorio o un issue.
 
-### Pruebas y compilación
+## Pruebas y compilación
 
 Desde `frontend/`:
 
 ```bash
-npm test               # Pruebas unitarias
-npm run test:coverage  # Pruebas con cobertura
-npm run build          # TypeScript + compilación de producción en dist/
-npm run preview        # Sirve el build localmente después de compilar
+npm test               # Suite de pruebas frontend
+npm run test:coverage  # Cobertura
+npm run build          # TypeScript y build de producción en dist/
+npm run preview        # Previsualizar el build local
 ```
 
-Las pruebas del verificador de evidencia se ejecutan desde la raíz con `node --test scripts/testnet/*.test.mjs`. Los mocks de estas pruebas no prueban una operación on-chain.
+Desde la raíz, las pruebas del verificador de evidencia de Testnet son:
 
-## ¿Cómo se conecta con Stellar?
+```bash
+node --test scripts/testnet/*.test.mjs
+```
+
+El verificador es **de solo lectura**. Sus pruebas usan mocks y verifican el tratamiento de respuestas; no envían transacciones ni demuestran actividad on-chain.
+
+## Arquitectura del flujo de pago
 
 ```mermaid
 flowchart LR
-    U[Persona usuaria] -->|Ingresa pago o solicitud| APP[App web BalsePay]
-    APP -->|Solicita acceso y firma| W[Freighter]
-    W -->|Transacción firmada| APP
-    APP -->|Consulta cuenta y envía transacción| H[Horizon: Testnet o Mainnet]
-    H --> S[Red Stellar]
-    S --> H
-    H -->|Estado y ledger| APP
-    APP -->|Enlace de transacción| E[Stellar Expert]
-    APP -->|Solicitud para compartir| QR[Enlace o QR]
+    U[Persona usuaria] -->|Prepara y revisa| APP[App web BalsePay]
+    APP -->|Solicita conexión y firma| W[Freighter]
+    W -->|Devuelve transacción firmada| APP
+    APP -->|Envía XDR firmado y consulta estado| H[Horizon]
+    H <--> S[Red Stellar]
+    APP -->|Hash y enlace| E[Stellar Expert]
+    APP -->|Comparte datos de solicitud| QR[Enlace o QR]
 ```
 
-La app valida los datos y prepara la transacción; Freighter solicita la aprobación y firma. Horizon recibe la transacción firmada y la envía a Stellar. El QR es una solicitud para compartir, no una transferencia. El prototipo Soroban de bóveda vive por separado y **no participa en este flujo web**.
+BalsePay prepara la operación; Freighter solicita aprobación y firma; la app envía la transacción firmada a Horizon y consulta su resultado. Un estado local o un evento de notificación no reemplaza la verificación del hash en la red. Los enlaces y QR son solicitudes, no transferencias.
+
+## Límites y estado del proyecto
+
+- El producto web está en desarrollo. **Empezá en Testnet** y revisá cada operación en Freighter.
+- La demo y los datos de ejemplo no son pagos reales ni evidencia on-chain.
+- El Developer Hub contiene herramientas locales y simuladores; no los confundas con servicios de producción ni con eventos reales.
+- La API/checkout de Testnet es un prototipo con backend y configuración propios. La web estática por sí sola no habilita el backend; no está lista para producción. Consultá [API Testnet](docs/API-TESTNET.md), [plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md) y [ensayo Testnet](docs/DEMO-TESTNET-REAL.md).
+- El contrato de bóveda Soroban es experimental, no auditado y no está integrado en la aplicación. Más información: [contrato de bóveda](contracts/vault/README.md).
+- No afirmamos despliegues ni transacciones que no estén documentados y verificados. Consultá el [registro de transacciones](docs/DEPLOYMENT_TXS.md) y el [plan de Testnet](docs/ESCROW-TESTNET.md).
+- La app puede conectarse a Mainnet; eso no significa que el proyecto esté auditado o sea apto para custodiar fondos.
 
 ## Estructura del repositorio
 
 | Ruta | Contenido |
 | --- | --- |
-| `frontend/` | App React/TypeScript, estilos, integración con Freighter y demo. |
-| `frontend/src/config/` | Endpoints y passphrases de las redes. |
-| `frontend/src/lib/` | Validación, billetera, pagos y solicitudes de cobro. |
-| `contracts/vault/` | Prototipo experimental de bóveda Soroban y sus pruebas. |
-| `scripts/testnet/` | Verificador de evidencia de solo lectura y pruebas con mocks. |
-| `docs/` | Guías de Testnet, demo, despliegue y registro de evidencia. |
+| `frontend/` | Aplicación React/TypeScript, landing, pagos, checkout y demo. |
+| `frontend/src/config/` | Redes Stellar, endpoints y passphrases. |
+| `frontend/src/lib/` | Wallet, validaciones, pagos, solicitudes y utilidades. |
+| `backend/` | API y servicios del prototipo de checkout Testnet. |
+| `contracts/vault/` | Contrato Soroban experimental y pruebas. |
+| `scripts/testnet/` | Verificador de evidencia de solo lectura y pruebas. |
+| `docs/` | Guías, límites, seguridad, demo y registro de evidencia. |
 
-## Estado y límites
+## Documentación
 
-- La interfaz envía **XLM**; no ofrece una pantalla de bóveda ni invoca el contrato experimental.
-- Las pruebas automatizadas y la demo de interfaz **no sustituyen** una transacción Stellar real ni una auditoría.
-- El estado de evidencia documentado está en [registro de transacciones](docs/DEPLOYMENT_TXS.md); no se deben presentar hashes o despliegues no verificados.
-- Más detalles del contrato, sus riesgos y pruebas en [contracts/vault/README.md](contracts/vault/README.md).
+- [Guía de Testnet](docs/TESTNET-GUIA.md)
+- [Guion de demo](docs/DEMO-GUION.md)
+- [API y checkout Testnet](docs/API-TESTNET.md)
+- [Developer Hub y limitaciones](docs/DEVELOPER-HUB.md)
+- [Plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md)
+- [Evaluación competitiva](docs/EVALUACION-COMPETITIVA.md)
+- [Registro de transacciones y despliegues](docs/DEPLOYMENT_TXS.md)
 
----
+## Para contribuir
 
-Proyecto de Alejandro Cantón ([@ACTECNICAL66](https://github.com/ACTECNICAL66)) para *Ship It Argentina: Builder Challenge (BAF × Stellar)*.
+1. Creá una rama desde `main`.
+2. Instalá las dependencias con `npm ci` desde `frontend/`.
+3. Antes de proponer cambios, ejecutá `npm test`, `npm run build` y `git diff --check`.
+4. Para cambios relacionados con pagos, agregá pruebas de validación y estados de error. No incluyas claves, semillas, datos privados ni transacciones no verificadas.
 
-## Developer Hub
-
-El panel incluye un laboratorio local para crear y analizar solicitudes SEP-7, explorar activos, mantener una agenda y simular firmas de eventos. No envía webhooks ni acredita pagos; Freighter sigue siendo la única wallet integrada directamente y la bóveda permanece experimental. Consultá la [guía y limitaciones](docs/DEVELOPER-HUB.md).
-
-### API y checkout Testnet (prototipo)
-
-La primera fase añade una API local con SQLite y un checkout para solicitudes XLM Testnet. El operador reportó un ensayo y una consulta de la transacción y operación en Horizon con valores coincidentes; sus datos y límites figuran en el [registro de transacciones](docs/DEPLOYMENT_TXS.md), aún sin consulta desde este entorno ni contraste mediante otro proveedor. **El sistema no está listo para producción**. Instrucciones, contrato y límites: [API Testnet](docs/API-TESTNET.md). Para repetir la prueba con una versión compatible de Node, consultá [ensayo Testnet](docs/DEMO-TESTNET-REAL.md); para riesgos y requisitos pendientes, [plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md).
-
-La landing ofrece acceso al centro de operaciones de la API propia y un laboratorio visual ASCII decorativo, sin estado real de red. El centro requiere configurar el backend y el proxy descritos en la guía; una web estática por sí sola no habilita la API. Para respaldo local consistente de SQLite, consultá la sección de copias de la guía.
-
-La página de inicio está disponible en español e inglés desde el selector del encabezado. La aplicación, el checkout, el centro de operaciones, el video y la documentación siguen en español. La preferencia de la landing se guarda en el navegador cuando el almacenamiento está disponible. La evaluación de mercado y sus límites están en [Evaluación competitiva](docs/EVALUACION-COMPETITIVA.md).
+Proyecto de Alejandro Cantón ([@ACTECNICAL66](https://github.com/ACTECNICAL66)) para **Ship It Argentina: Builder Challenge (BAF × Stellar)**.
