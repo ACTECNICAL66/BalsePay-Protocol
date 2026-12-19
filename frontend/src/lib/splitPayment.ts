@@ -21,7 +21,7 @@ export async function submitSplit(request: SplitPaymentRequest, onStatus: (statu
   const hex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
   if (hex(signed.hash()) !== hex(tx.hash())) throw new Error('La transacción firmada no coincide con el resumen.');
   const hash = hex(tx.hash());
-  const pending: TxReceipt = { hash, network: request.network, type: 'split_payment', timestamp: Date.now(), summary: `Pago a ${recipients.length} destinatario(s)`, status: 'pending', explorerUrl: transactionUrl(request.network, hash) };
+  const pending: TxReceipt = { hash, network: request.network, type: 'split_payment', timestamp: Date.now(), summary: `Pago de ${recipients.length} destinatario(s) en ${request.asset.type === 'native' ? 'XLM' : request.asset.code}`, status: 'pending', explorerUrl: transactionUrl(request.network, hash), details: { source: request.source, asset: request.asset.type === 'native' ? 'XLM nativo' : `${request.asset.code} clásico`, ...(request.asset.type === 'credit' ? { issuer: request.asset.issuer } : {}), recipients: recipients.map(r => ({ destination: r.destination, amount: r.amount })), ...(request.memo ? { memo: `${request.memo.type}: ${request.memo.value}` } : {}) } };
   onReceipt(pending); onStatus('submitting');
   try {
     const result = await server.submitTransaction(signed);

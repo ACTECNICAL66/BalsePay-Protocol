@@ -1,10 +1,28 @@
 # Registro de transacciones
 
-Todavía no hay transacciones reales de esta entrega verificadas en Stellar Testnet ni en Mainnet. No se incluye ningún hash ficticio.
+## Pago Testnet reportado por el operador
 
-Para registrar una prueba de Testnet, hacé un pago real con fondos de prueba desde BalsePay. Una vez confirmado, abrí **Actividad reciente**, copiá el hash y consultá el enlace del explorador. Agregá fecha, red, hash, ledger y enlace de Stellar Expert a este archivo; comprobá que la página corresponda a Testnet y que la operación haya tenido éxito antes de presentar evidencia.
+El operador compartió la salida `phase: verified` del ensayo `backend/scripts/run-testnet-demo.js`, ejecutado en Windows con Node 24.16.0 (versión **fuera del rango admitido** por el proyecto). El script crea cuentas efímeras, una solicitud mediante la API local y una transferencia XLM; verifica la respuesta mediante Horizon Testnet. La salida reportada indica:
+
+- Red: Stellar Testnet; importe: **1.0000000 XLM**.
+- Hash: `34776629bb64f27fec5bf01259041ce8e5e0f5e6e57785f501fc2a27f87eed3d`.
+- Destino: `GANYRFU6MCKA76S6DOCUIT622BIJ7LKL36QLTGV76ONFGAOW7XV46JCB`.
+- Memo: `bpMTvZHr2K_ln7oDG8`; operación: `27126403556212737`; ledger: `6315858`.
+- [Consultar en Stellar Expert Testnet](https://stellar.expert/explorer/testnet/tx/34776629bb64f27fec5bf01259041ce8e5e0f5e6e57785f501fc2a27f87eed3d).
+
+**Estado: transacción y operación consultadas por el operador en Horizon Testnet.** Desde su computadora el operador consultó la passphrase de Testnet y el hash: Horizon reportó `successful: true`, el ledger y memo indicados arriba y `created_at: 2026-12-18T14:09:05Z`. Una consulta separada a las operaciones devolvió el ID indicado, tipo `payment`, destino indicado, `asset_type: native`, importe `1.0000000` y `transaction_successful: true`. Los valores coinciden con la salida del ensayo.
+
+Stellar Expert mostró «Transaction not found on Stellar Network», por un motivo que no conocemos. Las consultas reportadas y el ensayo usan el mismo proveedor Horizon, no una fuente independiente; este entorno no pudo acceder a Horizon. El ensayo no demuestra un pago desde la interfaz web o Freighter, ni prueba producción, Mainnet o la bóveda. Usa una base en memoria que se pierde al finalizar. La ejecución fue con Node 24 pese a la advertencia; para reproducción compatible usá Node 22.13+ de la serie 22.
+
+Para registrar otras pruebas, copiá el hash público y consultá el explorador correspondiente; distinguí si se ejecutó mediante API, script o interfaz.
 
 No incluyas claves privadas, frases semilla ni XDR firmado. Si el resultado es ambiguo o pendiente, revisá el hash antes de volver a enviar. El historial local no reemplaza la información on-chain.
+
+## Ensayo web reportado por el operador (Testnet)
+
+En una copia local anterior, el operador conectó Freighter en Testnet, cargó dos cuentas de prueba y abrió un checkout de 1 XLM. El enlace SEP-7 a wallet externa no abrió una aplicación. Después ingresó destino, monto y memo manualmente en «Pago al Toque»; una captura de la actividad local muestra una transacción como **Confirmada**, ledger `6317029`, hash abreviado `a68f57…9772de`. El saldo mostrado es coherente con un pago de 1 XLM más comisión.
+
+Esta es evidencia reportada por el operador y una captura de la interfaz, no una consulta independiente de Horizon desde este entorno. La verificación del checkout no se completó: se perdió el enlace y el intento con un enlace reconstruido devolvió «No se encontró la solicitud». No sabemos si el problema fue la transcripción, el ámbito de la clave o la base activa. No declarar exitoso el recorrido integral ni reenviar el pago. La nueva integración de Freighter en el propio checkout se añadió después y **no ha sido probada con una wallet real**.
 
 ## Estado de verificación de CI
 

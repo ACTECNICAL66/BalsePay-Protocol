@@ -1,6 +1,6 @@
 # La Bóveda: plan técnico y borrador experimental
 
-**Estado:** hay un primer borrador de contrato en `contracts/vault/`, pero no hay cliente ni interfaz. Este entorno no tiene Rust/Cargo ni acceso a Stellar Testnet, por lo que el contrato no pudo compilarse ni probarse aquí. Es experimental: no desplegarlo ni usarlo con fondos hasta completar las pruebas y la auditoría.
+**Estado:** hay un borrador de contrato experimental en `contracts/vault/` y una interfaz de bóveda con precio referencial XLM/USD, estimación del saldo de la wallet y preparación de borradores temporales/planes por hitos. La interfaz no se conecta al contrato: no hay dirección desplegada configurada ni cliente Soroban, por lo que no admite depósitos/retiros y no debe usarse con fondos. Los hitos se guardan solo como borrador; el contrato actual no admite pagos parciales. El contrato necesita pruebas de integración y auditoría antes de cualquier despliegue.
 
 ## Diseño propuesto para revisión
 
@@ -22,4 +22,4 @@ Este documento es una propuesta, no una especificación auditada ni una promesa 
 
 ## Primer borrador de código
 
-Se añadió `contracts/vault/` como implementación experimental junto con pruebas y un workflow `vault-ci.yml`. En [GitHub Actions](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49284716369), las pruebas y la compilación WASM pasaron usando Stellar CLI. No debe desplegarse ni usarse con fondos hasta ampliar cobertura de TTL/restauración y tokens maliciosos, probar Testnet y completar una revisión de seguridad. El cliente y la interfaz siguen pendientes. El diseño implementado no usa `init` ni estadísticas globales: cada registro se identifica por `(depositor, nonce)` y se consulta de forma directa.
+Se añadió `contracts/vault/` como implementación experimental junto con pruebas y un workflow `vault-ci.yml`. En [GitHub Actions](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49284716369), las pruebas y la compilación WASM pasaron usando Stellar CLI. No debe desplegarse ni usarse con fondos hasta ampliar cobertura de TTL/restauración y tokens maliciosos, probar Testnet y completar una revisión de seguridad. La pantalla actual solo permite preparar y guardar un borrador local; no lee ni escribe en cadena. El diseño implementado no usa `init` ni estadísticas globales: cada registro se identifica por `(depositor, nonce)` y se consulta de forma directa.

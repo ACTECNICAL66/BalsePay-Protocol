@@ -79,9 +79,23 @@ export interface VaultRecord {
   withdrawn: boolean;
 }
 
-export type TransactionType = 'split_payment' | 'vault_deposit' | 'vault_withdrawal';
+export type TransactionType = 'split_payment' | 'vault_deposit' | 'vault_withdrawal' | 'escrow_create' | 'escrow_release' | 'escrow_refund' | 'escrow_keepalive' | 'trustline_create' | 'sdex_market' | 'sdex_limit' | 'sdex_cancel';
 /** Pending means the final on-chain result has not yet been confirmed. */
 export type TransactionStatus = 'pending' | 'success' | 'failed';
+
+export interface TxReceiptDetails {
+  source?: string;
+  destination?: string;
+  recipients?: Array<{ destination: string; amount: string }>;
+  asset?: string;
+  issuer?: string;
+  tokenContract?: string;
+  amount?: string;
+  memo?: string;
+  escrowId?: string;
+  deadline?: number;
+  seller?: string;
+}
 
 export interface TxReceipt {
   hash: string;
@@ -94,6 +108,8 @@ export interface TxReceipt {
   ledger?: number;
   /** Explorer URL derived from the receipt's network and hash. */
   explorerUrl: string;
+  /** Optional public transaction fields for printable local audit receipts. */
+  details?: TxReceiptDetails;
   /** Optional human-readable failure details; never store secrets here. */
   error?: string;
 }

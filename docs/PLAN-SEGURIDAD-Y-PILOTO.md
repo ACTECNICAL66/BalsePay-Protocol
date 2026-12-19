@@ -4,10 +4,10 @@ Este documento organiza las prioridades solicitadas; **no certifica su ejecució
 
 | Prioridad | Resultado requerido | Estado actual / bloqueo |
 |---|---|---|
-| Pago Testnet | Pago real de prueba, hash, red, monto, destino y operación comprobables. | Script de ensayo en `DEMO-TESTNET-REAL.md`; Horizon y Friendbot inaccesibles desde este entorno. Falta ejecutar y revisar evidencia real. |
-| Seguridad de salida | Defensa SSRF para webhooks que cubra DNS, IPv4/IPv6, cambios de resolución, conexiones y redirecciones; política de salida independiente. | **No implementada**. URLs solo de administradores confiables y salida restringida no equivalen a protección suficiente. |
+| Pago Testnet | Pago real de prueba, hash, red, monto, destino y operación comprobables. | El operador consultó transacción y operación en Horizon y reportó valores coincidentes; Stellar Expert no encontró el hash. Falta aclarar la discrepancia y reproducir con Node admitido; [registro](DEPLOYMENT_TXS.md). |
+| Seguridad de salida | Defensa SSRF para webhooks y política de salida independiente. | Mitigación experimental: validación de direcciones, DNS y conexión fijada con TLS y sin redirecciones, probada con simulaciones. Falta aislamiento de red, pruebas de integración reales y revisión independiente. |
 | Abuso y autenticación | Límites por identidad y origen, política de secretos, rotación, permisos mínimos y registro sin secretos. | Existen claves y aislamiento experimentales, pero no controles completos ni roles de usuarios. |
-| Checkout y pagos tardíos | Fecha de vencimiento verificable, reglas de conciliación para pagos tardíos y estados inequívocos. | No implementado. Acordar primero política de pagos tardíos; nunca descartar un pago confirmado por el solo hecho de vencer la interfaz. |
+| Checkout y pagos tardíos | Fecha de vencimiento verificable y conciliación de pagos. | Nuevos checkouts vencen a los 30 minutos; verificaciones posteriores quedan para revisión manual sin webhook. Faltan resolución de casos, pruebas con usuarios y validación operativa; no descarta pagos en red. |
 | Recuperación y observabilidad | Alertas, runbook, restauración y ensayo de fallo con registro de resultados. | Hay backup SQLite y pruebas de recuperación simuladas; faltan cifrado externo, supervisión operativa y simulacros en infraestructura real. |
 | Experiencia comercial | Roles, instrucciones accesibles y onboarding probado por comercios. | Parcial; no se ha validado con comercios reales. |
 | Revisión independiente | Auditoría de seguridad externa, corrección y nueva verificación. | Pendiente; no puede sustituirse por tests internos. |
@@ -20,4 +20,4 @@ En un entorno de prueba aislado, crear datos ficticios, guardar una copia usando
 
 ## Controles de salida recomendados
 
-Hasta contar con un diseño y pruebas de SSRF completos, mantener webhooks deshabilitados o en un entorno aislado de confianza con control de red saliente. Los controles deben implementarse también fuera de la aplicación; bloquear nombres o hacer una consulta DNS previa sin fijar la conexión no evita rebinding. No afirmar seguridad de producción sin revisión independiente.
+La mitigación de aplicación valida DNS y fija la dirección al socket, pero mantener webhooks deshabilitados o en un entorno aislado de confianza con control de red saliente hasta completar pruebas y revisión independientes. Los controles deben implementarse también fuera de la aplicación; bloquear nombres o hacer una consulta DNS previa sin fijar la conexión no evita rebinding. No afirmar seguridad de producción sin revisión independiente.

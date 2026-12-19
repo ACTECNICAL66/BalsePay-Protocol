@@ -1,6 +1,6 @@
 # BalsePay — contrato experimental de bóveda
 
-> **No desplegar ni depositar fondos.** Este contrato es experimental y no está auditado. Las pruebas de contrato y la compilación WASM pasaron en [GitHub Actions](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49284716369), pero aún faltan pruebas de seguridad e integración. No hay cliente web ni despliegue Testnet verificado.
+> **No desplegar ni depositar fondos.** Este contrato es experimental y no está auditado. Las pruebas de contrato y la compilación WASM pasaron en [GitHub Actions](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49284716369), pero aún faltan pruebas de seguridad e integración. Hay un cliente web Soroban experimental detrás de variables de entorno; no hay validación de extremo a extremo ni despliegue Testnet verificado.
 
 ## Diseño
 
@@ -10,12 +10,19 @@ El contrato gestiona múltiples depósitos de tokens Soroban. Cada registro se i
 - `withdraw(depositor, nonce)`: requiere autorización del beneficiario registrado y permite retirar desde el instante exacto de desbloqueo. No se puede retirar dos veces ni reutilizar un nonce.
 - `get_vault(depositor, nonce)`: consulta pública sin modificar el estado.
 - `keep_alive(depositor, nonce)`: cualquier cuenta puede pagar por extender el TTL de un registro vivo y la instancia/código del contrato.
+- `create_escrow(buyer, seller, token_address, id, amount, deadline)`: requiere autorización del comprador y transfiere un token Soroban SEP-41 al contrato. El registro se identifica por `(buyer, id)`; la fecha límite debe estar en el futuro.
+- `release_escrow(buyer, id)`: requiere autorización del comprador y transfiere al vendedor si el escrow sigue pendiente.
+- `refund_escrow(buyer, id)`: requiere autorización del comprador y devuelve el token al comprador desde la fecha límite inclusive si sigue pendiente.
+- `get_escrow(buyer, id)`: consulta el estado sin modificarlo.
+- `keep_alive_escrow(buyer, id)`: cualquier cuenta puede pagar por renovar el TTL de un escrow pendiente; no cambia el deadline ni autoriza su resolución.
+
+La API de escrow es código experimental sin compilación/test ejecutado en este entorno y sin integración frontend o despliegue verificado. No usar hasta que cargo test, build WASM, revisión de seguridad y pruebas Testnet pasen. El escrow es para tokens SEP-41/Soroban; no acepta XLM nativo por esta interfaz ni convierte el activo clásico USDC Testnet en SAC. Una vez que release o refund se confirma, el estado es terminal; no hay disputa/arbitraje, cancelación unilateral ni resolución de desacuerdos. El comprador es el único que puede autorizar la liberación o el reembolso.
 
 Solo se deben considerar tokens que sigan el estándar y se hayan evaluado: un contrato de token arbitrario puede ejecutar lógica inesperada. Las operaciones de token fallidas deben revertir la invocación completa; las pruebas existentes lo contemplan, pero no sustituyen una evaluación de tokens maliciosos.
 
 ## TTL y fondos
 
-Cada depósito y retiro extiende el registro, la instancia y el código hasta un máximo objetivo de 518.400 ledgers (aproximadamente 30 días a cinco segundos por ledger, no una garantía temporal), limitado por el máximo vigente de la red. Una **consulta simulada no renueva TTL**. Alguien debe monitorear y llamar `keep_alive` con suficiente anticipación y pagar los costos, incluso si el desbloqueo está lejos. Si se archiva un registro, instancia o código, será necesaria su restauración mediante las herramientas Soroban antes de operar. La restauración y el TTL de los propios contratos de token también requieren un plan operativo. El plazo de desbloqueo es independiente del TTL; no hay garantía de disponibilidad continua.
+Cada depósito y retiro extiende el registro, la instancia y el código hasta un máximo objetivo de 518.400 ledgers (aproximadamente 30 días a cinco segundos por ledger, no una garantía temporal), limitado por el máximo vigente de la red. Una **consulta simulada no renueva TTL**. Alguien debe monitorear y llamar `keep_alive` (timelock) o `keep_alive_escrow` con suficiente anticipación y pagar los costos, incluso si el desbloqueo está lejos. Si se archiva un registro, instancia o código, será necesaria su restauración mediante las herramientas Soroban antes de operar. La restauración y el TTL de los propios contratos de token también requieren un plan operativo. El plazo de desbloqueo es independiente del TTL; no hay garantía de disponibilidad continua.
 
 Sin monitoreo y procedimientos de restauración, los fondos pueden quedar inaccesibles. No se ha probado aún ningún escenario de archivado/restauración real.
 

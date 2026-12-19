@@ -18,6 +18,11 @@ describe('panel de solicitudes Testnet',()=>{
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify({checkoutPath:path,checkout:{...checkout,status:'verified',verification}}),{status:200})));
   expect((await createCheckout('k',{destination,amount:'1',description:''},idem)).checkout.status).toBe('verified');
  });
+ it('preserves a reviewed-after-expiry result without treating it as normal verification',async()=>{
+  const expiresAt='2026-01-01T00:00:30.000Z';
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify({...checkout,status:'review_required',expiresAt,verification}))));
+  expect((await verifyCheckout('k',path,hash,'https://test.example')).status).toBe('review_required');
+ });
  it('reads and validates the authenticated scope',async()=>{
   const mock=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({scope:'admin'}))).mockResolvedValueOnce(new Response(JSON.stringify({scope:'other'})));vi.stubGlobal('fetch',mock);
   expect(await fetchAuthScope('credential')).toBe('admin');expect(mock.mock.calls[0][1].headers.Authorization).toBe('Bearer credential');await expect(fetchAuthScope('k')).rejects.toThrow();

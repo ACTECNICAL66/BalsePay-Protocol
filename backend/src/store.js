@@ -12,7 +12,7 @@ export function openStore(filename) {
   db.exec('BEGIN IMMEDIATE');
   try {
     const columns = new Set(db.prepare('PRAGMA table_info(checkout_requests)').all().map(row => row.name));
-    for (const [column, type] of [['transaction_hash','TEXT'], ['operation_id','TEXT'], ['ledger','INTEGER'], ['verified_at','TEXT'], ['merchant_id','TEXT']]) {
+    for (const [column, type] of [['transaction_hash','TEXT'], ['operation_id','TEXT'], ['ledger','INTEGER'], ['verified_at','TEXT'], ['merchant_id','TEXT'], ['expires_at','TEXT'], ['review_required','INTEGER NOT NULL DEFAULT 0']]) {
       if (!columns.has(column)) db.exec(`ALTER TABLE checkout_requests ADD COLUMN ${column} ${type}`);
     }
     db.exec(`CREATE TABLE IF NOT EXISTS merchants (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL);
@@ -48,9 +48,9 @@ export function openStore(filename) {
       CREATE UNIQUE INDEX IF NOT EXISTS unique_verified_operation ON checkout_requests(operation_id) WHERE operation_id IS NOT NULL; COMMIT;`);
   } catch (e) { db.exec('ROLLBACK'); db.close(); throw e; }
   const insertCheckpoint = db.prepare('INSERT INTO detector_checkpoints (checkout_hash, next_scan_at) VALUES (?, ?)');
-  const insert = db.prepare('INSERT INTO checkout_requests (token_hash, destination, amount, description, memo, created_at, merchant_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
-  const get = db.prepare('SELECT destination, amount, description, memo, created_at AS createdAt, transaction_hash AS transactionHash, operation_id AS operationId, ledger, verified_at AS verifiedAt FROM checkout_requests WHERE token_hash = ?');
-  const getScoped = db.prepare('SELECT destination, amount, description, memo, created_at AS createdAt, transaction_hash AS transactionHash, operation_id AS operationId, ledger, verified_at AS verifiedAt FROM checkout_requests WHERE token_hash = ? AND merchant_id = ?');
+  const insert = db.prepare('INSERT INTO checkout_requests (token_hash, destination, amount, description, memo, created_at, merchant_id, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  const get = db.prepare('SELECT destination, amount, description, memo, created_at AS createdAt, transaction_hash AS transactionHash, operation_id AS operationId, ledger, verified_at AS verifiedAt, expires_at AS expiresAt, review_required AS reviewRequired FROM checkout_requests WHERE token_hash = ?');
+  const getScoped = db.prepare('SELECT destination, amount, description, memo, created_at AS createdAt, transaction_hash AS transactionHash, operation_id AS operationId, ledger, verified_at AS verifiedAt, expires_at AS expiresAt, review_required AS reviewRequired FROM checkout_requests WHERE token_hash = ? AND merchant_id = ?');
   const insertMerchant = db.prepare('INSERT INTO merchants (id, name, created_at) VALUES (?, ?, ?)');
   const getMerchant = db.prepare('SELECT id, name, created_at AS createdAt FROM merchants WHERE id = ?');
   const merchants = db.prepare('SELECT id, name, created_at AS createdAt FROM merchants ORDER BY rowid DESC LIMIT 100');
@@ -61,7 +61,7 @@ export function openStore(filename) {
   const getKey = db.prepare('SELECT id FROM merchant_keys WHERE merchant_id = ? AND id = ?');
   const getIdempotency = db.prepare('SELECT request_hash AS requestHash, checkout_hash AS checkoutHash FROM payment_idempotency WHERE scope = ? AND key_hash = ?');
   const addIdempotency = db.prepare('INSERT INTO payment_idempotency(scope, key_hash, request_hash, checkout_hash, created_at) VALUES (?, ?, ?, ?, ?)');
-  const mark = db.prepare(`UPDATE OR IGNORE checkout_requests SET transaction_hash = ?, operation_id = ?, ledger = ?, verified_at = ? WHERE token_hash = ? AND transaction_hash IS NULL`);
+  const mark = db.prepare(`UPDATE OR IGNORE checkout_requests SET transaction_hash = ?, operation_id = ?, ledger = ?, verified_at = ?, review_required = CASE WHEN expires_at IS NOT NULL AND ? >= expires_at THEN 1 ELSE 0 END WHERE token_hash = ? AND transaction_hash IS NULL`);
   const addEvent = db.prepare('INSERT INTO webhook_outbox (id, checkout_hash, payload, next_attempt_at) VALUES (?, ?, ?, ?)');
   const ready = db.prepare(`SELECT w.id, w.payload, w.attempts, p.merchant_id AS merchantId
     FROM webhook_outbox w JOIN checkout_requests p ON p.token_hash = w.checkout_hash
@@ -84,6 +84,10 @@ export function openStore(filename) {
     FROM webhook_attempts WHERE event_id = ? ORDER BY rowid DESC LIMIT 50`);
   const reschedule = db.prepare(`UPDATE webhook_outbox SET delivered_at = NULL, next_attempt_at = ?, lease_id = NULL, lease_until = NULL
     WHERE id = ? AND (lease_until IS NULL OR lease_until <= ?) AND (? IS NULL OR checkout_hash IN (SELECT token_hash FROM checkout_requests WHERE merchant_id = ?))`);
+  const reviewList = db.prepare(`SELECT rowid AS cursor, memo, destination, amount, created_at AS createdAt,
+    expires_at AS expiresAt, transaction_hash AS transactionHash, operation_id AS operationId, ledger, verified_at AS verifiedAt
+    FROM checkout_requests WHERE review_required = 1 AND rowid < ? AND (? IS NULL OR merchant_id = ?)
+    ORDER BY rowid DESC LIMIT 26`);
   const detectorStats = db.prepare(`SELECT COUNT(*) AS pending, COUNT(d.last_scan_at) AS scanned,
     COALESCE(SUM(CASE WHEN d.last_error IS NOT NULL THEN 1 ELSE 0 END), 0) AS errors
     FROM detector_checkpoints d JOIN checkout_requests p ON p.token_hash = d.checkout_hash WHERE p.transaction_hash IS NULL AND (? IS NULL OR p.merchant_id = ?)`);
@@ -98,15 +102,17 @@ export function openStore(filename) {
   function markVerifiedHash(tokenHash, evidence, verifiedAt) {
       db.exec('BEGIN IMMEDIATE');
       try {
-        const result = mark.run(evidence.transactionHash, evidence.operationId, evidence.ledger, verifiedAt, tokenHash);
+        const result = mark.run(evidence.transactionHash, evidence.operationId, evidence.ledger, verifiedAt, verifiedAt, tokenHash);
         const payment = get.get(tokenHash);
         if (result.changes === 1) {
-          const id = randomUUID();
-          // Never put the checkout bearer token or API key in an event.
-          const payload = JSON.stringify({ id, type: 'payment.verified', createdAt: verifiedAt, network: 'testnet',
-            data: { memo: payment.memo, destination: payment.destination, amount: payment.amount, asset: 'XLM',
-              transactionHash: payment.transactionHash, operationId: payment.operationId, ledger: payment.ledger, verifiedAt } });
-          addEvent.run(id, tokenHash, payload, verifiedAt);
+          if (!payment.reviewRequired) {
+            const id = randomUUID();
+            // Never put the checkout bearer token or API key in an event.
+            const payload = JSON.stringify({ id, type: 'payment.verified', createdAt: verifiedAt, network: 'testnet',
+              data: { memo: payment.memo, destination: payment.destination, amount: payment.amount, asset: 'XLM',
+                transactionHash: payment.transactionHash, operationId: payment.operationId, ledger: payment.ledger, verifiedAt } });
+            addEvent.run(id, tokenHash, payload, verifiedAt);
+          }
           db.exec('COMMIT'); return 'saved';
         }
         db.exec('COMMIT');
@@ -116,7 +122,7 @@ export function openStore(filename) {
   return {
     insert(payment, merchantId = null) {
       db.exec('BEGIN IMMEDIATE');
-      try { const tokenHash = hash(payment.token); insert.run(tokenHash, payment.destination, payment.amount, payment.description, payment.memo, payment.createdAt, merchantId); insertCheckpoint.run(tokenHash, payment.createdAt); db.exec('COMMIT'); }
+      try { const tokenHash = hash(payment.token); insert.run(tokenHash, payment.destination, payment.amount, payment.description, payment.memo, payment.createdAt, merchantId, payment.expiresAt ?? null); insertCheckpoint.run(tokenHash, payment.createdAt); db.exec('COMMIT'); }
       catch (e) { db.exec('ROLLBACK'); throw e; }
     },
     createIdempotent(payment, merchantId, scope, keyHash, requestHash) {
@@ -127,7 +133,7 @@ export function openStore(filename) {
           const result = prior.requestHash !== requestHash ? 'conflict' : prior.checkoutHash !== tokenHash || !get.get(tokenHash) ? 'unavailable' : 'replayed';
           db.exec('COMMIT'); return result;
         }
-        insert.run(tokenHash, payment.destination, payment.amount, payment.description, payment.memo, payment.createdAt, merchantId);
+        insert.run(tokenHash, payment.destination, payment.amount, payment.description, payment.memo, payment.createdAt, merchantId, payment.expiresAt ?? null);
         insertCheckpoint.run(tokenHash, payment.createdAt);
         addIdempotency.run(scope, keyHash, requestHash, tokenHash, payment.createdAt);
         db.exec('COMMIT'); return 'created';
@@ -143,6 +149,10 @@ export function openStore(filename) {
     revokeMerchantKey(merchantId, keyId, now) { revokeKey.run(now, merchantId, keyId); return Boolean(getKey.get(merchantId, keyId)); },
     markVerified(token, evidence, verifiedAt) { return markVerifiedHash(hash(token), evidence, verifiedAt); },
     markDetected(checkoutHash, evidence, verifiedAt) { return markVerifiedHash(checkoutHash, evidence, verifiedAt); },
+    listReviewRequired(before = Number.MAX_SAFE_INTEGER, merchantId = null) {
+      const rows = reviewList.all(before, merchantId, merchantId), page = rows.slice(0, 25);
+      return { payments: page.map(({ cursor, ...row }) => row), nextCursor: rows.length > 25 ? String(page.at(-1).cursor) : null };
+    },
     detectorStats(merchantId = null) { return detectorStats.get(merchantId, merchantId); },
     claimDetection(now, leaseUntil) {
       db.exec('BEGIN IMMEDIATE');

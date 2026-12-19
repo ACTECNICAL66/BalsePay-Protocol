@@ -1,8 +1,9 @@
 import balsepayLogo from './assets/balsepay-logo.webp';
 import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp, Clipboard, Copy, ExternalLink, Eye, EyeOff, Fingerprint, Globe2, LayoutDashboard, Link2, LoaderCircle, LockKeyhole, LogOut, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Trash2, Wallet, X } from 'lucide-react';
-import type { AssetBalance, InvoiceData, Network, OperationStatus, SplitRecipient, TxReceipt } from './types/protocol';
+import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Gamepad2, CircleHelp, Clipboard, Copy, CreditCard, ExternalLink, Eye, EyeOff, FileText, Fingerprint, Globe2, LayoutDashboard, Link2, LoaderCircle, LockKeyhole, LogOut, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Trash2, TrendingUp, Wallet, X } from 'lucide-react';
+import type { AssetBalance, InvoiceData, Network, OperationStatus, SplitRecipient, StellarAsset, TxReceipt } from './types/protocol';
+import { TESTNET_USDC } from './config/assets';
 import { createInvoiceLink, parseInvoiceLink } from './lib/qrInvoice';
 import { transactionUrl } from './config/networks';
 import { submitSplit } from './lib/splitPayment';
@@ -14,6 +15,14 @@ import type { Theme } from './ThemeToggle';
 import Landing from './Landing';
 import DeveloperHub from './developer/DeveloperHub';
 import Checkout from './checkout/Checkout';
+import DirectCheckout from './checkout/DirectCheckout';
+import EscrowCheckout from './checkout/EscrowCheckout';
+import ReceiptViewer from './checkout/ReceiptViewer';
+import { MarketStats } from './MarketStats';
+import { VaultDashboard } from './VaultDashboard';
+import VirtualCard from './cards/VirtualCard';
+import ProtocolDocs from './docs/ProtocolDocs';
+import GamesHub from './games/GamesHub';
 import WebhookOperations from './operations/WebhookOperations';
 import './style.css';
 import './liquid-glass.css';
@@ -53,13 +62,18 @@ export default function App() {
     setEntered(true);
     if (target) window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 0);
   };
+  if (new URL(window.location.href).searchParams.has('receipt')) return <ReceiptViewer/>;
   if (checkoutToken !== null) return <Checkout token={checkoutToken}/>;
+  if (new URL(window.location.href).searchParams.get('escrow') === 'true') return <EscrowCheckout/>;
+  if (new URL(window.location.href).searchParams.has('destination')) return <DirectCheckout/>;
   if (new URL(window.location.href).searchParams.get('operations') === 'webhooks') return <WebhookOperations/>;
   return entered ? <><a className="skip-link" href="#contenido-principal">Saltar al contenido</a><Dashboard theme={theme} onToggleTheme={toggleTheme} onExit={() => setEntered(false)}/></> : <Landing theme={theme} onToggleTheme={toggleTheme} onEnter={enter}/>;
 }
 
 function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleTheme: () => void; onExit: () => void }) {
   const [network, setNetwork] = useState<Network>('testnet');
+  const [paymentAsset, setPaymentAsset] = useState<StellarAsset>({ type: 'native' });
+  const [activePage, setActivePage] = useState<'home' | 'market' | 'vault' | 'card' | 'docs' | 'games'>('home');
   const [address, setAddress] = useState('');
   const [networkVerified, setNetworkVerified] = useState(false);
   const [balances, setBalances] = useState<AssetBalance[]>([]);
@@ -91,8 +105,8 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
     if (!new URL(window.location.href).searchParams.has('destination')) return;
     try {
       const invoice = parseInvoiceLink(window.location.href);
-      if (invoice.asset.type !== 'native') throw new Error('Esta versión solo envía XLM; el link solicita otro activo.');
-      setNetwork(invoice.network); setRows([{ destination: invoice.destination, value: invoice.amount ?? '' }]);
+      if (invoice.asset.type === 'credit' && invoice.network !== 'testnet') throw new Error('Este enlace solicita un activo emitido que no está habilitado en esa red.');
+      setNetwork(invoice.network); setPaymentAsset(invoice.asset); setRows([{ destination: invoice.destination, value: invoice.amount ?? '' }]);
       if (invoice.memo) { setMemoType(invoice.memo.type); setMemo(invoice.memo.value); }
       setInvoiceNotice(`Solicitud recibida${invoice.description ? `: ${invoice.description}` : ''}. Verificá todos los datos antes de enviar.`);
     } catch (e) { setError(`Link inválido: ${message(e)}`); }
@@ -118,16 +132,19 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       const resolved = resolveSplit(recipients, total.trim());
       const selectedMemo = memoType === 'none' ? undefined : { type: memoType, value: memo };
       validateMemo(selectedMemo);
-      const summary = resolved.map(r => `${r.destination}: ${r.amount} XLM`).join('\n');
-      if (!window.confirm(`Revisá el pago en ${network.toUpperCase()}:\n\n${summary}\n\nMemo: ${selectedMemo ? `${selectedMemo.type}: ${selectedMemo.value}` : 'sin memo'}\n\nComisión total: ${resolved.length * 100} stroops (${resolved.length} operaciones × 100). ¿Continuar?`)) return;
-      await submitSplit({ network, source: address, asset: { type: 'native' }, recipients, totalAmount: mode === 'percentage' ? total.trim() : undefined, memo: selectedMemo }, setStatus, saveReceipt);
+      const assetLabel = paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code;
+      if (paymentAsset.type === 'credit' && (network !== 'testnet' || !balances.some(balance => balance.asset.type === 'credit' && balance.asset.code === paymentAsset.code && balance.asset.issuer === paymentAsset.issuer))) throw new Error('Para pagar en USDC Testnet, conectá una wallet Testnet con la trustline USDC correspondiente.');
+      const summary = resolved.map(r => `${r.destination}: ${r.amount} ${assetLabel}`).join('\n');
+      if (!window.confirm(`Revisá el pago en ${network.toUpperCase()}:\n\nActivo: ${assetLabel}\n${summary}\n\nMemo: ${selectedMemo ? `${selectedMemo.type}: ${selectedMemo.value}` : 'sin memo'}\n\nComisión total: ${resolved.length * 100} stroops (${resolved.length} operaciones × 100). ¿Continuar?`)) return;
+      await submitSplit({ network, source: address, asset: paymentAsset, recipients, totalAmount: mode === 'percentage' ? total.trim() : undefined, memo: selectedMemo }, setStatus, saveReceipt);
       try { setBalances(await getBalances(network, address)); } catch { /* A confirmed receipt remains valid if the balance refresh fails. */ }
     } catch (e) { setError(message(e)); setStatus('error'); }
   }
   function makeInvoice() {
     setError(''); setInvoiceLink('');
     try {
-      const invoice: InvoiceData = { network, destination: address, asset: { type: 'native' }, amount: invoiceAmount.trim() || undefined, description: description.trim() || undefined };
+      if (paymentAsset.type === 'credit' && network !== 'testnet') throw new Error('USDC está habilitado aquí solo en Testnet.');
+      const invoice: InvoiceData = { network, destination: address, asset: paymentAsset, amount: invoiceAmount.trim() || undefined, description: description.trim() || undefined };
       setInvoiceLink(createInvoiceLink(invoice, window.location.href));
     } catch (e) { setError(message(e)); }
   }
@@ -139,7 +156,12 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       <a className="brand" href="#landing-inicio" onClick={onExit} aria-label="BalsePay presentación"><span className="brand-mark"><img src={balsepayLogo} alt=""/></span><span>balse<span>pay</span><small>PROTOCOL</small></span></a>
       <div className="sidebar-label">TU ESPACIO</div>
       <nav className="sidebar-nav" aria-label="Navegación principal">
-        <a className="nav-active" href="#inicio"><LayoutDashboard size={18}/> Resumen <span className="nav-dot"/></a>
+        <a className={activePage === 'home' ? 'nav-active' : ''} href="#inicio" onClick={() => setActivePage('home')}><LayoutDashboard size={18}/> Resumen {activePage === 'home' && <span className="nav-dot"/>}</a>
+        <a className={activePage === 'market' ? 'nav-active' : ''} href="#market-stats" onClick={event => { event.preventDefault(); setActivePage('market'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><TrendingUp size={18}/> Mercado XLM {activePage === 'market' && <span className="nav-dot"/>}</a>
+        <a className={activePage === 'vault' ? 'nav-active' : ''} href="#vault-dashboard" onClick={event => { event.preventDefault(); setActivePage('vault'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><LockKeyhole size={18}/> Bóveda {activePage === 'vault' && <span className="nav-dot"/>}</a>
+        <a className={activePage === 'card' ? 'nav-active' : ''} href="#tarjeta-virtual" onClick={event => { event.preventDefault(); setActivePage('card'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><CreditCard size={18}/> Tarjeta virtual {activePage === 'card' && <span className="nav-dot"/>}</a>
+        <a className={activePage === 'docs' ? 'nav-active' : ''} href="#documentacion" onClick={event => { event.preventDefault(); setActivePage('docs'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><BookOpen size={18}/> Documentación {activePage === 'docs' && <span className="nav-dot"/>}</a>
+        <a className={activePage === 'games' ? 'nav-active' : ''} href="#juegos" onClick={event => { event.preventDefault(); setActivePage('games'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Gamepad2 size={18}/> Minijuegos {activePage === 'games' && <span className="nav-dot"/>}</a>
         <a href="#pagar"><Send size={18}/> Pago al Toque</a>
         <a href="#cobrar"><QrCode size={18}/> Cobro rápido</a>
         <a href="#actividad"><Activity size={18}/> Actividad</a>
@@ -148,15 +170,21 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       <div className="side-bottom"><div className="side-note"><span className="side-note-icon"><Sparkles size={17}/></span><strong>Simple por diseño.</strong><p>Pagos en Stellar, sin vueltas y en un solo lugar.</p><a href="https://stellar.org" target="_blank" rel="noreferrer">Conocé Stellar <ArrowUpRight size={14}/></a></div><div className="powered"><span className="powered-mark">✳</span> Built on <strong>Stellar</strong></div></div>
     </aside>
     <div className="app-main" id="inicio">
-      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación"><img src={balsepayLogo} alt=""/></button><span>Mi espacio <span className="top-separator">/</span> <strong>Resumen</strong></span></div><div className="top-actions"><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { setNetwork(e.target.value as Network); setBalances([]); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
+      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación"><img src={balsepayLogo} alt=""/></button><span>Mi espacio <span className="top-separator">/</span> <strong>{activePage === 'market' ? 'Mercado' : activePage === 'vault' ? 'Bóveda' : activePage === 'card' ? 'Tarjeta virtual' : activePage === 'docs' ? 'Documentación' : activePage === 'games' ? 'Minijuegos' : 'Resumen'}</strong></span></div><div className="top-actions"><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { const nextNetwork = e.target.value as Network; setNetwork(nextNetwork); if (nextNetwork === 'mainnet') setPaymentAsset({ type: 'native' }); setBalances([]); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
       <nav className="mobile-nav" aria-label="Navegación móvil">
-        <a href="#inicio"><LayoutDashboard size={16}/> Resumen</a>
+        <a href="#inicio" onClick={() => setActivePage('home')}><LayoutDashboard size={16}/> Resumen</a>
+        <a href="#market-stats" className={activePage === 'market' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('market'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><TrendingUp size={16}/> Mercado</a>
+        <a href="#vault-dashboard" className={activePage === 'vault' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('vault'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><LockKeyhole size={16}/> Bóveda</a>
+        <a href="#tarjeta-virtual" className={activePage === 'card' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('card'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><CreditCard size={16}/> Tarjeta</a>
+        <a href="#documentacion" className={activePage === 'docs' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('docs'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><BookOpen size={16}/> Docs</a>
+        <a href="#juegos" className={activePage === 'games' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('games'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Gamepad2 size={16}/> Juegos</a>
         <a href="#pagar"><Send size={16}/> Enviar</a>
         <a href="#cobrar"><QrCode size={16}/> Cobrar</a>
         <a href="#actividad"><Activity size={16}/> Actividad</a>
         <a href="#developer"><Link2 size={16}/> Developer</a>
       </nav>
-      <main className="content" id="contenido-principal">
+      <main className={`content ${activePage === 'market' ? 'market-page-content' : ''} ${activePage === 'vault' ? 'vault-page-content' : activePage === 'docs' ? 'docs-page-content' : ''}`} id="contenido-principal">
+        {activePage === 'games' ? <GamesHub/> : activePage === 'market' ? <MarketStats network={network} onBack={() => setActivePage('home')} onVault={() => setActivePage('vault')} onReceipt={saveReceipt}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network} xlmBalance={nativeBalance?.balance}/> : activePage === 'card' ? <VirtualCard/> : activePage === 'docs' ? <ProtocolDocs/> : <>
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
         {network === 'mainnet' && <div className="alert warning" role="alert"><ShieldCheck size={19}/><span><strong>Estás en Mainnet.</strong> Las operaciones usan activos reales. Revisá cada detalle antes de firmar.</span></div>}
         {error && <div className="alert error" role="alert"><CircleHelp size={19}/><span>{error}</span><button className="icon-button" aria-label="Cerrar error" onClick={() => setError('')}><X size={17}/></button></div>}
@@ -176,27 +204,28 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
         <div className="actions-grid">
           <section className="panel pay-panel" id="pagar"><div className="panel-header"><div className="panel-title-wrap"><span className="panel-icon green"><ArrowUpRight size={21}/></span><div><h3>Pago al Toque</h3><p>Un pago, todas las personas.</p></div></div><span className="panel-badge">ENVIAR</span></div><div className="panel-divider"/>
             <fieldset disabled={busy}><div className="field-heading"><strong>¿Cómo querés dividir?</strong><span>Hasta 100 destinos</span></div><div className="segmented" role="group" aria-label="Modo de división"><button type="button" aria-pressed={mode === 'amount'} className={mode === 'amount' ? 'selected' : ''} onClick={() => setMode('amount')}>Monto exacto</button><button type="button" aria-pressed={mode === 'percentage'} className={mode === 'percentage' ? 'selected' : ''} onClick={() => setMode('percentage')}>Por porcentaje</button></div>
-              {mode === 'percentage' && <label className="field-label">Monto total <div className="input-suffix"><input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00"/><span>XLM</span></div></label>}
-              <div className="recipient-list">{rows.map((row, i) => <div className="recipient-group" key={i}><div className="field-heading"><label htmlFor={`destination-${i}`}>Destinatario {rows.length > 1 ? i + 1 : ''}</label>{rows.length > 1 && <button className="remove-recipient" onClick={() => setRows(rows.filter((_, j) => i !== j))} aria-label={`Quitar destinatario ${i + 1}`}><Trash2 size={14}/> Quitar</button>}</div><div className="recipient-inputs"><input id={`destination-${i}`} value={row.destination} onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, destination: e.target.value } : r))} placeholder="Dirección Stellar (G...)" autoComplete="off"/><div className="input-suffix"><input aria-label={`${mode === 'amount' ? 'Monto XLM' : 'Porcentaje'} destinatario ${i + 1}`} value={row.value} inputMode="decimal" onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, value: e.target.value } : r))} placeholder="0.00"/><span>{mode === 'amount' ? 'XLM' : '%'}</span></div></div></div>)}</div>
+              <label className="field-label">Activo<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => { setPaymentAsset(e.target.value === 'USDC' ? TESTNET_USDC : { type: 'native' }); setInvoiceLink(''); }}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option></select></label>{paymentAsset.type === 'credit' && <p className="asset-network-note">USDC de Testnet · el emisor está fijado al activo oficial y tu wallet debe tener la trustline.</p>}{mode === 'percentage' && <label className="field-label">Monto total <div className="input-suffix"><input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>}
+              <div className="recipient-list">{rows.map((row, i) => <div className="recipient-group" key={i}><div className="field-heading"><label htmlFor={`destination-${i}`}>Destinatario {rows.length > 1 ? i + 1 : ''}</label>{rows.length > 1 && <button className="remove-recipient" onClick={() => setRows(rows.filter((_, j) => i !== j))} aria-label={`Quitar destinatario ${i + 1}`}><Trash2 size={14}/> Quitar</button>}</div><div className="recipient-inputs"><input id={`destination-${i}`} value={row.destination} onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, destination: e.target.value } : r))} placeholder="Dirección Stellar (G...)" autoComplete="off"/><div className="input-suffix"><input aria-label={`${mode === 'amount' ? `Monto ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Porcentaje'} destinatario ${i + 1}`} value={row.value} inputMode="decimal" onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, value: e.target.value } : r))} placeholder="0.00"/><span>{mode === 'amount' ? (paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code) : '%'}</span></div></div></div>)}</div>
               <button className="add-recipient" disabled={rows.length >= 100} onClick={() => setRows([...rows, emptyRow()])}><Plus size={15}/> Agregar destinatario</button>
               <div className="memo-fields"><label className="field-label">Memo <span className="optional">Opcional</span><select value={memoType} onChange={e => setMemoType(e.target.value as typeof memoType)}><option value="none">Sin memo</option><option value="text">Texto</option><option value="id">ID</option></select></label>{memoType !== 'none' && <label className="field-label">Valor del memo<input value={memo} onChange={e => setMemo(e.target.value)} placeholder={memoType === 'text' ? 'Hasta 28 bytes' : 'Número de ID'}/></label>}</div>
               <div className={`payment-preview ${paymentPreview ? 'is-ready' : ''}`} aria-live="polite">
-                <div><span className="payment-preview-label">RESUMEN DEL PAGO</span><strong>{paymentPreview ? `${paymentPreview.total} XLM` : 'Completá los datos'}</strong><small>{paymentPreview ? `${paymentPreview.recipientCount} ${paymentPreview.recipientCount === 1 ? 'destinatario' : 'destinatarios'} · sin incluir comisión` : 'Vas a ver el total antes de confirmar.'}</small></div>
+                <div><span className="payment-preview-label">RESUMEN DEL PAGO</span><strong>{paymentPreview ? `${paymentPreview.total} ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Completá los datos'}</strong><small>{paymentPreview ? `${paymentPreview.recipientCount} ${paymentPreview.recipientCount === 1 ? 'destinatario' : 'destinatarios'} · sin incluir comisión` : 'Vas a ver el total antes de confirmar.'}</small></div>
                 <span className="payment-preview-icon"><ArrowUpRight size={19}/></span>
               </div>
               <button className="primary-button" onClick={() => void pay()}><span>Revisar y enviar</span><ArrowRight size={17}/></button>
             </fieldset><div className="panel-foot"><LockKeyhole size={13}/><span>Una sola transacción. Vos aprobás antes de enviar.</span></div></section>
           <section className="panel invoice-panel" id="cobrar"><div className="panel-header"><div className="panel-title-wrap"><span className="panel-icon violet"><ArrowDownLeft size={21}/></span><div><h3>Cobro rápido</h3><p>Compartí un link y listo.</p></div></div><span className="panel-badge lilac">RECIBIR</span></div><div className="panel-divider"/>
             <div className="invoice-illustration"><div className="qr-illustration"><QrCode size={29}/></div><div><strong>Cobrar puede ser así de fácil.</strong><p>Creá una solicitud y compartila con quien quieras.</p></div><span>✦</span></div>
-            <label className="field-label">Monto a solicitar <span className="optional">Opcional</span><div className="input-suffix"><input value={invoiceAmount} onChange={e => { setInvoiceAmount(e.target.value); setInvoiceLink(''); }} inputMode="decimal" placeholder="0.00"/><span>XLM</span></div></label>
+            <label className="field-label">Activo del cobro<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => { setPaymentAsset(e.target.value === 'USDC' ? TESTNET_USDC : { type: 'native' }); setInvoiceLink(''); }}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option></select></label><label className="field-label">Monto a solicitar <span className="optional">Opcional</span><div className="input-suffix"><input value={invoiceAmount} onChange={e => { setInvoiceAmount(e.target.value); setInvoiceLink(''); }} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>
             <label className="field-label">Concepto <span className="optional">Opcional</span><input value={description} onChange={e => { setDescription(e.target.value); setInvoiceLink(''); }} maxLength={200} placeholder="Ej. cena, diseño, alquiler..."/></label>
             <button className="secondary-button" disabled={!address || busy} onClick={makeInvoice}><Link2 size={17}/><span>Generar link de cobro</span><ArrowRight size={17}/></button>
             {!address && <div className="invoice-hint">Conectá tu wallet para crear una solicitud.</div>}
-            {invoiceLink && <div className="invoice-result"><QRCodeSVG value={invoiceLink} size={144} /><div className="invoice-result-details"><strong>Tu solicitud está lista</strong><p>Revisá el monto y compartí el link o el QR.</p><textarea readOnly value={invoiceLink} aria-label="Link de cobro"/><button className="copy-link" onClick={() => void copy(invoiceLink, 'invoice')}>{copied === 'invoice' ? <Check size={15}/> : <Clipboard size={15}/>} {copied === 'invoice' ? 'Link copiado' : 'Copiar link'}</button></div></div>}
+            {invoiceLink && <div className="invoice-result"><QRCodeSVG value={invoiceLink} size={144} /><div className="invoice-result-details"><strong>Tu solicitud está lista</strong><p>{invoiceAmount || 'Monto abierto'} {paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} · {network === 'testnet' ? 'Testnet' : 'Mainnet'}. Al abrirlo, el pagador verá un checkout con Freighter.</p><textarea readOnly value={invoiceLink} aria-label="Link de cobro"/><button className="copy-link" onClick={() => void copy(invoiceLink, 'invoice')}>{copied === 'invoice' ? <Check size={15}/> : <Clipboard size={15}/>} {copied === 'invoice' ? 'Link copiado' : 'Copiar link'}</button></div></div>}
             <div className="panel-foot"><ShieldCheck size={14}/><span>El link no mueve fondos automáticamente.</span></div></section>
         </div>
-        <section className="activity-section" id="actividad"><div className="activity-heading"><div><div className="eyebrow muted">SIEMPRE AL TANTO</div><h2>Actividad reciente</h2><p>Tus movimientos en {network === 'testnet' ? 'Testnet' : 'Mainnet'}, en un solo lugar.</p></div><span className="history-label"><span/> HISTORIAL LOCAL</span></div><div className="activity-card">{visibleHistory.length === 0 ? <div className="empty-activity"><span><Activity size={21}/></span><div><strong>Todavía no hay movimientos</strong><p>Cuando hagas una transacción, aparecerá acá.</p></div><a href="#pagar">Hacer un pago <ArrowRight size={15}/></a></div> : <ul className="history">{visibleHistory.map(r => <li key={`${r.network}:${r.hash}`}><span className="history-icon"><ArrowUpRight size={18}/></span><div className="history-info"><strong>{r.summary}</strong><span>{new Date(r.timestamp).toLocaleString('es-AR')}{r.ledger !== undefined ? ` · Ledger ${r.ledger}` : ''}</span><span className="history-hash" title={r.hash}>Hash: {shortAddress(r.hash)}</span></div><span className={`tx-status ${r.status}`}>{r.status === 'success' ? 'Confirmada' : r.status === 'pending' ? 'Pendiente' : 'Fallida'}</span><button className="copy-hash" type="button" onClick={() => void copy(r.hash, `hash:${r.hash}`)} aria-label={`Copiar hash ${r.hash}`} title="Copiar hash">{copied === `hash:${r.hash}` ? <Check size={17}/> : <Copy size={17}/>}</button><a href={transactionUrl(r.network, r.hash)} target="_blank" rel="noreferrer" aria-label={`Ver transacción ${r.hash} en Stellar Expert`} title="Abrir en Stellar Expert"><ExternalLink size={17}/></a></li>)}</ul>}</div><p className="activity-disclaimer">Guardado en este navegador. Si una transacción queda pendiente, verificá el hash antes de reintentar.</p></section>
+        <section className="activity-section" id="actividad"><div className="activity-heading"><div><div className="eyebrow muted">SIEMPRE AL TANTO</div><h2>Actividad reciente</h2><p>Tus movimientos en {network === 'testnet' ? 'Testnet' : 'Mainnet'}, en un solo lugar.</p></div><span className="history-label"><span/> HISTORIAL LOCAL</span></div><div className="activity-card">{visibleHistory.length === 0 ? <div className="empty-activity"><span><Activity size={21}/></span><div><strong>Todavía no hay movimientos</strong><p>Cuando hagas una transacción, aparecerá acá.</p></div><a href="#pagar">Hacer un pago <ArrowRight size={15}/></a></div> : <ul className="history">{visibleHistory.map(r => <li key={`${r.network}:${r.hash}`}><span className="history-icon"><ArrowUpRight size={18}/></span><div className="history-info"><strong>{r.summary}</strong><span>{new Date(r.timestamp).toLocaleString('es-AR')}{r.ledger !== undefined ? ` · Ledger ${r.ledger}` : ''}</span><span className="history-hash" title={r.hash}>Hash: {shortAddress(r.hash)}</span></div><span className={`tx-status ${r.status}`}>{r.status === 'success' ? 'Confirmada' : r.status === 'pending' ? 'Pendiente' : 'Fallida'}</span><button className="copy-hash" type="button" onClick={() => void copy(r.hash, `hash:${r.hash}`)} aria-label={`Copiar hash ${r.hash}`} title="Copiar hash">{copied === `hash:${r.hash}` ? <Check size={17}/> : <Copy size={17}/>}</button><a href={`/?receipt=${encodeURIComponent(r.hash)}&network=${r.network}`} aria-label={`Abrir recibo imprimible de ${r.hash}`} title="Ver recibo y guardar PDF"><FileText size={17}/></a><a href={transactionUrl(r.network, r.hash)} target="_blank" rel="noreferrer" aria-label={`Ver transacción ${r.hash} en Stellar Expert`} title="Abrir en Stellar Expert"><ExternalLink size={17}/></a></li>)}</ul>}</div><p className="activity-disclaimer">Guardado en este navegador. Si una transacción queda pendiente, verificá el hash antes de reintentar.</p></section>
         <DeveloperHub network={network} address={address} networkVerified={networkVerified}/>
+        </>}
         <footer><span>© BalsePay Protocol <span className="footer-dot">·</span> Hecho para mover ideas.</span><span><Globe2 size={14}/> Stellar {network === 'testnet' ? 'Testnet' : 'Mainnet'} <span className="footer-dot">·</span> {busy && <LoaderCircle className="spin" size={14}/>} {statusText[status]}</span></footer>
         <p className="scope-note">Bóvedas Soroban aún no disponibles. Probá primero en Testnet. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">¿Necesitás Freighter? <ExternalLink size={12}/></a></p>
       </main>

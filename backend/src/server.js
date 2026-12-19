@@ -81,6 +81,12 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
         const actor = authorize(req); if (!actor) return unauthorized(res);
         return json(res, 200, { enabled: detectorEnabled, ...store.detectorStats(actor.merchantId) });
       }
+      if (req.method === 'GET' && url.pathname === '/api/v1/review-required') {
+        const actor = authorize(req); if (!actor) return unauthorized(res);
+        const keys = [...url.searchParams.keys()]; const before = url.searchParams.get('before');
+        if (keys.some(k => k !== 'before') || keys.length > 1 || (before !== null && (!/^[1-9][0-9]{0,15}$/.test(before) || !Number.isSafeInteger(Number(before))))) return json(res, 400, { error: 'Invalid cursor.' });
+        return json(res, 200, store.listReviewRequired(before === null ? undefined : Number(before), actor.merchantId));
+      }
       if (req.method === 'GET' && url.pathname === '/api/v1/webhook-events') {
         const actor = authorize(req); if (!actor) return unauthorized(res);
         const keys = [...url.searchParams.keys()]; const before = url.searchParams.get('before');

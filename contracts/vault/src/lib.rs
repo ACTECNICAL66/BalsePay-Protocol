@@ -22,10 +22,34 @@ pub struct VaultRecord {
 }
 
 #[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum EscrowStatus {
+    Pending,
+    Released,
+    Refunded,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EscrowRecord {
+    pub buyer: Address,
+    pub seller: Address,
+    pub token: Address,
+    pub id: u64,
+    /// Amount in the token's smallest units.
+    pub amount: i128,
+    /// Unix seconds; buyer refund becomes available at or after this time.
+    pub deadline: u64,
+    pub status: EscrowStatus,
+}
+
+#[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
     // A nonce belongs to a depositor: another depositor cannot occupy its slot.
     Vault(Address, u64),
+    // Escrow IDs are scoped to the buyer, independently from timelock nonces.
+    Escrow(Address, u64),
 }
 
 #[contracterror]
@@ -39,6 +63,11 @@ pub enum VaultError {
     Locked = 5,
     AlreadyWithdrawn = 6,
     InvalidTtl = 7,
+    InvalidDeadline = 8,
+    EscrowAlreadyExists = 9,
+    EscrowNotFound = 10,
+    EscrowFinalized = 11,
+    RefundNotAvailable = 12,
 }
 
 #[contract]
@@ -132,6 +161,77 @@ impl VaultContract {
         #[allow(deprecated)]
         env.events().publish((symbol_short!("withdraw"), depositor, nonce), record.clone());
         Ok(record)
+    }
+
+    /// Create a token escrow. The buyer authorizes both this call and the
+    /// transfer. The token must implement the Soroban SEP-41 token interface.
+    /// Native XLM is not supported by this token-client based contract method.
+    pub fn create_escrow(
+        env: Env,
+        buyer: Address,
+        seller: Address,
+        token_address: Address,
+        id: u64,
+        amount: i128,
+        deadline: u64,
+    ) -> Result<EscrowRecord, VaultError> {
+        buyer.require_auth();
+        if amount <= 0 { return Err(VaultError::InvalidAmount); }
+        if deadline <= env.ledger().timestamp() { return Err(VaultError::InvalidDeadline); }
+        let key = DataKey::Escrow(buyer.clone(), id);
+        if env.storage().persistent().has(&key) { return Err(VaultError::EscrowAlreadyExists); }
+        let record = EscrowRecord { buyer: buyer.clone(), seller, token: token_address.clone(), id, amount, deadline, status: EscrowStatus::Pending };
+        env.storage().persistent().set(&key, &record);
+        extend(&env, &key)?;
+        token::Client::new(&env, &token_address).transfer(&buyer, &env.current_contract_address(), &amount);
+        #[allow(deprecated)]
+        env.events().publish((symbol_short!("escnew"), buyer, id), record.clone());
+        Ok(record)
+    }
+
+    /// The buyer explicitly approves release to the seller. Release or refund is terminal; the first successful call wins.
+    pub fn release_escrow(env: Env, buyer: Address, id: u64) -> Result<EscrowRecord, VaultError> {
+        let key = DataKey::Escrow(buyer.clone(), id);
+        let mut record: EscrowRecord = env.storage().persistent().get(&key).ok_or(VaultError::EscrowNotFound)?;
+        record.buyer.require_auth();
+        if record.status != EscrowStatus::Pending { return Err(VaultError::EscrowFinalized); }
+        record.status = EscrowStatus::Released;
+        env.storage().persistent().set(&key, &record);
+        extend(&env, &key)?;
+        token::Client::new(&env, &record.token).transfer(&env.current_contract_address(), &record.seller, &record.amount);
+        #[allow(deprecated)]
+        env.events().publish((symbol_short!("escrel"), buyer, id), record.clone());
+        Ok(record)
+    }
+
+    /// The buyer can reclaim funds at or after the deadline if still pending.
+    pub fn refund_escrow(env: Env, buyer: Address, id: u64) -> Result<EscrowRecord, VaultError> {
+        let key = DataKey::Escrow(buyer.clone(), id);
+        let mut record: EscrowRecord = env.storage().persistent().get(&key).ok_or(VaultError::EscrowNotFound)?;
+        record.buyer.require_auth();
+        if record.status != EscrowStatus::Pending { return Err(VaultError::EscrowFinalized); }
+        if env.ledger().timestamp() < record.deadline { return Err(VaultError::RefundNotAvailable); }
+        record.status = EscrowStatus::Refunded;
+        env.storage().persistent().set(&key, &record);
+        extend(&env, &key)?;
+        token::Client::new(&env, &record.token).transfer(&env.current_contract_address(), &record.buyer, &record.amount);
+        #[allow(deprecated)]
+        env.events().publish((symbol_short!("escref"), buyer, id), record.clone());
+        Ok(record)
+    }
+
+    /// A read does not extend TTL; a simulated query cannot pay for an extension.
+    pub fn get_escrow(env: Env, buyer: Address, id: u64) -> Result<EscrowRecord, VaultError> {
+        env.storage().persistent().get(&DataKey::Escrow(buyer, id)).ok_or(VaultError::EscrowNotFound)
+    }
+
+    /// Anyone may pay to extend the TTL of an escrow that is still pending.
+    /// This does not change the deadline or authorize either terminal action.
+    pub fn keep_alive_escrow(env: Env, buyer: Address, id: u64) -> Result<(), VaultError> {
+        let key = DataKey::Escrow(buyer, id);
+        let record: EscrowRecord = env.storage().persistent().get(&key).ok_or(VaultError::EscrowNotFound)?;
+        if record.status != EscrowStatus::Pending { return Err(VaultError::EscrowFinalized); }
+        extend(&env, &key)
     }
 
     /// A read does not extend TTL; a simulated query cannot pay for an extension.

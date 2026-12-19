@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { safeWebhookTransport, validateWebhookTarget } from './webhook-transport.js';
 
 // Only the trusted operator configures destinations, never an API request parameter.
 export function webhookConfig(url, secret) {
@@ -6,7 +7,7 @@ export function webhookConfig(url, secret) {
   if (!url || !secret || Buffer.byteLength(secret) < 32 || /\s/.test(secret)) throw new Error('Set both BALSEPAY_WEBHOOK_URL and a webhook secret of at least 32 bytes without whitespace.');
   let target;
   try { target = new URL(url); } catch { throw new Error('Invalid webhook URL.'); }
-  if (target.protocol !== 'https:' || !target.hostname || target.username || target.password || target.hash) throw new Error('Webhook URL must be HTTPS without credentials or fragment.');
+  validateWebhookTarget(target.href);
   return { url: target.href, secret };
 }
 
@@ -33,7 +34,7 @@ export function webhookRoutes(legacy, raw) {
   return { legacy, merchants };
 }
 
-export async function dispatchWebhook(store, config, { transport = fetch, now = () => new Date() } = {}) {
+export async function dispatchWebhook(store, config, { transport = safeWebhookTransport, now = () => new Date() } = {}) {
   // The old single-route shape is retained for direct callers, but applies only to legacy events.
   const routes = config.merchants ? config : { legacy: config, merchants: new Map() };
   const started = now();

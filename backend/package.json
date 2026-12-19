@@ -13,6 +13,7 @@
     "demo:testnet": "node scripts/run-testnet-demo.js"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "^17.5.0"
+    "@stellar/stellar-sdk": "^17.5.0",
+    "ipaddr.js": "^2.5.0"
   }
 }
