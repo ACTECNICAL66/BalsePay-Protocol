@@ -16,8 +16,10 @@ import { resolveSplit, validateMemo } from './lib/validators';
 import { summarizePayment } from './lib/paymentPreview';
 import { ThemeToggle } from './ThemeToggle';
 import { FirstUseGuide } from './FirstUseGuide';
+
 import { NetworkStatusBar } from './NetworkStatusBar';
 import { parsePaymentCsv } from './lib/paymentCsv';
+
 import type { Theme } from './ThemeToggle';
 import Landing from './Landing';
 const DeveloperHub = lazy(() => import('./developer/DeveloperHub'));
@@ -26,7 +28,9 @@ const DirectCheckout = lazy(() => import('./checkout/DirectCheckout'));
 const EscrowCheckout = lazy(() => import('./checkout/EscrowCheckout'));
 const ReceiptViewer = lazy(() => import('./checkout/ReceiptViewer'));
 const MarketStats = lazy(() => import('./MarketStats').then(module => ({ default: module.MarketStats })));
+
 const AccountPortfolio = lazy(() => import('./AccountPortfolio').then(module => ({ default: module.AccountPortfolio })));
+
 const LiveCandleChart = lazy(() => import('./market/LiveCandleChart').then(module => ({ default: module.LiveCandleChart })));
 const VaultDashboard = lazy(() => import('./VaultDashboard').then(module => ({ default: module.VaultDashboard })));
 const VirtualCard = lazy(() => import('./cards/VirtualCard'));
@@ -36,7 +40,9 @@ const WebhookOperations = lazy(() => import('./operations/WebhookOperations'));
 import './style.css';
 import './liquid-glass.css';
 import './terminal.css';
+
 import './pos.css';
+
 
 type Row = { destination: string; value: string };
 const emptyRow = (): Row => ({ destination: '', value: '' });
@@ -97,7 +103,9 @@ export default function App() {
 function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleTheme: () => void; onExit: () => void }) {
   const [network, setNetwork] = useState<Network>('testnet');
   const [paymentAsset, setPaymentAsset] = useState<StellarAsset>({ type: 'native' });
+
   const [activePage, setActivePage] = useState<'home' | 'account' | 'market' | 'vault' | 'card' | 'docs' | 'games'>(() => new URL(window.location.href).searchParams.get('market') === '1' ? 'market' : 'home');
+
   const [address, setAddress] = useState('');
   const [networkVerified, setNetworkVerified] = useState(false);
   const [balances, setBalances] = useState<AssetBalance[]>([]);
@@ -281,7 +289,9 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       {activePage === 'home' && <div className="mobile-action-bar" aria-label="Acciones rápidas"><a href="#pagar"><Send size={16}/> Enviar XLM</a><a href="#cobrar"><QrCode size={16}/> Cobrar QR</a></div>}
       <main className={`content ${activePage === 'market' ? 'market-page-content' : ''} ${activePage === 'vault' ? 'vault-page-content' : activePage === 'docs' ? 'docs-page-content' : ''}`} id="contenido-principal">
         {incomingNotice && <div className="alert notice" role="status"><Activity size={18}/><span>{incomingNotice.text} Detectado en el stream de Horizon. <a href={transactionUrl(network, incomingNotice.hash)} target="_blank" rel="noreferrer">Ver hash en explorador</a>; confirmá detalles antes de considerar liquidado el pago.</span><button className="icon-button" aria-label="Cerrar aviso de pago recibido" onClick={() => setIncomingNotice(null)}><X size={16}/></button></div>}
+
         {activePage === 'account' ? <AccountPortfolio address={address} network={network} balances={balances} marketAssets={marketAssets} busy={busy} onRefresh={() => { if (address) void import('./lib/wallet').then(({ getBalances }) => getBalances(network, address)).then(setBalances).catch(e => setError(message(e))); }} onSend={asset => { if (asset.type === 'credit' && network !== 'testnet') { setError('Los activos emitidos solo se pueden preparar en Testnet.'); return; } setPaymentAsset(asset); setActivePage('home'); window.setTimeout(() => document.getElementById('pagar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }} onExchange={() => setActivePage('market')}/> : activePage === 'games' ? <GamesHub/> : activePage === 'market' ? <MarketStats network={network} onBack={() => setActivePage('home')} onVault={() => setActivePage('vault')} onReceipt={saveReceipt} onCoinsLoaded={keepMarketAssets} onPaymentAction={(action, asset) => { if (asset.type === 'credit' && network !== 'testnet') { setError('El activo emitido está disponible solo en Testnet.'); return; } setPaymentAsset(asset); setInvoiceLink(''); setActivePage('home'); window.setTimeout(() => document.getElementById(action === 'pay' ? 'pagar' : 'cobrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network} xlmBalance={nativeBalance?.balance}/> : activePage === 'card' ? <VirtualCard/> : activePage === 'docs' ? <ProtocolDocs/> : <>
+
         <FirstUseGuide onConnect={() => void connect()}/>
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
         {network === 'mainnet' && <div className="alert warning" role="alert"><ShieldCheck size={19}/><span><strong>Estás en Mainnet.</strong> Las operaciones usan activos reales. Revisá cada detalle antes de firmar.</span></div>}
