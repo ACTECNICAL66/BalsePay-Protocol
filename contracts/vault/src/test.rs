@@ -171,6 +171,32 @@ fn prevents_double_withdraw_and_nonce_reuse() {
 }
 
 #[test]
+fn vault_nonces_and_escrow_ids_are_scoped_to_their_owner() {
+    let t = Fixture::new();
+    let second_depositor = Address::generate(&t.env);
+    token::StellarAssetClient::new(&t.env, &t.token.address).mint(&second_depositor, &500);
+
+    let first_vault = t.deposit(42, 100, 1_100);
+    let second_vault = t.contract.deposit_timelock(
+        &second_depositor, &t.beneficiary, &t.token.address, &42, &150, &1_100,
+    );
+    assert_eq!(first_vault.nonce, second_vault.nonce);
+    assert_eq!(t.token.balance(&t.contract.address), 250);
+    assert_eq!(t.contract.get_vault(&t.depositor, &42).amount, 100);
+    assert_eq!(t.contract.get_vault(&second_depositor, &42).amount, 150);
+
+    let first_escrow = t.escrow(77, 50, 1_200);
+    let second_buyer = Address::generate(&t.env);
+    token::StellarAssetClient::new(&t.env, &t.token.address).mint(&second_buyer, &200);
+    let second_escrow = t.contract.create_escrow(
+        &second_buyer, &t.beneficiary, &t.token.address, &77, &75, &1_200,
+    );
+    assert_eq!(first_escrow.id, second_escrow.id);
+    assert_eq!(t.contract.get_escrow(&t.depositor, &77).amount, 50);
+    assert_eq!(t.contract.get_escrow(&second_buyer, &77).amount, 75);
+}
+
+#[test]
 fn deposits_are_independent_and_missing_vaults_return_errors() {
     let t = Fixture::new();
     t.deposit(1, 100, 1_100);
