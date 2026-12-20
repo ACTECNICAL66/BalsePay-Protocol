@@ -107,6 +107,18 @@ fn escrow_requires_buyer_authorization_for_creation_and_release() {
 }
 
 #[test]
+fn failed_escrow_release_transfer_does_not_mark_record_final() {
+    let t = Fixture::new();
+    t.escrow(28, 125, 1_100);
+
+    // Model a token transfer failure after creation. Contract state must roll back.
+    token::StellarAssetClient::new(&t.env, &t.token.address).burn(&t.contract.address, &125);
+    assert!(t.contract.try_release_escrow(&t.depositor, &28).is_err());
+    assert_eq!(t.contract.get_escrow(&t.depositor, &28).status, EscrowStatus::Pending);
+    assert_eq!(t.token.balance(&t.beneficiary), 0);
+}
+
+#[test]
 fn escrow_release_and_refund_fail_without_buyer_authorization() {
     let t = Fixture::new();
     t.escrow(29, 125, 1_100);
