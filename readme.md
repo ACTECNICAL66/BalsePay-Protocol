@@ -1,5 +1,7 @@
 # BalsePay Protocol
 
+[🇬🇧 Read this README in English](README.en.md)
+
 **Pagos simples y pagos múltiples sobre Stellar, con firma siempre bajo control de la persona usuaria.** BalsePay es una aplicación web en desarrollo para preparar pagos, compartir solicitudes de cobro y explorar activos y mercados de Stellar.
 
 [🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
