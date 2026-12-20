@@ -1,5 +1,7 @@
 # BalsePay — contrato experimental de bóveda
 
+**Preparación Mainnet (no autorización para desplegar):** consultá el [checklist de preparación](MAINNET-READINESS.md). El estado sigue siendo **NO LISTO**.
+
 > **No desplegar ni depositar fondos.** Este contrato es experimental y no está auditado. Las pruebas de contrato y la compilación WASM pasaron en [GitHub Actions](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/49284716369), pero aún faltan pruebas de seguridad e integración. Hay un cliente web Soroban experimental detrás de variables de entorno; no hay validación de extremo a extremo ni despliegue Testnet verificado.
 
 ## Diseño
