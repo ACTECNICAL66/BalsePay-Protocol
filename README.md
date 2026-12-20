@@ -59,5 +59,5 @@ The app is in development. Its Testnet API/checkout is a prototype and needs its
 
 ## Languages
 
-- [English README](README.md)
+- [English README](README.en.md)
 - [README en español](readme.md)
