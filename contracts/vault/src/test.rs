@@ -107,6 +107,20 @@ fn escrow_requires_buyer_authorization_for_creation_and_release() {
 }
 
 #[test]
+fn escrow_release_and_refund_fail_without_buyer_authorization() {
+    let t = Fixture::new();
+    t.escrow(29, 125, 1_100);
+
+    // Neither terminal action may proceed when buyer authorization is absent.
+    t.env.set_auths(&[]);
+    assert!(t.contract.try_release_escrow(&t.depositor, &29).is_err());
+    assert!(t.contract.try_refund_escrow(&t.depositor, &29).is_err());
+    assert_eq!(t.contract.get_escrow(&t.depositor, &29).status, EscrowStatus::Pending);
+    assert_eq!(t.token.balance(&t.contract.address), 125);
+    assert_eq!(t.token.balance(&t.beneficiary), 0);
+}
+
+#[test]
 fn escrow_keep_alive_extends_only_pending_records() {
     let t = Fixture::new();
     assert_eq!(t.contract.try_keep_alive_escrow(&t.depositor, &30), Err(Ok(VaultError::EscrowNotFound)));
