@@ -2,9 +2,11 @@
 
 [🇬🇧 Read this README in English](README.en.md)
 
-**Pagos simples y pagos múltiples sobre Stellar, con firma siempre bajo control de la persona usuaria.** BalsePay es una aplicación web en desarrollo para preparar pagos, compartir solicitudes de cobro y explorar activos y mercados de Stellar.
+**Prepará, revisá y enviá pagos múltiples en Stellar; la firma siempre queda bajo control de la persona usuaria.** BalsePay es un prototipo abierto para pagos y solicitudes de cobro en Stellar, con un flujo pensado para probarse y verificarse en Testnet.
 
-[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
+> **Para jueces y colaboradores:** empezá por [cómo ejecutar y probar](#ejecutar-en-local) y el [brief de Stellar Hacks: Full Orbit](docs/FULL-ORBIT-SUBMISSION.md). La demo principal es un pago múltiple con Freighter en Testnet, no el contrato Vault.
+
+[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🏁 Brief Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
 
 > **Importante:** comenzá en **Testnet**. Mainnet opera con activos reales. BalsePay no solicita ni almacena frases semilla o claves privadas: Freighter presenta la operación y solicita la firma. El contrato Soroban de bóveda es experimental, no auditado, no integrado en la app y no debe usarse con fondos reales.
 
