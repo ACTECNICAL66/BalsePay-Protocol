@@ -119,6 +119,27 @@ fn failed_escrow_release_transfer_does_not_mark_record_final() {
 }
 
 #[test]
+fn escrow_terminal_states_cannot_be_crossed_or_reopened() {
+    let t = Fixture::new();
+    t.escrow(26, 100, 1_100);
+    // Buyer may release before the deadline; once released, refund is forbidden.
+    let released = t.contract.release_escrow(&t.depositor, &26);
+    assert_eq!(released.status, EscrowStatus::Released);
+    assert_eq!(t.contract.try_refund_escrow(&t.depositor, &26), Err(Ok(VaultError::EscrowFinalized)));
+    assert_eq!(t.contract.try_release_escrow(&t.depositor, &26), Err(Ok(VaultError::EscrowFinalized)));
+
+    let refunded_fixture = Fixture::new();
+    refunded_fixture.escrow(27, 100, 1_100);
+    refunded_fixture.set_timestamp(1_100);
+    let refunded = refunded_fixture.contract.refund_escrow(&refunded_fixture.depositor, &27);
+    assert_eq!(refunded.status, EscrowStatus::Refunded);
+    assert_eq!(refunded_fixture.contract.try_release_escrow(&refunded_fixture.depositor, &27), Err(Ok(VaultError::EscrowFinalized)));
+    assert_eq!(refunded_fixture.contract.try_refund_escrow(&refunded_fixture.depositor, &27), Err(Ok(VaultError::EscrowFinalized)));
+    assert_eq!(refunded_fixture.token.balance(&refunded_fixture.depositor), 1_000);
+    assert_eq!(refunded_fixture.token.balance(&refunded_fixture.beneficiary), 0);
+}
+
+#[test]
 fn escrow_release_and_refund_fail_without_buyer_authorization() {
     let t = Fixture::new();
     t.escrow(29, 125, 1_100);
@@ -136,8 +157,9 @@ fn escrow_release_and_refund_fail_without_buyer_authorization() {
 fn escrow_keep_alive_extends_only_pending_records() {
     let t = Fixture::new();
     assert_eq!(t.contract.try_keep_alive_escrow(&t.depositor, &30), Err(Ok(VaultError::EscrowNotFound)));
-    t.escrow(30, 40, 1_100);
+    let before = t.escrow(30, 40, 1_100);
     t.contract.keep_alive_escrow(&t.depositor, &30);
+    assert_eq!(t.contract.get_escrow(&t.depositor, &30), before);
     t.contract.release_escrow(&t.depositor, &30);
     assert_eq!(t.contract.try_keep_alive_escrow(&t.depositor, &30), Err(Ok(VaultError::EscrowFinalized)));
 }
