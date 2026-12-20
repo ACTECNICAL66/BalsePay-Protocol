@@ -107,11 +107,59 @@ fn escrow_requires_buyer_authorization_for_creation_and_release() {
 }
 
 #[test]
+fn failed_escrow_release_transfer_does_not_mark_record_final() {
+    let t = Fixture::new();
+    t.escrow(28, 125, 1_100);
+
+    // Model a token transfer failure after creation. Contract state must roll back.
+    token::StellarAssetClient::new(&t.env, &t.token.address).burn(&t.contract.address, &125);
+    assert!(t.contract.try_release_escrow(&t.depositor, &28).is_err());
+    assert_eq!(t.contract.get_escrow(&t.depositor, &28).status, EscrowStatus::Pending);
+    assert_eq!(t.token.balance(&t.beneficiary), 0);
+}
+
+#[test]
+fn escrow_terminal_states_cannot_be_crossed_or_reopened() {
+    let t = Fixture::new();
+    t.escrow(26, 100, 1_100);
+    // Buyer may release before the deadline; once released, refund is forbidden.
+    let released = t.contract.release_escrow(&t.depositor, &26);
+    assert_eq!(released.status, EscrowStatus::Released);
+    assert_eq!(t.contract.try_refund_escrow(&t.depositor, &26), Err(Ok(VaultError::EscrowFinalized)));
+    assert_eq!(t.contract.try_release_escrow(&t.depositor, &26), Err(Ok(VaultError::EscrowFinalized)));
+
+    let refunded_fixture = Fixture::new();
+    refunded_fixture.escrow(27, 100, 1_100);
+    refunded_fixture.set_timestamp(1_100);
+    let refunded = refunded_fixture.contract.refund_escrow(&refunded_fixture.depositor, &27);
+    assert_eq!(refunded.status, EscrowStatus::Refunded);
+    assert_eq!(refunded_fixture.contract.try_release_escrow(&refunded_fixture.depositor, &27), Err(Ok(VaultError::EscrowFinalized)));
+    assert_eq!(refunded_fixture.contract.try_refund_escrow(&refunded_fixture.depositor, &27), Err(Ok(VaultError::EscrowFinalized)));
+    assert_eq!(refunded_fixture.token.balance(&refunded_fixture.depositor), 1_000);
+    assert_eq!(refunded_fixture.token.balance(&refunded_fixture.beneficiary), 0);
+}
+
+#[test]
+fn escrow_release_and_refund_fail_without_buyer_authorization() {
+    let t = Fixture::new();
+    t.escrow(29, 125, 1_100);
+
+    // Neither terminal action may proceed when buyer authorization is absent.
+    t.env.set_auths(&[]);
+    assert!(t.contract.try_release_escrow(&t.depositor, &29).is_err());
+    assert!(t.contract.try_refund_escrow(&t.depositor, &29).is_err());
+    assert_eq!(t.contract.get_escrow(&t.depositor, &29).status, EscrowStatus::Pending);
+    assert_eq!(t.token.balance(&t.contract.address), 125);
+    assert_eq!(t.token.balance(&t.beneficiary), 0);
+}
+
+#[test]
 fn escrow_keep_alive_extends_only_pending_records() {
     let t = Fixture::new();
     assert_eq!(t.contract.try_keep_alive_escrow(&t.depositor, &30), Err(Ok(VaultError::EscrowNotFound)));
-    t.escrow(30, 40, 1_100);
+    let before = t.escrow(30, 40, 1_100);
     t.contract.keep_alive_escrow(&t.depositor, &30);
+    assert_eq!(t.contract.get_escrow(&t.depositor, &30), before);
     t.contract.release_escrow(&t.depositor, &30);
     assert_eq!(t.contract.try_keep_alive_escrow(&t.depositor, &30), Err(Ok(VaultError::EscrowFinalized)));
 }
@@ -168,6 +216,32 @@ fn prevents_double_withdraw_and_nonce_reuse() {
     t.contract.withdraw(&t.depositor, &5);
     assert_eq!(t.contract.try_withdraw(&t.depositor, &5), Err(Ok(VaultError::AlreadyWithdrawn)));
     assert_eq!(t.contract.try_deposit_timelock(&t.depositor, &t.beneficiary, &t.token.address, &5, &1, &1_200), Err(Ok(VaultError::AlreadyExists)));
+}
+
+#[test]
+fn vault_nonces_and_escrow_ids_are_scoped_to_their_owner() {
+    let t = Fixture::new();
+    let second_depositor = Address::generate(&t.env);
+    token::StellarAssetClient::new(&t.env, &t.token.address).mint(&second_depositor, &500);
+
+    let first_vault = t.deposit(42, 100, 1_100);
+    let second_vault = t.contract.deposit_timelock(
+        &second_depositor, &t.beneficiary, &t.token.address, &42, &150, &1_100,
+    );
+    assert_eq!(first_vault.nonce, second_vault.nonce);
+    assert_eq!(t.token.balance(&t.contract.address), 250);
+    assert_eq!(t.contract.get_vault(&t.depositor, &42).amount, 100);
+    assert_eq!(t.contract.get_vault(&second_depositor, &42).amount, 150);
+
+    let first_escrow = t.escrow(77, 50, 1_200);
+    let second_buyer = Address::generate(&t.env);
+    token::StellarAssetClient::new(&t.env, &t.token.address).mint(&second_buyer, &200);
+    let second_escrow = t.contract.create_escrow(
+        &second_buyer, &t.beneficiary, &t.token.address, &77, &75, &1_200,
+    );
+    assert_eq!(first_escrow.id, second_escrow.id);
+    assert_eq!(t.contract.get_escrow(&t.depositor, &77).amount, 50);
+    assert_eq!(t.contract.get_escrow(&second_buyer, &77).amount, 75);
 }
 
 #[test]

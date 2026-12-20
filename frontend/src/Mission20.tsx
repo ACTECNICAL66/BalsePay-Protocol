@@ -38,7 +38,7 @@ export default function Mission20() {
         <p className="mission-intro" style={{ fontSize: 12, marginBottom: 8 }}><a href={`${repo}/releases`} target="_blank" rel="noreferrer" style={{ color: '#8fc9ff' }}>Abrir releases públicos de BalsePay <ExternalLink size={12} /></a></p>
         <p className="mission-footnote"><strong style={{ color: '#9acdf5' }}>Lo revisamos solos.</strong> Buscamos un release publicado en el repositorio desde el día 11. Esta pantalla no puede confirmar ni enviar un reclamo al leaderboard.</p>
         {claimed ? <div className="mission-success" role="status">Checklist guardada en este navegador. La revisión del puntaje no está conectada. <span>+10 demo</span></div> : <button className="mission-submit" disabled={!completed} onClick={() => setClaimed(true)}>Reclamar puntaje <span>· +10</span></button>}
-        <p className="mission-footnote">El reclamo solo registra tu intención localmente; no acredita puntos ni envía transacciones. La misión Mainnet no es necesaria.</p>
+        <p className="mission-footnote">El reclamo solo registra tu intención localmente; no acredita puntos ni envía transacciones. La misión Mainnet no es necesaria.</p><p className="mission-footnote"><a href="/mission-mainnet" style={{ color: '#8fc9ff' }}>Ver misión especial Mainnet (bloqueada por seguridad)</a></p>
       </div>
     </section>
     <a className="mission-back" href="/">BalsePay <span>·</span> volver al sitio</a>

@@ -17,8 +17,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Rust toolchain and WASM target
         run: rustup toolchain install 1.92.0 --profile minimal --target wasm32v1-none
-      - name: Run contract tests
-        run: cargo test
+      - name: Require committed dependency lockfile
+        run: test -f Cargo.lock
+      - name: Run contract tests with locked dependencies
+        run: cargo test --locked
+      - name: Install Clippy
+        run: rustup component add clippy --toolchain 1.92.0
+      - name: Run Clippy static analysis
+        run: cargo clippy --all-targets --locked
       - name: Install Stellar CLI
         uses: stellar/stellar-cli@f2a7b74175c34585f3b30a1abf42a2d41cbcc390 # v30.0.1
         with:
