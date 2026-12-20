@@ -4,14 +4,14 @@ Corte: 13 de diciembre de 2026. Esta evaluación compara el código y pruebas lo
 
 ## Conclusión ejecutiva
 
-**BalsePay está en fase de prototipo, no en paridad comercial con las plataformas de pagos analizadas.** Su oportunidad más defendible es una experiencia simple, abierta y enfocada en Stellar para desarrolladores y pequeños proyectos hispanohablantes, ampliable al inglés. La propuesta todavía debe validarse con usuarios, una transacción Testnet real y revisiones de seguridad antes de presentarse como solución para comercios. El aspecto visual por sí solo no acredita confiabilidad.
+**BalsePay está en fase de prototipo, no en paridad comercial con las plataformas de pagos analizadas.** Su oportunidad más defendible es una experiencia simple, abierta y enfocada en Stellar para desarrolladores y pequeños proyectos hispanohablantes, ampliable al inglés. El operador aportó evidencia de un pago web exitoso de 1 XLM en Testnet; falta repetirlo de forma documentada, validar con usuarios y revisar seguridad antes de presentarlo como solución para comercios. El aspecto visual por sí solo no acredita confiabilidad.
 
 ## Comparación por capacidades
 
 | Dimensión | BalsePay en esta entrega | Competencia: funciones declaradas | Brecha/prioridad |
 | --- | --- | --- | --- |
 | Primer contacto | Landing español/inglés, accesos, responsive; app operativa solo en español. | Cosmos Pay declara una interfaz multilingüe. | Traducir app, checkout, documentación y demo; probar con usuarios. |
-| Solicitudes | SEP-7 y QR en el navegador; API y checkout XLM Testnet prototipo con verificación manual y detector experimental. Sin prueba de pago Testnet real. | Cosmos Pay declara intents, checkout alojado y validación; NOWPayments declara API, facturas y plugins. | Probar de extremo a extremo con wallet propia y datos reales de Testnet; no considerar un QR como pago. |
+| Solicitudes | SEP-7 y QR en el navegador; API y checkout XLM Testnet prototipo con verificación manual y detector experimental. Hay una prueba web de 1 XLM en Testnet reportada por el operador y respaldada con capturas; todavía no hay repetición independiente. | Cosmos Pay declara intents, checkout alojado y validación; NOWPayments declara API, facturas y plugins. | Repetir el recorrido, registrar evidencia consistente y probar casos de error; no considerar un QR como pago. |
 | Wallets/redes | Freighter integrada directamente; app permite Testnet/Mainnet; API solo XLM Testnet. No se comprobó interoperabilidad de enlaces con otras wallets. | Cosmos Pay declara Stellar, Solana y Monad; NOWPayments declara pagos Stellar y numerosas criptomonedas. | Consolidar Stellar antes de añadir redes; probar otras wallets y activos específicamente. |
 | Integración y comercio | Hub local, API SQLite, claves de comercio, idempotencia y webhooks prototipo; requiere instalación propia. | Cosmos Pay declara organizaciones, roles, claves por ámbito, webhooks, catálogo y analítica. NOWPayments declara plugins e integración de facturas. | Autenticación y roles, aislamiento, expiración de enlaces, mitigación SSRF, monitoreo y recuperación; después integraciones comerciales. |
 | Autoalojamiento | API y checkout pueden ejecutarse localmente; comando de copia SQLite, sin despliegue productivo demostrado. | BTCPay Server declara autoalojamiento, facturas, API e integraciones, con foco en Bitcoin. | Es un comparador de experiencia de autoalojamiento, **no** evidencia de soporte Stellar en BTCPay. Se requieren guías y restauración ensayada. |
@@ -27,7 +27,7 @@ Fuentes primarias: [Cosmos Pay Developer Platform](https://github.com/CosmosPay/
 
 ## Plan medible
 
-1. **Fiabilidad:** una transacción propia de Testnet con evidencia verificable de red, hash, operación y memo; probar también monto/memo incorrectos y reinicios. Sin claves privadas en chat ni capturas.
+1. **Fiabilidad:** repetir una transacción propia de Testnet y conservar evidencia verificable de red, hash, operación y memo; probar también monto/memo incorrectos y reinicios. La primera transferencia reportada está en el [registro](DEPLOYMENT_TXS.md), pero una prueba no demuestra repetibilidad. Sin claves privadas en chat ni capturas.
 2. **Seguridad:** threat model, expiración/revocación de enlaces, defensa SSRF, límites de tasa, aislamiento de comercios, autenticación y roles; revisión de terceros antes de dinero real.
 3. **Alcance real:** traducir app y checkout, preparar documentación inglesa, metadatos rastreables y páginas por idioma; medir búsqueda, rendimiento y conversiones solo después de un despliegue autorizado y con privacidad apropiada. La selección de idioma de la landing actual es cliente y no implica indexación separada.
 4. **Validación de producto:** entrevistas y tareas observadas con usuarios de prueba; medir si pueden crear una solicitud y explicar la diferencia entre QR y pago confirmado. No fijar cifras de éxito sin línea de base.

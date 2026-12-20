@@ -105,7 +105,8 @@ BalsePay prepara la operación; Freighter solicita aprobación y firma; la app e
 - El Developer Hub contiene herramientas locales y simuladores; no los confundas con servicios de producción ni con eventos reales.
 - La API/checkout de Testnet es un prototipo con backend y configuración propios. La web estática por sí sola no habilita el backend; no está lista para producción. Consultá [API Testnet](docs/API-TESTNET.md), [plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md) y [ensayo Testnet](docs/DEMO-TESTNET-REAL.md).
 - El contrato de bóveda Soroban es experimental, no auditado y no está integrado en la aplicación. Más información: [contrato de bóveda](contracts/vault/README.md).
-- No afirmamos despliegues ni transacciones que no estén documentados y verificados. Consultá el [registro de transacciones](docs/DEPLOYMENT_TXS.md) y el [plan de Testnet](docs/ESCROW-TESTNET.md).
+- El operador aportó evidencia de un pago web exitoso de 1 XLM en Stellar Testnet; el hash y el alcance de esa evidencia están en el [registro de transacciones](docs/DEPLOYMENT_TXS.md). No es una auditoría ni demuestra preparación para Mainnet.
+- No afirmamos despliegues ni transacciones que no estén documentados. El registro distingue evidencia aportada por el operador de verificaciones independientes; consultá también el [plan de Testnet](docs/ESCROW-TESTNET.md).
 - La app puede conectarse a Mainnet; eso no significa que el proyecto esté auditado o sea apto para custodiar fondos.
 
 ## Estructura del repositorio
