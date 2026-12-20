@@ -8,7 +8,7 @@ La columna **utilidad / 5** es nuestra valoración editorial de cuánto puede ap
 
 | Captura | Proyecto | Puntos / commits de la captura | Enfoque declarado | Utilidad / 5 | Qué podríamos adaptar en BalsePay |
 |---|---|---:|---|---:|---|
-| 1 | **BalsePay** | 225 / 121 | Pagos, solicitudes y checkout Testnet experimental. | — | Hay un ensayo reportado de API Testnet; falta contraste independiente. No hay auditoría ni preparación para fondos reales. |
+| 1 | **BalsePay** | 225 / 121 | Pagos, solicitudes y checkout Testnet experimental. | — | El operador aportó capturas de un pago web Testnet exitoso de 1 XLM y su hash. Falta repetirlo y obtener contraste independiente; no hay auditoría ni preparación para fondos reales. |
 | 2 | [MeritGate](https://github.com/pablosebastiangomez-dev/MeritGate) | 198 / 55 | Reputación y acreditaciones para eventos con Soroban y Freighter. | **3/5** | Lenguaje sin jerga, recorridos por tipo de usuario y enlace visible a evidencia Testnet. No hace falta copiar su sistema de reputación. |
 | 3 | [MagistraPass](https://github.com/E4C-desarrollo/MagistraPass) | 135 / 32 | Cursos, credenciales y marketplace docente; el README también describe asistencia contextual y checkout. | **3/5** | Guía contextual por paso, explicaciones de errores y ayuda de integración sin exponer claves; no hace falta incorporar un asistente de IA para lograrlo. |
 | 4 | [Juazeiro](https://github.com/kauevictor30/juazeiro) | 123 / 30 | Relayer de oráculo e indexador Soroban con estados de trabajo y recuperación documentada. | **4/5** | Estados visibles de procesamiento, reintentos seguros, recuperación tras reinicio y panel de salud. BalsePay ya tiene bases experimentales, no la misma implementación. |
@@ -18,7 +18,7 @@ La columna **utilidad / 5** es nuestra valoración editorial de cuánto puede ap
 
 ## Diagnóstico separado de BalsePay
 
-**Avance estimado: 3/5 provisional**, evaluación distinta de la columna anterior. El operador reportó un ensayo `verified` y consultó la transacción y operación en Horizon Testnet, con valores coincidentes. Stellar Expert no la encontró; falta aclarar esa discrepancia y repetir con Node admitido para demostrar reproducibilidad; ver [registro y límites](DEPLOYMENT_TXS.md). La prueba no demuestra un recorrido completo por la interfaz web. Escala usada: 1 = idea, 2 = prototipo probado localmente con simulaciones, 3 = recorrido Testnet real reproducible, 4 = piloto controlado con controles independientes, 5 = operación productiva auditada y observada. Una cifra no sustituye la verificación técnica.
+**Avance estimado: 3/5 provisional**, evaluación de madurez operativa, no una nota general del producto. El operador aportó capturas de un pago web Testnet exitoso de 1 XLM y reportó cuatro pagos adicionales con distintos importes; estos últimos no tienen hashes documentados en el repositorio. La repetición reportada fortalece la evidencia del flujo, pero no demuestra cobertura de fallos, seguridad ni preparación para producción. Escala usada: 1 = idea, 2 = prototipo con simulaciones, 3 = flujo Testnet probado con evidencia, 4 = piloto Testnet repetible con casos de fallo y controles operativos, 5 = operación productiva auditada y observada. No se requiere Mainnet para alcanzar una puntuación alta de calidad del prototipo; esta escala evalúa madurez operativa y no sustituye una evaluación de UX, ingeniería o seguridad. Ver [registro y límites](DEPLOYMENT_TXS.md).
 
 ## Plan de implementación propuesto
 

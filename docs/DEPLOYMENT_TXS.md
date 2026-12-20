@@ -1,5 +1,20 @@
 # Registro de transacciones
 
+## Pago web en Stellar Testnet — evidencia compartida por el operador
+
+El operador compartió una captura del panel BalsePay con estado **Pago confirmado** y una captura de Stellar Expert para el mismo hash. La captura del explorador muestra estado **Successful**, ledger `6340211`, un pago de **1 XLM nativo**, comisión máxima y cobrada de `0.00001 XLM`, procesado `2026-12-19 23:58:31 UTC`.
+
+- Hash de transacción: `ab813dc2c5d9bcf6e944f7fb259b72f875829271c213d65612f67845e39a6012`.
+- Origen visible en la captura: `GAK3MH…JCJLP6`.
+- Destino visible en la captura: `GBUG…XWHR`.
+- [Abrir el hash en Stellar Expert Testnet](https://stellar.expert/explorer/testnet/tx/ab813dc2c5d9bcf6e944f7fb259b72f875829271c213d65612f67845e39a6012).
+
+**Alcance de esta evidencia:** las capturas son evidencia aportada por el operador; documentan una transferencia Testnet que BalsePay reportó como confirmada y cuyo hash aparece exitoso en la captura del explorador. Desde este entorno no se hizo una consulta independiente a Horizon ni se conserva la imagen como artefacto del repositorio. Esto demuestra un pago de prueba, no auditoría, disponibilidad de producción ni preparación para operar con fondos reales.
+
+## Pruebas adicionales reportadas por el operador
+
+Después de la transferencia documentada arriba, el operador informó que realizó **cuatro pagos Testnet adicionales con distintos importes** y que funcionaron. No se proporcionaron sus hashes ni capturas individuales, así que quedan registrados como resultados reportados, no como verificaciones independientes. El reporte aumenta la evidencia de repetibilidad del flujo; no acredita por sí solo cobertura de casos límite, comportamiento ante errores o seguridad.
+
 ## Pago Testnet reportado por el operador
 
 El operador compartió la salida `phase: verified` del ensayo `backend/scripts/run-testnet-demo.js`, ejecutado en Windows con Node 24.16.0 (versión **fuera del rango admitido** por el proyecto). El script crea cuentas efímeras, una solicitud mediante la API local y una transferencia XLM; verifica la respuesta mediante Horizon Testnet. La salida reportada indica:

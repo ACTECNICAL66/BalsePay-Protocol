@@ -6,7 +6,7 @@ type HorizonPayment = { id?: unknown; transaction_hash?: unknown; transaction_su
 export function parseIncomingPayment(raw: string, account: string, network: Network): IncomingPaymentNotice | null {
   try {
     const payment = JSON.parse(raw) as HorizonPayment;
-    if (payment.type !== 'payment' || payment.to !== account || payment.transaction_successful !== true || typeof payment.transaction_hash !== 'string' || !/^[0-9a-f]{64}$/i.test(payment.transaction_hash) || typeof payment.amount !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(payment.amount)) return null;
+    if (!['payment', 'path_payment_strict_send', 'path_payment_strict_receive'].includes(String(payment.type)) || payment.to !== account || payment.transaction_successful !== true || typeof payment.transaction_hash !== 'string' || !/^[0-9a-f]{64}$/i.test(payment.transaction_hash) || typeof payment.amount !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(payment.amount)) return null;
     let asset = 'XLM';
     if (payment.asset_type !== 'native') {
       if ((payment.asset_type !== 'credit_alphanum4' && payment.asset_type !== 'credit_alphanum12') || typeof payment.asset_code !== 'string' || typeof payment.asset_issuer !== 'string') return null;

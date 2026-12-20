@@ -10,6 +10,8 @@ describe('documentación del producto', () => {
     expect(html).toContain('Escrow: depósito, liberación y reembolso');
     expect(html).toContain('no hay árbitro');
     expect(html).toContain('USDC SAC/Soroban');
+    expect(html).toContain('pathPaymentStrictReceive');
+    expect(html).toContain('el destinatario recibe exactamente el importe solicitado');
     expect(html).toContain('Tarjeta virtual');
     expect(html).toContain('no se emite ni procesa compras');
     expect(html).toContain('VITE_BALSEPAY_VAULT_TESTNET_ID');

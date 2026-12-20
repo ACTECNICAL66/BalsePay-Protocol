@@ -9,6 +9,9 @@ describe('Horizon incoming payment stream', () => {
     expect(parseIncomingPayment(JSON.stringify({ ...payment, to: 'GOTHER' }), 'GDEST', 'testnet')).toBeNull();
     expect(parseIncomingPayment('{', 'GDEST', 'testnet')).toBeNull();
   });
+  it.each(['path_payment_strict_send', 'path_payment_strict_receive'])('detecta cobros convertidos mediante %s para modo POS', type => {
+    expect(parseIncomingPayment(JSON.stringify({ ...payment, type, amount: '7.25', asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: 'GISSUER' }), 'GDEST', 'testnet')).toMatchObject({ amount: '7.25', asset: 'USDC · GISSU…SUER' });
+  });
   it('opens at cursor now, dispatches valid notices and closes on cleanup', () => {
     const captured: { handler: ((event: MessageEvent) => void) | null } = { handler: null };
     const close = vi.fn();
