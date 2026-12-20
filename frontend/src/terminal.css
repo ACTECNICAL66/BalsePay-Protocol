@@ -30,4 +30,7 @@
 [data-theme=dark] .terminal-action-column .panel-header p,[data-theme=dark] .terminal-action-column .panel-foot,[data-theme=dark] .terminal-action-column .panel-header .optional,[data-theme=dark] .terminal-action-column .invoice-hint,[data-theme=dark] .terminal-action-column .payment-preview small{color:#c2d2c7}
 .terminal-card-header button,.terminal-action-column .primary-button,.terminal-action-column .secondary-button,.sidebar-nav a,.wallet-button,.mobile-action-bar a{transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease}
 .terminal-card-header button:hover,.terminal-action-column .primary-button:hover:not(:disabled),.terminal-action-column .secondary-button:hover:not(:disabled),.wallet-button:hover:not(:disabled){transform:translateY(-1px)}
+[data-theme=dark] .wallet-button.testnet-faucet{background:#203729;border-color:#4e7959;color:#e4f2e7}
+[data-theme=dark] .side-note p{color:#c0d0c5}
+[data-theme=dark] .side-note a{color:#a9e7bd}
 @media(prefers-reduced-motion:reduce){.terminal-card-header button,.terminal-action-column .primary-button,.terminal-action-column .secondary-button,.sidebar-nav a,.wallet-button,.mobile-action-bar a{transition:none}.terminal-card-header button:hover,.terminal-action-column .primary-button:hover:not(:disabled),.terminal-action-column .secondary-button:hover:not(:disabled),.wallet-button:hover:not(:disabled){transform:none}}

@@ -30,11 +30,11 @@ La demo web incluye un recorrido narrado, subtítulos y transcripción. Es una d
 
 ![Portada de BalsePay](docs/capturas/portada.webp)
 
-**Panel de pagos**
+**Panel de cuenta y activos**
 
-![Panel de pagos de BalsePay](docs/capturas/panel.webp)
+![Panel de cuenta de BalsePay, con la wallet aún desconectada](docs/capturas/panel.webp)
 
-Las capturas ilustran la interfaz; no prueban que se haya confirmado un pago.
+La captura muestra el estado sin wallet conectada; los balances reales aparecen al conectar Freighter. Las capturas ilustran la interfaz y no prueban que se haya confirmado un pago.
 
 ## Ejecutar en local
 

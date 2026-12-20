@@ -112,6 +112,11 @@
 [data-theme='dark'] .cp-site .theme-toggle,[data-theme='dark'] .cp-header-resource,[data-theme='dark'] .cp-language summary{background:#1c2b22;border-color:#ffffff24;color:#eaf6ed}
 [data-theme='dark'] .cp-nav-panel,[data-theme='dark'] .cp-language-panel,[data-theme='dark'] .cp-mobile-nav{background:#111d18f2;border-color:#ffffff24}
 [data-theme='dark'] .cp-language-current,[data-theme='dark'] .cp-language-option{background:#24392c;color:#eaf6ed;border-color:#ffffff1b}
+[data-theme='light'] .cp-header .cp-brand{color:#101525}
+[data-theme='light'] .cp-header .cp-brand small{color:#52645a}
+[data-theme='dark'] .cp-header .cp-brand{color:#f1f7f3}
+.cp-header .cp-header-cta{color:#fff}
+.cp-header .cp-header-cta:hover{color:#fff}
 
 /* Mascot lab: professional glass card with floating mascot and chips. */
 .cp-mascot{position:relative;overflow:hidden;border:1px solid #ffffffd9;border-radius:26px;background:linear-gradient(145deg,#ffffffee,#eefaf2d9);box-shadow:0 34px 80px #173b2a1f,inset 0 1px 0 #fff;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
