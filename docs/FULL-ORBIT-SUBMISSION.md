@@ -1,0 +1,56 @@
+# Stellar Hacks: Full Orbit — submission brief
+
+**Status:** preparation draft. Update only with work and evidence produced during the hackathon. Do not claim a prize, judging result, independent verification, or production readiness.
+
+## One-line pitch
+
+**BalsePay makes Stellar payments easier to prepare and verify: build a reviewed multi-recipient payment, let the user's wallet authorize it, then inspect the confirmed transaction on Testnet.**
+
+## Who it is for
+
+Stellar users, community organizers, and small teams that need to split or send payments to multiple recipients without manually composing each transfer. The current prototype is most appropriate for developers and Testnet users; it is not a commercial payment processor.
+
+## The demo judges should verify
+
+1. Clone the public repository and follow the root README's local setup.
+2. Start the frontend, select **Testnet**, and connect Freighter configured for Testnet.
+3. Prepare a small multi-recipient payment with test assets; review recipient addresses, amounts, memo, network, and fee.
+4. Approve only in Freighter. Show the resulting transaction hash and inspect its status and operations in a Testnet explorer.
+5. Explain that a payment request/QR is not itself a payment, and that local receipts are not on-chain evidence.
+
+Use only test accounts and test assets. If a live wallet is unavailable, present a clearly labeled UI walkthrough instead; never portray mock data as an on-chain transaction. Check the transaction hash before any retry if the result is uncertain.
+
+## What is implemented / what is not
+
+- Implemented in the repository: Stellar web app, Freighter payment flow, multi-recipient payment preparation, payment requests/QR, transaction activity, and automated frontend and Testnet-verifier tests.
+- Documented operator evidence: one reported successful 1 XLM Testnet payment with a public hash, plus four additional payments reported without individual hashes. These are not independent verification by this project environment. See [transaction evidence log](DEPLOYMENT_TXS.md).
+- Not established: judge-reproducible end-to-end run, production operation, independent security audit, or Vault deployment/operation on Testnet.
+- Soroban Vault: experimental, unaudited, not integrated into the app. Do not use it with real funds or make it the judging demo.
+
+## Why this is useful / what is distinctive
+
+The product combines a wallet-controlled, review-before-signing multi-payment flow with shareable payment requests and clear transaction verification in a lightweight Stellar-focused interface. The differentiator to validate is the end-to-end clarity for small teams and Spanish-speaking users—not a claim that multi-payment itself is new or unique. The project must show this value in the demo rather than relying on feature count.
+
+## Submission checklist
+
+- [ ] Public repository contains complete source and an honest README.
+- [ ] Follow README instructions from a clean clone; record the exact Node version and command used.
+- [ ] Run automated tests and production build; report actual outcomes and date.
+- [ ] Complete the live Testnet walkthrough with a test wallet; record each relevant transaction hash and confirm network, success, and operation details in a public explorer.
+- [ ] Label which evidence was operator-provided versus independently rechecked; do not reuse unrelated transactions.
+- [ ] Record hackathon-period changes separately from pre-existing work, since only work done during the hackathon is scored.
+- [ ] Provide an optional short demo video, with any simulated portions explicitly labeled.
+- [ ] Recheck submission dates, official rules, and eligibility on DoraHacks before submitting.
+
+## Score-oriented work plan
+
+| Judging area | Current risk | Best evidence to add |
+| --- | --- | --- |
+| Working product (30) | A build and unit tests do not prove a judge can complete the wallet-to-chain flow. | Reproducible clean-clone instructions and a fresh, verifiable Testnet multi-payment. |
+| Innovation (25) | A long feature list obscures the core idea; multi-send is not claimed as novel. | Focused demo showing why reviewed multi-recipient payments plus shareable requests improve the target user's task. |
+| Market fit (25) | Target users and need have not been validated with user research. | A few observed Testnet usability sessions and concrete findings, with consent and no sensitive data. |
+| Code quality (20) | Automated checks are useful but do not establish security or production readiness. | Keep CI green, document architecture and limitations, test failure/retry behavior, and avoid unsupported security claims. |
+
+## Submission copy (draft)
+
+BalsePay is an open-source Stellar payment interface for preparing multi-recipient payments and shareable payment requests. It keeps transaction approval in the user's wallet, presents a review step before signing, and helps users inspect transaction outcomes on Stellar Testnet. The project is a prototype for Testnet and community/developer use; it is not a production processor. Its Soroban Vault is experimental, unaudited, and not part of the payment demo. See the repository README for setup and the evidence log for the exact scope of reported Testnet activity.
