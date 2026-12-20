@@ -263,3 +263,10 @@
 [data-theme='dark'] .cp-market-more,[data-theme='dark'] .cp-market-full{border-color:#ffffff26;background:#203327;color:#d8efdf}
 [data-theme='dark'] .cp-market-more span{background:#294633;color:#c1e4ca}
 @media(max-width:600px){.cp-market-toolbar{align-items:stretch;flex-direction:column;gap:8px}.cp-market-search{max-width:none}.cp-market-actions{align-items:stretch;flex-direction:column}.cp-market-actions button{width:100%}}
+.market-table tbody tr{transition:background-color .2s ease,box-shadow .2s ease}
+.market-table tbody tr:hover{box-shadow:inset 3px 0 0 #5ac18b}
+.market-table tbody tr.market-row-selected{transition:background-color .2s ease,outline-color .2s ease,box-shadow .2s ease}
+.market-table button,.market-feature-summary button,.market-payment-actions button{transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.market-table button:hover,.market-feature-summary button:hover,.market-payment-actions button:hover{transform:translateY(-1px)}
+[data-theme='dark'] .market-table th{color:#c2d2c6}
+@media(prefers-reduced-motion:reduce){.market-table tbody tr,.market-table button,.market-feature-summary button,.market-payment-actions button{transition:none}.market-table button:hover,.market-feature-summary button:hover,.market-payment-actions button:hover{transform:none}}
