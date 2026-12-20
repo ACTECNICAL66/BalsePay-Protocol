@@ -18,7 +18,7 @@ La columna **utilidad / 5** es nuestra valoración editorial de cuánto puede ap
 
 ## Diagnóstico separado de BalsePay
 
-**Avance estimado: 3/5 provisional**, evaluación distinta de la columna anterior. El operador aportó capturas de BalsePay y Stellar Expert para un mismo pago web Testnet de 1 XLM; el explorador muestra estado exitoso y ledger. La evidencia es específica de esta operación y no demuestra repetibilidad, seguridad ni preparación para producción. Falta realizar otra prueba controlada y conservar evidencia reproducible; ver [registro y límites](DEPLOYMENT_TXS.md). Escala usada: 1 = idea, 2 = prototipo probado localmente con simulaciones, 3 = primer recorrido Testnet con evidencia, 4 = piloto repetible con controles independientes, 5 = operación productiva auditada y observada. Una cifra no sustituye la verificación técnica.
+**Avance estimado: 3/5 provisional**, evaluación de madurez operativa, no una nota general del producto. El operador aportó capturas de un pago web Testnet exitoso de 1 XLM y reportó cuatro pagos adicionales con distintos importes; estos últimos no tienen hashes documentados en el repositorio. La repetición reportada fortalece la evidencia del flujo, pero no demuestra cobertura de fallos, seguridad ni preparación para producción. Escala usada: 1 = idea, 2 = prototipo con simulaciones, 3 = flujo Testnet probado con evidencia, 4 = piloto Testnet repetible con casos de fallo y controles operativos, 5 = operación productiva auditada y observada. No se requiere Mainnet para alcanzar una puntuación alta de calidad del prototipo; esta escala evalúa madurez operativa y no sustituye una evaluación de UX, ingeniería o seguridad. Ver [registro y límites](DEPLOYMENT_TXS.md).
 
 ## Plan de implementación propuesto
 

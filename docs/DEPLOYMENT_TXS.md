@@ -11,6 +11,10 @@ El operador compartió una captura del panel BalsePay con estado **Pago confirma
 
 **Alcance de esta evidencia:** las capturas son evidencia aportada por el operador; documentan una transferencia Testnet que BalsePay reportó como confirmada y cuyo hash aparece exitoso en la captura del explorador. Desde este entorno no se hizo una consulta independiente a Horizon ni se conserva la imagen como artefacto del repositorio. Esto demuestra un pago de prueba, no auditoría, disponibilidad de producción ni preparación para operar con fondos reales.
 
+## Pruebas adicionales reportadas por el operador
+
+Después de la transferencia documentada arriba, el operador informó que realizó **cuatro pagos Testnet adicionales con distintos importes** y que funcionaron. No se proporcionaron sus hashes ni capturas individuales, así que quedan registrados como resultados reportados, no como verificaciones independientes. El reporte aumenta la evidencia de repetibilidad del flujo; no acredita por sí solo cobertura de casos límite, comportamiento ante errores o seguridad.
+
 ## Pago Testnet reportado por el operador
 
 El operador compartió la salida `phase: verified` del ensayo `backend/scripts/run-testnet-demo.js`, ejecutado en Windows con Node 24.16.0 (versión **fuera del rango admitido** por el proyecto). El script crea cuentas efímeras, una solicitud mediante la API local y una transferencia XLM; verifica la respuesta mediante Horizon Testnet. La salida reportada indica:

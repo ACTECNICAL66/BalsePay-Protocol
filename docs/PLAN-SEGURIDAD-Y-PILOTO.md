@@ -4,7 +4,7 @@ Este documento organiza las prioridades solicitadas; **no certifica su ejecució
 
 | Prioridad | Resultado requerido | Estado actual / bloqueo |
 |---|---|---|
-| Pago Testnet | Pago real de prueba, hash, red, monto, destino y operación comprobables. | El operador consultó transacción y operación en Horizon y reportó valores coincidentes; Stellar Expert no encontró el hash. Falta aclarar la discrepancia y reproducir con Node admitido; [registro](DEPLOYMENT_TXS.md). |
+| Pago Testnet | Flujo de pago de prueba reproducible con hash, red, monto, destino y operación comprobables. | El operador aportó capturas de un pago web exitoso de 1 XLM y reportó cuatro pagos adicionales exitosos con distintos importes. Los hashes adicionales no fueron aportados y no se verificaron independientemente; [registro](DEPLOYMENT_TXS.md). Próximo paso: conservar evidencia de una repetición y probar fallos y límites. |
 | Seguridad de salida | Defensa SSRF para webhooks y política de salida independiente. | Mitigación experimental: validación de direcciones, DNS y conexión fijada con TLS y sin redirecciones, probada con simulaciones. Falta aislamiento de red, pruebas de integración reales y revisión independiente. |
 | Abuso y autenticación | Límites por identidad y origen, política de secretos, rotación, permisos mínimos y registro sin secretos. | Existen claves y aislamiento experimentales, pero no controles completos ni roles de usuarios. |
 | Checkout y pagos tardíos | Fecha de vencimiento verificable y conciliación de pagos. | Nuevos checkouts vencen a los 30 minutos; verificaciones posteriores quedan para revisión manual sin webhook. Faltan resolución de casos, pruebas con usuarios y validación operativa; no descarta pagos en red. |
