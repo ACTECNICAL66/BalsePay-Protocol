@@ -6,7 +6,7 @@
 
 > **Para jueces y colaboradores:** empezá por [cómo ejecutar y probar](#ejecutar-en-local) y el [brief de Stellar Hacks: Full Orbit](docs/FULL-ORBIT-SUBMISSION.md). La demo principal es un pago múltiple con Freighter en Testnet, no el contrato Vault.
 
-[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🏁 Brief Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
+[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🏁 Brief Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [🔎 Análisis de competidores](docs/FULL-ORBIT-COMPETITIVE-ANALYSIS.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
 
 > **Importante:** comenzá en **Testnet**. Mainnet opera con activos reales. BalsePay no solicita ni almacena frases semilla o claves privadas: Freighter presenta la operación y solicita la firma. El contrato Soroban de bóveda es experimental, no auditado, no integrado en la app y no debe usarse con fondos reales.
 

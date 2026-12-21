@@ -2,7 +2,7 @@
 
 **Prepare, review, and send multi-recipient Stellar payments—with every signature under the user's control.** BalsePay is an open-source prototype for Stellar payments and payment requests, designed to be tried and verified on Testnet.
 
-[Open the app](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Testnet guide](docs/TESTNET-GUIA.md) · [Full Orbit submission brief](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
+[Open the app](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Testnet guide](docs/TESTNET-GUIA.md) · [Full Orbit submission brief](docs/FULL-ORBIT-SUBMISSION.md) · [Competitor review](docs/FULL-ORBIT-COMPETITIVE-ANALYSIS.md) · [Español](README.es.md)
 
 > **Status and safety:** Start on Testnet. BalsePay does not request or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The Soroban Vault is experimental, unaudited, not integrated into the app, and must not be used with real funds.
 
@@ -59,5 +59,5 @@ The app is in development. Its Testnet API/checkout is a prototype and needs its
 
 ## Languages
 
-- [English README](README.en.md)
+- [English README](README.md)
 - [README en español](README.es.md)
