@@ -14,7 +14,7 @@ jobs:
       run:
         working-directory: contracts/vault
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Rust toolchain and WASM target
         run: rustup toolchain install 1.92.0 --profile minimal --target wasm32v1-none
       - name: Require committed dependency lockfile
