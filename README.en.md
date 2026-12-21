@@ -4,7 +4,7 @@
 
 > **For judges and contributors:** start with [run and test instructions](#run-locally) and the [Stellar Hacks: Full Orbit submission brief](docs/FULL-ORBIT-SUBMISSION.md). The main demo is a Freighter-authorized Testnet multi-payment, not the experimental Vault contract.
 
-[🌐 Open BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Testnet guide](docs/TESTNET-GUIA.md) · [🏁 Full Orbit brief](docs/FULL-ORBIT-SUBMISSION.md) · [🇪🇸 Leer en español](readme.md)
+[🌐 Open BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Testnet guide](docs/TESTNET-GUIA.md) · [🏁 Full Orbit brief](docs/FULL-ORBIT-SUBMISSION.md) · [🇪🇸 Leer en español](README.es.md)
 
 > **Important:** start on **Testnet**. Mainnet uses real assets. BalsePay never requests or stores seed phrases or private keys; Freighter presents transactions and requests signatures. The Soroban vault contract is experimental, unaudited, not integrated into the app, and must not be used with real funds.
 

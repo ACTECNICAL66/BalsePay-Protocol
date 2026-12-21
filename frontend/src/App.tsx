@@ -112,6 +112,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [paymentImportNotice, setPaymentImportNotice] = useState('');
+  const [pastedPaymentRows, setPastedPaymentRows] = useState('');
   const [mode, setMode] = useState<'amount' | 'percentage'>('amount');
   const [total, setTotal] = useState('');
   const [memoType, setMemoType] = useState<'none' | 'text' | 'id'>('none');
@@ -242,15 +243,19 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       setMode('percentage'); setTotal(amount); setRows(current => current.map((row, index) => ({ ...row, value: formatAmount(base + (BigInt(index) < remainder ? 1n : 0n)) })));
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo aplicar la conversión.'); }
   }
-  async function importPaymentCsv(file?: File) {
-    if (!file) return;
+  function applyPaymentRows(source: string) {
     setPaymentImportNotice(''); setError('');
     try {
-      const recipients = parsePaymentCsv(await file.text(), 100);
+      const recipients = parsePaymentCsv(source, 100);
       setRows(recipients.map(({ destination, amount }) => ({ destination, value: amount })));
       setMode('amount'); setTotal(''); setInvoiceLink('');
       setPaymentImportNotice(`${recipients.length} destinatarios validados. Revisá red, activo, direcciones y montos antes de firmar.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo importar el CSV.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo importar la lista.'); }
+  }
+  async function importPaymentCsv(file?: File) {
+    if (!file) return;
+    try { applyPaymentRows(await file.text()); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo leer el archivo.'); }
   }
   async function copy(text: string, key: string) { try { await navigator.clipboard.writeText(text); setCopied(key); } catch { setError('No se pudo copiar automáticamente. Seleccioná el texto y copialo manualmente.'); } }
   const disconnect = () => { setAddress(''); setBalances([]); setInvoiceLink(''); setNetworkVerified(false); setError(''); setStatus('idle'); };
@@ -317,7 +322,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
           <section className="panel pay-panel" id="pagar"><div className="panel-header"><div className="panel-title-wrap"><span className="panel-icon green"><ArrowUpRight size={21}/></span><div><h3>Pago al Toque</h3><p>Un pago, todas las personas.</p></div></div><span className="panel-badge">ENVIAR</span></div><div className="panel-divider"/>
             <fieldset disabled={busy}><div className="field-heading"><strong>¿Cómo querés dividir?</strong><span>Hasta 100 destinos</span></div><div className="segmented" role="group" aria-label="Modo de división"><button type="button" aria-pressed={mode === 'amount'} className={mode === 'amount' ? 'selected' : ''} onClick={() => setMode('amount')}>Monto exacto</button><button type="button" aria-pressed={mode === 'percentage'} className={mode === 'percentage' ? 'selected' : ''} onClick={() => setMode('percentage')}>Por porcentaje</button></div>
               <label className="field-label">Activo<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => selectPayAsset(e.target.value)}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option>{TESTNET_EURC && <option value="EURC" disabled={network !== 'testnet'}>EURC · Testnet · emisor no verificado</option>}</select></label>{paymentAsset.type === 'credit' && <p className="asset-network-note">{paymentAsset.code} clásico · Testnet · emisor: <code>{paymentAsset.issuer}</code> · verificá el emisor y la trustline antes de firmar{paymentAsset.code === 'EURC' ? ' · no verificado por BalsePay' : ''}.</p>}{paymentAsset.type === 'native' && <FiatXlmConverter onApply={applyFiatToSplit} label="Aplicar como total y dividir en partes iguales"/>}{mode === 'percentage' && <label className="field-label">Monto total <div className="input-suffix"><input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>}
-              <div className="payment-csv-row"><label className="payment-csv-import"><Upload size={15}/><span>Importar destinatarios CSV/Excel</span><input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" aria-label="Importar destinatarios desde CSV o TSV" onChange={event => { void importPaymentCsv(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }}/></label><small>CSV/TSV exportado desde Excel · destination,amount · hasta 100 filas</small></div>{paymentImportNotice && <p className="payment-csv-notice" role="status">{paymentImportNotice}</p>}
+              <div className="payment-csv-row"><label className="payment-csv-import"><Upload size={15}/><span>Importar destinatarios CSV/Excel</span><input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" aria-label="Importar destinatarios desde CSV o TSV" onChange={event => { void importPaymentCsv(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }}/></label><small>CSV/TSV · hasta 100 filas</small></div><details className="payment-paste-import"><summary>Pegar lista de pagos</summary><p>Una dirección y monto por línea, separados por coma, punto y coma o tabulador. También acepta encabezado destination,amount.</p><textarea value={pastedPaymentRows} onChange={event => setPastedPaymentRows(event.target.value)} rows={4} placeholder={'GDESTINO...,12.50\\nGDESTINO...,3.25'} aria-label="Pegar destinatarios y montos"/><button type="button" className="secondary-button" disabled={!pastedPaymentRows.trim()} onClick={() => applyPaymentRows(pastedPaymentRows)}>Validar y cargar lista</button></details>{paymentImportNotice && <p className="payment-csv-notice" role="status">{paymentImportNotice}</p>}
               <div className="recipient-list">{rows.map((row, i) => <div className="recipient-group" key={i}><div className="field-heading"><label htmlFor={`destination-${i}`}>Destinatario {rows.length > 1 ? i + 1 : ''}</label>{rows.length > 1 && <button className="remove-recipient" onClick={() => setRows(rows.filter((_, j) => i !== j))} aria-label={`Quitar destinatario ${i + 1}`}><Trash2 size={14}/> Quitar</button>}</div><div className="recipient-inputs"><input id={`destination-${i}`} value={row.destination} onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, destination: e.target.value } : r))} placeholder="Dirección Stellar (G...)" autoComplete="off"/><div className="input-suffix"><input aria-label={`${mode === 'amount' ? `Monto ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Porcentaje'} destinatario ${i + 1}`} value={row.value} inputMode="decimal" onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, value: e.target.value } : r))} placeholder="0.00"/><span>{mode === 'amount' ? (paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code) : '%'}</span></div></div></div>)}</div>
               <button className="add-recipient" disabled={rows.length >= 100} onClick={() => setRows([...rows, emptyRow()])}><Plus size={15}/> Agregar destinatario</button>
               <div className="memo-fields"><label className="field-label">Memo <span className="optional">Opcional</span><select value={memoType} onChange={e => setMemoType(e.target.value as typeof memoType)}><option value="none">Sin memo</option><option value="text">Texto</option><option value="id">ID</option></select></label>{memoType !== 'none' && <label className="field-label">Valor del memo<input value={memo} onChange={e => setMemo(e.target.value)} placeholder={memoType === 'text' ? 'Hasta 28 bytes' : 'Número de ID'}/></label>}</div>

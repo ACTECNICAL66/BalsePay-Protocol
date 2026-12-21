@@ -2,15 +2,15 @@
 
 **Prepare, review, and send multi-recipient Stellar payments—with every signature under the user's control.** BalsePay is an open-source prototype for Stellar payments and payment requests, designed to be tried and verified on Testnet.
 
-[Open the app](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Testnet guide](docs/TESTNET-GUIA.md) · [Full Orbit submission brief](docs/FULL-ORBIT-SUBMISSION.md) · [Español](readme.md)
+[Open the app](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Testnet guide](docs/TESTNET-GUIA.md) · [Full Orbit submission brief](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
 
 > **Status and safety:** Start on Testnet. BalsePay does not request or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The Soroban Vault is experimental, unaudited, not integrated into the app, and must not be used with real funds.
 
 ## The problem and the demo
 
-Preparing several Stellar payments can mean repeatedly copying addresses and checking amounts. BalsePay brings multi-recipient payment preparation, review, wallet approval, and transaction lookup into one interface. Payment links and QR codes share a request; they do **not** move funds.
+Preparing several Stellar payments can mean repeatedly copying addresses and checking amounts. BalsePay brings multi-recipient payment preparation, review, wallet approval, and transaction lookup into one interface. Import a CSV/TSV or paste destination-and-amount rows for up to 100 recipients; the app validates the full list before replacing the form. Payment links and QR codes share a request; they do **not** move funds. The form can be explored without a connected wallet, but signing and submitting require Freighter.
 
-The judge-facing walkthrough is: select Testnet in BalsePay and Freighter, connect a funded test account, prepare a small multi-recipient payment, review recipients/amounts/network/memo/fee, approve in Freighter, then inspect the resulting hash and operations on a Testnet explorer. Use test assets only. Check a transaction's hash before retrying an uncertain submission. The complete checklist is in the [Full Orbit brief](docs/FULL-ORBIT-SUBMISSION.md).
+The judge-facing walkthrough is: select Testnet in BalsePay and Freighter, connect a funded test account (the Testnet-only Faucet XLM shortcut opens Stellar Friendbot), prepare a small multi-recipient payment, review recipients/amounts/network/memo/fee, approve in Freighter, then inspect the resulting hash and operations on a Testnet explorer. Use test assets only. Check a transaction's hash before retrying an uncertain submission. The complete checklist is in the [Full Orbit brief](docs/FULL-ORBIT-SUBMISSION.md).
 
 ## Run locally
 
@@ -60,4 +60,4 @@ The app is in development. Its Testnet API/checkout is a prototype and needs its
 ## Languages
 
 - [English README](README.en.md)
-- [README en español](readme.md)
+- [README en español](README.es.md)

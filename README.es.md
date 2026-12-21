@@ -1,6 +1,6 @@
 # BalsePay Protocol
 
-[🇬🇧 Read this README in English](README.en.md)
+[🇬🇧 Read this README in English](README.md)
 
 **Prepará, revisá y enviá pagos múltiples en Stellar; la firma siempre queda bajo control de la persona usuaria.** BalsePay es un prototipo abierto para pagos y solicitudes de cobro en Stellar, con un flujo pensado para probarse y verificarse en Testnet.
 
