@@ -15,15 +15,15 @@ Stellar users, community organizers, and small teams that need to split or send 
 1. Clone the public repository and follow the root README's local setup.
 2. Start the frontend, select **Testnet**, and connect Freighter configured for Testnet.
 3. Prepare a small multi-recipient payment with test assets; review recipient addresses, amounts, memo, network, and fee.
-4. Approve only in Freighter. Show the resulting transaction hash and inspect its status and operations in a Testnet explorer.
-5. Explain that a payment request/QR is not itself a payment, and that local receipts are not on-chain evidence.
+4. Approve only in Freighter. Show the resulting transaction hash and inspect its status and operations in a Testnet explorer. Open the hash-only receipt URL in a fresh/private browser to show the read-only public lookup works without local history.
+5. Explain that a payment request/QR is not itself a payment. Horizon confirms network data and operations; it does not establish the commercial purpose of a transaction or make local history independently trustworthy.
 
 Use only test accounts and test assets. If a live wallet is unavailable, present a clearly labeled UI walkthrough instead; never portray mock data as an on-chain transaction. Check the transaction hash before any retry if the result is uncertain.
 
 ## What is implemented / what is not
 
-- Implemented in the repository: Stellar web app, Freighter payment flow, multi-recipient payment preparation, payment requests/QR, transaction activity, and automated frontend and Testnet-verifier tests.
-- Documented operator evidence: one reported successful 1 XLM Testnet payment with a public hash, plus four additional payments reported without individual hashes. These are not independent verification by this project environment. See [transaction evidence log](DEPLOYMENT_TXS.md).
+- Implemented in the repository: Stellar web app, Freighter payment flow, multi-recipient payment preparation and paste/CSV import, payment requests/QR, browser-local game-points ranking, and an optional hash-only public Horizon receipt/operations lookup. Automated tests cover these helpers and UI surfaces; they do not send transactions.
+- Testnet status: the operator confirms the payment flow passed and was verified. The repository records a public hash for one 1 XLM payment and four additional operator-reported payments without individual hashes. This project environment has not independently rechecked the operator's wallet activity; see the evidence scope and exact links in [transaction evidence log](DEPLOYMENT_TXS.md).
 - Not established: judge-reproducible end-to-end run, production operation, independent security audit, or Vault deployment/operation on Testnet.
 - Soroban Vault: experimental, unaudited, not integrated into the app. Do not use it with real funds or make it the judging demo.
 

@@ -4,9 +4,11 @@ import { Horizon, rpc } from '@stellar/stellar-sdk';
 import type { Network, TransactionType, TxReceipt } from '../types/protocol';
 import { NETWORKS, transactionUrl } from '../config/networks';
 import './receipt-viewer.css';
+import { fetchPublicTransactionEvidence, type PublicTransactionEvidence } from './publicTransactionEvidence';
+import { PublicReceiptView } from './PublicReceiptView';
+import type { ChainCheck } from './receiptViewTypes';
 
 const LOCAL_HISTORY_KEY = 'balsepay.history.v1';
-type ChainCheck = { state: 'checking' | 'confirmed' | 'failed' | 'not-found' | 'unavailable'; ledger?: number; createdAt?: string; detail?: string };
 function getLocalReceipt(hash: string, network: Network): TxReceipt | null {
   try {
     const candidates: unknown[] = [];
@@ -31,11 +33,28 @@ export default function ReceiptViewer() {
   const validQuery = /^[a-f0-9]{64}$/i.test(hash) && (network === 'testnet' || network === 'mainnet');
   const [receipt] = useState(() => validQuery ? getLocalReceipt(hash, network) : null);
   const [check, setCheck] = useState<ChainCheck>({ state: 'checking' });
+  const [publicEvidence, setPublicEvidence] = useState<PublicTransactionEvidence | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    if (!receipt) { setCheck({ state: 'unavailable', detail: 'No hay un recibo local válido con ese hash y red.' }); return; }
+    if (!validQuery) { setCheck({ state: 'unavailable', detail: 'Hash o red inválidos.' }); return; }
     let live = true;
+    if (!receipt) {
+      setCheck({ state: 'checking' });
+      setPublicEvidence(null);
+      void fetchPublicTransactionEvidence(hash, network).then(evidence => {
+        if (!live) return;
+        setPublicEvidence(evidence);
+        setCheck({ state: evidence.successful ? 'confirmed' : 'failed', ledger: evidence.ledger, createdAt: evidence.createdAt });
+      }).catch(error => {
+        if (!live) return;
+        const reason = error instanceof Error ? error.message : '';
+        setCheck(reason === 'NOT_FOUND'
+          ? { state: 'not-found', detail: 'Horizon no encuentra este hash en la red seleccionada. Esto no demuestra que haya fallado ni que pertenezca a esta red.' }
+          : { state: 'unavailable', detail: 'No se pudo verificar públicamente esta transacción ahora. Probá el enlace del explorador; no la reenvíes sin revisar el hash.' });
+      });
+      return () => { live = false; };
+    }
     async function verify() {
       setCheck({ state: 'checking' });
       try {
@@ -54,9 +73,10 @@ export default function ReceiptViewer() {
     }
     void verify();
     return () => { live = false; };
-  }, [hash, network, receipt, refreshKey]);
+  }, [hash, network, receipt, refreshKey, validQuery]);
 
-  if (!validQuery || !receipt) return <main className="receipt-page"><div className="receipt-card"><span className="receipt-symbol"><CircleHelp size={22}/></span><h1>Recibo no disponible</h1><p>Ese hash no coincide con un recibo local válido de esta sesión y red.</p><a href="/" className="receipt-back"><ArrowLeft size={15}/> Volver a BalsePay</a></div></main>;
+  if (!validQuery) return <main className="receipt-page"><div className="receipt-card"><span className="receipt-symbol"><CircleHelp size={22}/></span><h1>Consulta no disponible</h1><p>El hash o la red no tienen un formato válido.</p><a href="/" className="receipt-back"><ArrowLeft size={15}/> Volver a BalsePay</a></div></main>;
+  if (!receipt) return <PublicReceiptView hash={hash} network={network} check={check} evidence={publicEvidence} onRefresh={() => setRefreshKey(value => value + 1)}/>;
   const stateLabel = check.state === 'confirmed' ? 'Confirmada en la red' : check.state === 'failed' ? 'Fallida en la red' : check.state === 'checking' ? 'Consultando la red…' : check.state === 'not-found' ? 'No localizada por RPC' : 'No verificada';
   return <main className="receipt-page"><div className="receipt-toolbar"><a href="/" className="receipt-back"><ArrowLeft size={15}/> BalsePay</a><div className="receipt-toolbar-actions"><button type="button" onClick={() => setRefreshKey(value => value + 1)} disabled={check.state === 'checking'} aria-label="Consultar el estado de nuevo">{check.state === 'checking' ? 'Consultando…' : 'Consultar de nuevo'}</button><button type="button" onClick={() => window.print()}><Printer size={15}/> Imprimir / Guardar PDF</button></div></div><article className="receipt-card">
     <div className="receipt-brand"><span>b</span><strong>balsepay</strong><small>RECIBO DE OPERACIÓN</small></div><div className="receipt-symbol"><FileText size={21}/></div><span className="receipt-eyebrow">COMPROBANTE INFORMATIVO</span><h1>{receipt.summary}</h1><p className="receipt-intro">Este recibo se construye desde datos locales y se contrasta con el endpoint público de Stellar seleccionado. Guardalo junto con el hash; no es una garantía comercial ni prueba de entrega.</p>
