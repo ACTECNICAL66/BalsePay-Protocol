@@ -63,7 +63,7 @@ Links and QR codes share request details; they do **not** move funds. The recipi
 
 ### Run the frontend locally
 
-Requirements: Git, Node.js 22.12+ and npm. Freighter is optional for exploring the interface and required for wallet signing.
+Requirements: Git, Node.js **22.22.3** (or Node 22.13+) and npm. The repository's `.nvmrc` pins the CI/dev baseline; with nvm, run `nvm use` from the repository root. Freighter is optional for exploring the interface and required for wallet signing.
 
 ```bash
 git clone https://github.com/ACTECNICAL66/BalsePay-Protocol.git

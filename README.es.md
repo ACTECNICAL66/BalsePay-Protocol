@@ -51,7 +51,7 @@ La captura muestra el estado sin wallet conectada; los balances reales aparecen 
 ### Requisitos
 
 - Git.
-- Node.js **22.12 o superior** y npm (probado con Node 22 y npm 10).
+- Node.js **22.22.3** (o Node 22.13+) y npm. `.nvmrc` fija la versión base de desarrollo/CI; con nvm, ejecutá `nvm use` desde la raíz.
 - Freighter en un navegador compatible solo si querés conectar una wallet. Para explorar la interfaz no hace falta.
 
 ### Instalación
