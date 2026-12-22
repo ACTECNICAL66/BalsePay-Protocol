@@ -4,7 +4,7 @@
 
 ## One-line pitch
 
-**BalsePay makes Stellar payments easier to prepare and verify: build a reviewed multi-recipient payment, let the user's wallet authorize it, then inspect the confirmed transaction on Testnet.**
+**BalsePay batches payments to multiple Stellar recipients into one atomic transaction: prepare and review the list, approve once in the user's wallet, then verify the on-chain operations by hash.**
 
 ## Who it is for
 
@@ -29,7 +29,7 @@ Use only test accounts and test assets. If a live wallet is unavailable, present
 
 ## Why this is useful / what is distinctive
 
-The product combines a wallet-controlled, review-before-signing multi-payment flow with shareable payment requests and clear transaction verification in a lightweight Stellar-focused interface. The differentiator to validate is the end-to-end clarity for small teams and Spanish-speaking users—not a claim that multi-payment itself is new or unique. The project must show this value in the demo rather than relying on feature count.
+The product combines a wallet-controlled, review-before-signing multi-payment flow with shareable payment requests and clear transaction verification in a lightweight Stellar-focused interface. The differentiator to validate is the end-to-end clarity for small teams and Spanish-speaking users—not a claim that multi-payment itself is new or unique. The project must show this value in the demo rather than relying on feature count. Use the timed [demo script](FULL-ORBIT-DEMO-SCRIPT.md) and record actual, anonymous observations with the [user-test sheet](FULL-ORBIT-USER-TEST.md).
 
 ## Submission checklist
 
@@ -38,8 +38,9 @@ The product combines a wallet-controlled, review-before-signing multi-payment fl
 - [ ] Run automated tests and production build; report actual outcomes and date.
 - [ ] Complete the live Testnet walkthrough with a test wallet; record each relevant transaction hash and confirm network, success, and operation details in a public explorer.
 - [ ] Label which evidence was operator-provided versus independently rechecked; do not reuse unrelated transactions.
-- [ ] Record hackathon-period changes separately from pre-existing work, since only work done during the hackathon is scored.
-- [ ] Provide an optional short demo video, with any simulated portions explicitly labeled.
+- [ ] Use the [`build log`](FULL-ORBIT-BUILD-LOG.md) to distinguish branch changes from the base snapshot; have maintainers confirm which changes were performed during the official event window. Only eligible hackathon-period work is scored.
+- [ ] Provide an optional short demo video using the [timed run sheet](FULL-ORBIT-DEMO-SCRIPT.md), with any simulated portions explicitly labeled.
+- [ ] If claiming market validation, complete and summarize real sessions using the [user-test sheet](FULL-ORBIT-USER-TEST.md); otherwise state that validation is still pending.
 - [ ] Recheck submission dates, official rules, and eligibility on DoraHacks before submitting.
 
 ## Score-oriented work plan
