@@ -2,7 +2,13 @@
 
 [🇬🇧 Read this README in English](README.md)
 
-**Prepará, revisá y enviá pagos múltiples en Stellar; la firma siempre queda bajo control de la persona usuaria.** BalsePay es un prototipo abierto para pagos y solicitudes de cobro en Stellar, con un flujo pensado para probarse y verificarse en Testnet.
+### Pagos Stellar a varios destinatarios: prepará, revisá y firmá con tu wallet.
+
+**Preparar · Revisar · Aprobar en Freighter · Verificar por hash**
+
+[![Frontend CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/frontend-ci.yml)
+[![Testnet API CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/backend.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/backend.yml)
+[![Vault CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml)
 
 > **Para jueces y colaboradores:** empezá por [cómo ejecutar y probar](#ejecutar-en-local) y el [brief de Stellar Hacks: Full Orbit](docs/FULL-ORBIT-SUBMISSION.md). La demo principal es un pago múltiple con Freighter en Testnet, no el contrato Vault.
 
