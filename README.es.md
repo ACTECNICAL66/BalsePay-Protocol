@@ -22,7 +22,7 @@ Enviar varios pagos o pedir un cobro en Stellar puede requerir copiar direccione
 
 ## Funciones principales
 
-- **Pago al Toque:** preparar un pago a varios destinatarios en una sola transacción Stellar, con importes definidos o reparto porcentual. La app permite hasta 100 destinatarios y muestra una revisión antes de pedir la firma.
+- **Pago al Toque:** preparar un pago a varios destinatarios en una sola transacción Stellar, con importes definidos o reparto porcentual. La app permite hasta 100 destinatarios y muestra una revisión antes de pedir la firma. Si una dirección aparece repetida, marca las filas y exige confirmación explícita; nunca combina pagos en silencio.
 - **Solicitudes de cobro:** crear enlaces o códigos QR con los datos de una solicitud. Compartir una solicitud **no transfiere fondos**; quien paga debe revisar y firmar la transacción desde su wallet.
 - **Conexión de wallet y selección de red:** conectar Freighter, comprobar que su red coincida con la seleccionada y consultar saldos.
 - **Recibos y actividad:** consultar recibos locales, abrir el hash en Stellar Expert y volver a consultar el estado en Horizon/RPC. También se puede compartir un enlace de recibo que consulta el hash y las operaciones públicas en Horizon sin depender del historial local del navegador. Esa respuesta no prueba el propósito comercial del pago.

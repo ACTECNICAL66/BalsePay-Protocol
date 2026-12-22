@@ -12,6 +12,50 @@ This is a desk review of public repositories and the supplied leaderboard screen
 
 Sources reviewed: repository READMEs and (for Safexy) the public `MD/VERIFICATION.md` path. These are project-authored claims. We did not run the competitors, validate their deployment state independently, or reproduce their transactions.
 
+## Lessons from earlier Stellar competitions
+
+This supplementary review looks at public DoraHacks winner pages from earlier Stellar competitions. These pages describe projects and judging outcomes; we have not independently audited their code, operations, or on-chain claims. The useful lesson is product and presentation patterns—not copying their code or assuming their claims are verified.
+
+| Past project / result | Publicly described strength | Transferable lesson for BalsePay |
+| --- | --- | --- |
+| [Cards402.com — 1st, Agents on Stellar](https://dorahacks.io/build/42819) | Specific promise: agent-funded Visa cards; human approval thresholds, spending limits, kill switch, and audit log are described as product controls. The page links a GitHub repo, live site, and demo video. | Make a concrete risk-reduction feature visible in the payment journey. For BalsePay, start with pre-sign batch guardrails and a crisp reviewed payment demo—not agent cards or custody. |
+| [CleverCon — 2nd, Agents on Stellar](https://dorahacks.io/build/42656) | Focused agent marketplace story with Soroban escrow/budgets and a video. Its page makes strong Testnet/security claims; this review does not verify them. | A distinctive technical mechanism can strengthen innovation when it directly powers the workflow. Do not transplant an unaudited Vault into BalsePay just to sound more technical. |
+| [TollPay — 5th, Agents on Stellar](https://dorahacks.io/build/42585) | A narrow developer product: drop-in paid MCP calls, code snippet, architecture, tests, live site, and links to claimed on-chain proof. | Reduce reviewer effort: show a short runnable example, exact architecture, tests, live demo, and a verifiable transaction for the feature actually being pitched. |
+| [Soroban to MCP Server + Policy Signers Playground — winner, Build Better on Stellar](https://dorahacks.io/hackathon/build-on-stellar/winner) | A tool with a clear “prompt to contract interaction” concept was named among winners; the event's report lists results by category. | Explain one memorable user task and demonstrate it end to end. A long feature inventory is less legible than one working path. |
+| [Stellar LATAM Hackathon winners](https://dorahacks.io/hackathon/stellar-latam) | The public winner listing includes RocketPay, described as generating payment links/QR and verifying Stellar transactions in WhatsApp. | Payment links and QR are not differentiators by themselves in this ecosystem. BalsePay should emphasize batch review, wallet-controlled approval, and operation-by-operation reconciliation. |
+
+Sources: public project pages and winner listings linked in the table. Example results and descriptions are taken from DoraHacks pages; winner status is not an endorsement or a security finding. No competitor code was copied.
+
+## What we should implement next
+
+### P1 — batch pre-sign safety review (best fit)
+
+**Implemented in this branch:** repeated destination addresses are now highlighted with their row numbers, and the user must explicitly acknowledge them before proceeding. Rows are not silently merged or removed; duplicates can be intentional. Detection is case-insensitive and whitespace-trimmed, and the acknowledgement is tied to the current duplicate-row fingerprint.
+
+Further review improvements to consider:
+
+- Show recipient count, asset, exact aggregate amount, per-recipient amounts, and a visible “fees excluded” label. For percentage mode, show the resolved amount per address, including deterministic rounding.
+- Show recipient count, asset, exact aggregate amount, per-recipient amounts, and a visible “fees excluded” label. For percentage mode, show the resolved amount per address, including deterministic rounding.
+- Recheck the selected network against Freighter immediately before requesting a signature, and keep the Testnet/Mainnet distinction prominent.
+- Add tests for the warning/acknowledgement and for unchanged amounts/recipient order. The signer must still show the final transaction; the UI warning is not an on-chain spending policy.
+
+Why: this adapts the guardrail and reviewer-centric patterns visible in successful entries to BalsePay's existing multi-payment product, without claiming custody, contract enforcement, or novelty for batch payments alone. Keep Testnet-only for demo and do not add a Mainnet deployment.
+
+### P1 — reproducible batch evidence
+
+For the actual demo transaction, record the exact hash and have a second reviewer compare each Horizon payment operation against the intended recipient list. Attach a short screen recording showing import → review → Freighter → explorer → public receipt. Keep the current evidence log's provenance distinction. This is critical because existing logged hashes are single-payment/API evidence, not proof of the web batch flow.
+
+### P2 — developer onboarding, only after the core flow
+
+Add a small copyable CSV example and a concise integration/API example only if the checkout/API is actually reproducible from a clean clone. Document required env vars without secrets and include an error/retry example. Do not build API keys, teams, webhooks, or a merchant platform prematurely; those features expand the attack surface and distract from the submitted use case.
+
+### Explicitly defer
+
+- Soroban escrow or spending budgets in the payment path: the Vault is experimental, unaudited, and not integrated. Do not call software-side UI limits “enforced on-chain.”
+- AI agents signing or spending funds: incompatible with the current user-controlled signing promise and outside the demo's validated scope.
+- Mainnet as a competition shortcut: no real-fund operation; Testnet is sufficient for the stated submission requirements.
+- Broad product-market-fit claims: collect consent-based user sessions first; never invent interviews or adoption metrics.
+
 ## What the screenshot does and does not tell us
 
 The image shows BalsePay ranked first at 420 points, Safexy second at 420, Brújula third at 385, and visible “MAINNET + MISIONES + GOLDEN TICKET” badges on some cards. It is a useful snapshot of the competition's score system, not proof that those projects' Mainnet deployments are live, safe, or eligible. Safexy's README reports a Mainnet launch while its verification report presents Testnet evidence; Brújula's README says its listed contracts are Testnet-only. Ask the competition organizers or verify exact contract IDs and transactions before repeating a deployment claim.

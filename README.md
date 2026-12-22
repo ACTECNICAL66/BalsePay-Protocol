@@ -26,7 +26,7 @@ BalsePay brings multi-recipient payment preparation, wallet approval, and public
 
 | Prepare | Review & approve | Verify |
 | --- | --- | --- |
-| Paste destination/amount rows or import CSV/TSV for up to 100 recipients. | Check recipients, amounts, asset, network, memo, and fee before signing in Freighter. | Look up a transaction by public hash, including its operations, through read-only Horizon queries. |
+| Paste destination/amount rows or import CSV/TSV for up to 100 recipients. | Check recipients, amounts, asset, network, memo, and fee before signing in Freighter. Repeated destination addresses are called out by row and require explicit acknowledgement; BalsePay never silently merges them. | Look up a transaction by public hash, including its operations, through read-only Horizon queries. |
 
 ![BalsePay account dashboard showing Testnet and a disconnected wallet](docs/capturas/panel.webp)
 
