@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import { marketPairForSymbol } from './liveMarketData';
 import './market-depth.css';
 
 type Level = [string, string];
 type Book = { bids: Level[]; asks: Level[]; updated: number };
-const PAIRS: Record<string, string> = { XLM: 'XLMUSDT', BTC: 'BTCUSDT', ETH: 'ETHUSDT', BNB: 'BNBUSDT', SOL: 'SOLUSDT', XRP: 'XRPUSDT', ADA: 'ADAUSDT', DOGE: 'DOGEUSDT', TRX: 'TRXUSDT', TON: 'TONUSDT', LINK: 'LINKUSDT', AVAX: 'AVAXUSDT', DOT: 'DOTUSDT', LTC: 'LTCUSDT', HBAR: 'HBARUSDT' };
 const price = (value: string) => Number(value) < 1 ? Number(value).toFixed(5) : Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const size = (value: string) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 export function MarketDepth({ symbol }: { symbol: string }) {
-  const pair = PAIRS[symbol.toUpperCase()];
+  const pair = marketPairForSymbol(symbol);
   const [book, setBook] = useState<Book | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {

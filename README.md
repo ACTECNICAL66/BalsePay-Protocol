@@ -22,7 +22,7 @@
 
 ## What BalsePay does
 
-BalsePay brings multi-recipient payment preparation, wallet approval, and public transaction lookup into one Stellar-focused interface. Import or paste a recipient list, review the details, approve the transaction in Freighter, and inspect its hash and payment operations afterward.
+BalsePay brings multi-recipient payment preparation, wallet approval, and public transaction lookup into one Stellar-focused interface. Import or paste a recipient list, review the details, approve the transaction in Freighter, and inspect its hash and payment operations afterward. The market page includes per-asset spot charts and a public order-book snapshot for supported symbols.
 
 | Prepare | Review & approve | Verify |
 | --- | --- | --- |

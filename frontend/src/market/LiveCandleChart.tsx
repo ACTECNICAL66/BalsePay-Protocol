@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type UTCTimestamp } from 'lightweight-charts';
+import { marketPairForSymbol, parseHistoricalKlines, parseKlineFrame, type MarketCandle } from './liveMarketData';
 import './live-candle-chart.css';
 
-type Kline = { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number };
 const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
 type Interval = typeof INTERVALS[number];
 
-function averageLine(data: Kline[], period: number) {
-  return data.flatMap((candle, index) => index < period - 1 ? [] : [{ time: candle.time, value: data.slice(index - period + 1, index + 1).reduce((sum, item) => sum + item.close, 0) / period }]);
+function averageLine(data: MarketCandle[], period: number) {
+  return data.flatMap((candle, index) => index < period - 1 ? [] : [{ time: candle.time as UTCTimestamp, value: data.slice(index - period + 1, index + 1).reduce((sum, item) => sum + item.close, 0) / period }]);
 }
-
-const PAIR_OVERRIDES: Record<string, string> = { XLM: 'XLMUSDT', BTC: 'BTCUSDT', ETH: 'ETHUSDT', BNB: 'BNBUSDT', SOL: 'SOLUSDT', XRP: 'XRPUSDT', ADA: 'ADAUSDT', DOGE: 'DOGEUSDT', TRX: 'TRXUSDT', TON: 'TONUSDT', LINK: 'LINKUSDT', AVAX: 'AVAXUSDT', SHIB: 'SHIBUSDT', DOT: 'DOTUSDT', LTC: 'LTCUSDT', BCH: 'BCHUSDT', UNI: 'UNIUSDT', ATOM: 'ATOMUSDT', NEAR: 'NEARUSDT', XMR: 'XMRUSDT', ETC: 'ETCUSDT', APT: 'APTUSDT', ICP: 'ICPUSDT', FIL: 'FILUSDT', ARB: 'ARBUSDT', OP: 'OPUSDT', HBAR: 'HBARUSDT', VET: 'VETUSDT', MATIC: 'POLUSDT' };
 
 export function LiveCandleChart({ symbol = 'XLM', theme }: { symbol?: string; theme?: 'light' | 'dark' }) {
   const normalizedSymbol = symbol.toUpperCase();
-  const pair = ['USDT', 'USDC', 'DAI', 'FDUSD', 'TUSD'].includes(normalizedSymbol) ? undefined : PAIR_OVERRIDES[normalizedSymbol] ?? (/^[A-Z0-9]{2,10}$/.test(normalizedSymbol) ? `${normalizedSymbol}USDT` : undefined);
+  const pair = marketPairForSymbol(normalizedSymbol);
   const darkMode = theme ?? (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark');
   const host = useRef<HTMLDivElement>(null);
   const setVolumeVisibility = useRef<((visible: boolean) => void) | null>(null);
@@ -22,14 +20,27 @@ export function LiveCandleChart({ symbol = 'XLM', theme }: { symbol?: string; th
   const [interval, setInterval] = useState<Interval>('5m');
   const [showVolume, setShowVolume] = useState(true);
   const [showEma, setShowEma] = useState(true);
-  const [status, setStatus] = useState('Conectando al mercado spot de Binance…');
+  const [status, setStatus] = useState('Conectando al mercado spot…');
   const [lastClose, setLastClose] = useState<number | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!pair) { setStatus(['USDT', 'USDC', 'DAI', 'FDUSD'].includes(symbol.toUpperCase()) ? 'Stablecoin: no hay gráfico XLM/USDT equivalente; precio de referencia cercano a $1.' : 'No hay un par spot USDT habilitado en el gráfico para este activo.'); return; }
+    if (!pair) {
+      setStatus(normalizedSymbol === 'USDT' ? 'USDT es la moneda de cotización; elegí otro activo para ver su par de mercado.' : 'No hay un par spot USDT disponible para este símbolo.');
+      setLastClose(null);
+      setLastUpdated(null);
+      return;
+    }
     if (!host.current) return;
+    const activePair = pair;
+
     let live = true;
     let socket: WebSocket | undefined;
+    let reconnectTimer: number | undefined;
+    let history: MarketCandle[] = [];
+    let reconnectAttempt = 0;
+    let fallbackInFlight = false;
+    let lastFrameAt = 0;
     const element = host.current;
     const chart = createChart(element, {
       autoSize: true,
@@ -45,57 +56,98 @@ export function LiveCandleChart({ symbol = 'XLM', theme }: { symbol?: string; th
     setVolumeVisibility.current = visible => volumes.applyOptions({ visible });
     setEmaVisibility.current = visible => ema.applyOptions({ visible });
 
-    const connect = async () => {
-      setStatus(`Cargando velas ${pair}…`);
-      try {
-        const response = await fetch(`https://api.binance.com/api/v3/klines?symbol=${pair}&interval=${interval}&limit=500`);
-        if (!response.ok) throw new Error('No se pudieron consultar las velas');
-        const rows = await response.json() as (string | number)[][];
-        if (!live) return;
-        if (!Array.isArray(rows)) throw new Error('Respuesta de velas inválida');
-        const data: Kline[] = rows.flatMap(row => {
-          if (!Array.isArray(row) || row.length < 6) return [];
-          const [timestamp, open, high, low, close, volume] = row.slice(0, 6).map(Number);
-          if (![timestamp, open, high, low, close, volume].every(Number.isFinite) || timestamp <= 0 || open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0 || high < Math.max(open, close, low) || low > Math.min(open, close, high)) return [];
-          return [{ time: Math.floor(timestamp / 1000) as UTCTimestamp, open, high, low, close, volume }];
-        });
-        if (data.length < 2) throw new Error('No hay suficientes velas válidas');
-        candles.setData(data);
-        volumes.setData(data.map(item => ({ time: item.time, value: item.volume, color: item.close >= item.open ? '#00b897aa' : '#f6465daa' })));
-        ema.setData(averageLine(data, 20));
-        setLastClose(data.at(-1)?.close ?? null);
-        chart.timeScale().fitContent();
-        setStatus(`En vivo · ${pair} · Binance spot`);
-        socket = new WebSocket(`wss://stream.binance.com:9443/ws/${pair.toLowerCase()}@kline_${interval}`);
-        socket.onmessage = event => {
-          if (!live) return;
-          try {
-            const payload = JSON.parse(event.data) as { k: { t: number; o: string; h: string; l: string; c: string; v: string; x: boolean } };
-            const k = payload.k;
-            const item: Kline = { time: Math.floor(k.t / 1000) as UTCTimestamp, open: Number(k.o), high: Number(k.h), low: Number(k.l), close: Number(k.c), volume: Number(k.v) };
-            if (!Number.isFinite(k.t) || k.t <= 0 || ![item.open, item.high, item.low, item.close, item.volume].every(Number.isFinite) || item.open <= 0 || item.high < Math.max(item.open, item.close, item.low) || item.low > Math.min(item.open, item.close, item.high) || item.volume < 0) return;
-            candles.update(item);
-            volumes.update({ time: item.time, value: item.volume, color: item.close >= item.open ? '#00b897aa' : '#f6465daa' });
-            setLastClose(item.close);
-          } catch { /* Ignore malformed stream frames. */ }
-        };
-        socket.onerror = () => setStatus('Conexión en tiempo real interrumpida; reintentá cambiando el intervalo.');
-        socket.onclose = () => { if (live) setStatus('Conexión cerrada · los datos históricos siguen visibles'); };
-      } catch {
-        if (live) setStatus('No se pudo conectar con Binance. Revisá la conexión o probá otro intervalo.');
-      }
+    const applyCandle = (item: MarketCandle) => {
+      if (!live) return;
+      const last = history.at(-1);
+      if (last?.time === item.time) history[history.length - 1] = item;
+      else if (!last || item.time > last.time) history.push(item);
+      else return;
+      if (history.length > 500) history = history.slice(-500);
+      candles.update({ ...item, time: item.time as UTCTimestamp });
+      volumes.update({ time: item.time as UTCTimestamp, value: item.volume, color: item.close >= item.open ? '#00b897aa' : '#f6465daa' });
+      ema.setData(averageLine(history, 20));
+      setLastClose(item.close);
+      setLastUpdated(Date.now());
     };
-    void connect();
-    return () => { live = false; socket?.close(); setVolumeVisibility.current = null; setEmaVisibility.current = null; chart.remove(); };
-  }, [darkMode, interval, pair, symbol]);
+
+    const reconnect = () => {
+      if (!live) return;
+      setStatus(`Reconectando al flujo de ${activePair}…`);
+      const delay = Math.min(30_000, 1_000 * (2 ** Math.min(reconnectAttempt, 5)));
+      reconnectAttempt++;
+      reconnectTimer = window.setTimeout(connectSocket, delay);
+    };
+
+    function connectSocket() {
+      if (!live) return;
+      try {
+        setStatus(`Conectando flujo en tiempo real ${activePair}…`);
+        socket = new WebSocket(`wss://stream.binance.com:9443/ws/${activePair.toLowerCase()}@kline_${interval}`);
+        socket.onopen = () => { if (!live) return; reconnectAttempt = 0; setStatus(`En vivo · Binance Spot · ${activePair}`); };
+        socket.onmessage = event => {
+          const item = parseKlineFrame(event.data);
+          if (item) { lastFrameAt = Date.now(); setStatus(`En vivo · Binance Spot · ${activePair}`); applyCandle(item); }
+        };
+        socket.onerror = () => { if (live) setStatus(`Conexión en vivo interrumpida · intentando recuperar ${activePair}…`); socket?.close(); };
+        socket.onclose = () => { if (live) reconnect(); };
+      } catch { reconnect(); }
+    }
+
+    const loadHistoryAndConnect = async () => {
+      setStatus(`Cargando historial ${activePair}…`);
+      try {
+        const response = await fetch(`https://api.binance.com/api/v3/klines?symbol=${activePair}&interval=${interval}&limit=500`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000), cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const parsed = parseHistoricalKlines(await response.json());
+        if (!live) return;
+        if (parsed.length < 2) throw new Error('No hay suficientes velas');
+        history = parsed.slice(-500);
+        candles.setData(history.map(item => ({ ...item, time: item.time as UTCTimestamp })));
+        volumes.setData(history.map(item => ({ time: item.time as UTCTimestamp, value: item.volume, color: item.close >= item.open ? '#00b897aa' : '#f6465daa' })));
+        ema.setData(averageLine(history, 20));
+        setLastClose(history.at(-1)?.close ?? null);
+        setLastUpdated(Date.now());
+        chart.timeScale().fitContent();
+      } catch {
+        if (live) setStatus(`Historial no disponible · intentando conexión en vivo para ${activePair}…`);
+      }
+      connectSocket();
+    };
+
+    // REST fallback keeps the latest candle moving if a browser/network blocks WebSockets.
+    const fallbackTimer = window.setInterval(async () => {
+      if (!live || fallbackInFlight) return;
+      if (socket?.readyState === WebSocket.OPEN && Date.now() - lastFrameAt < 15_000) return;
+      if (socket?.readyState === WebSocket.OPEN) { setStatus(`Flujo sin actualizaciones · reconectando ${activePair}…`); socket.close(); }
+      fallbackInFlight = true;
+      try {
+        const response = await fetch(`https://api.binance.com/api/v3/klines?symbol=${activePair}&interval=${interval}&limit=2`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8_000), cache: 'no-store' });
+        if (!response.ok) throw new Error('REST fallback unavailable');
+        const rows = parseHistoricalKlines(await response.json());
+        if (rows.length) { rows.forEach(applyCandle); setStatus(`Actualización REST · Binance Spot · ${activePair} · WebSocket reconectando`); }
+      } catch { if (live && !history.length) setStatus(`Sin datos de ${activePair} · revisá la conexión del proveedor`); }
+      finally { fallbackInFlight = false; }
+    }, 12_000);
+
+    void loadHistoryAndConnect();
+    return () => {
+      live = false;
+      window.clearInterval(fallbackTimer);
+      if (reconnectTimer !== undefined) window.clearTimeout(reconnectTimer);
+      socket?.close();
+      setVolumeVisibility.current = null;
+      setEmaVisibility.current = null;
+      chart.remove();
+    };
+  }, [darkMode, interval, pair, normalizedSymbol]);
 
   useEffect(() => { setVolumeVisibility.current?.(showVolume); }, [showVolume]);
   useEffect(() => { setEmaVisibility.current?.(showEma); }, [showEma]);
 
-  return <section className="live-candle-card" aria-label={`Gráfico profesional de ${pair ?? symbol}`}>
-    <header><div><span className="live-chart-eyebrow">ANÁLISIS TÉCNICO · BINANCE SPOT</span><h3>Velas {pair ?? symbol} {lastClose != null && <strong>{lastClose.toFixed(5)}</strong>}</h3></div><div className="live-intervals" role="group" aria-label="Intervalo de velas">{INTERVALS.map(value => <button key={value} type="button" aria-pressed={interval === value} className={interval === value ? 'selected' : ''} onClick={() => setInterval(value)}>{value}</button>)}</div></header>
-    <div className="live-chart-tools"><button type="button" aria-pressed={showEma} className={showEma ? 'active' : ''} onClick={() => setShowEma(value => !value)}>EMA 20</button><button type="button" aria-pressed={showVolume} className={showVolume ? 'active' : ''} onClick={() => setShowVolume(value => !value)}>Volumen</button><span>{status}</span></div>
+  return <section className="live-candle-card" aria-label={`Gráfico de mercado ${pair ?? normalizedSymbol}`}>
+    <header><div><span className="live-chart-eyebrow">MERCADO SPOT · BINANCE</span><h3>{pair ?? normalizedSymbol} {lastClose != null && <strong>{lastClose.toPrecision(lastClose >= 1 ? 7 : 5)}</strong>}</h3></div><div className="live-intervals" role="group" aria-label="Intervalo de velas">{INTERVALS.map(value => <button key={value} type="button" aria-pressed={interval === value} className={interval === value ? 'selected' : ''} onClick={() => setInterval(value)}>{value}</button>)}</div></header>
+    <div className="live-chart-tools"><button type="button" aria-pressed={showEma} className={showEma ? 'active' : ''} onClick={() => setShowEma(value => !value)}>EMA 20</button><button type="button" aria-pressed={showVolume} className={showVolume ? 'active' : ''} onClick={() => setShowVolume(value => !value)}>Volumen</button><span role="status">{status}{lastUpdated ? ` · actualizado ${new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(lastUpdated)}` : ''}</span></div>
     {pair ? <div className="live-chart-host" ref={host} /> : <div className="live-chart-unavailable" role="status">{status}</div>}
-    <p className="live-chart-disclaimer">Velas y volumen de {pair ?? symbol} · fuente independiente Binance. Datos en vivo sujetos a disponibilidad; no son una cotización ejecutable de Stellar/USD.</p>
+    <p className="live-chart-disclaimer">Velas y volumen del par {pair ?? normalizedSymbol} · fuente Binance Spot, conexión WebSocket en vivo con reconexión automática y actualización REST de respaldo. Es un precio de mercado cripto de referencia, no una cotización ejecutable ni el libro SDEX de Stellar.</p>
   </section>;
 }

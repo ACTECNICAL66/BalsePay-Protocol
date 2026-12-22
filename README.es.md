@@ -26,7 +26,7 @@ Enviar varios pagos o pedir un cobro en Stellar puede requerir copiar direccione
 - **Solicitudes de cobro:** crear enlaces o códigos QR con los datos de una solicitud. Compartir una solicitud **no transfiere fondos**; quien paga debe revisar y firmar la transacción desde su wallet.
 - **Conexión de wallet y selección de red:** conectar Freighter, comprobar que su red coincida con la seleccionada y consultar saldos.
 - **Recibos y actividad:** consultar recibos locales, abrir el hash en Stellar Expert y volver a consultar el estado en Horizon/RPC. También se puede compartir un enlace de recibo que consulta el hash y las operaciones públicas en Horizon sin depender del historial local del navegador. Esa respuesta no prueba el propósito comercial del pago.
-- **Mercado:** explorar activos y gráficos de velas. Las cotizaciones y datos visualizados son informativos, no una oferta ni un precio ejecutable.
+- **Mercado:** explorar activos, gráficos de velas por moneda y el libro público de órdenes. Las velas Binance Spot se actualizan por WebSocket con reconexión y respaldo REST; los indicadores globales de CoinGecko se refrescan periódicamente. Son referencias de mercados externos, no precios ejecutables ni liquidez del SDEX Stellar.
 - **Copiloto local y Developer Hub:** preparar borradores, analizar solicitudes SEP-7, gestionar alias localmente y probar utilidades de desarrollo. El copiloto no tiene acceso a claves privadas y no firma ni envía transacciones.
 - **Experiencia accesible:** interfaz adaptable a móvil, temas claro/oscuro y demo con subtítulos y transcripción.
 

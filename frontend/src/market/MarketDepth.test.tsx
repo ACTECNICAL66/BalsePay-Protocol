@@ -10,7 +10,7 @@ describe('libro público de mercado', () => {
     expect(html).toContain('no son una orden ni una cotización ejecutable');
   });
   it('no inventa un libro de órdenes para un activo sin par soportado', () => {
-    const html = renderToStaticMarkup(<MarketDepth symbol="USDC"/>);
+    const html = renderToStaticMarkup(<MarketDepth symbol="FOO"/>);
     expect(html).toContain('No hay un libro de órdenes disponible');
   });
 });
