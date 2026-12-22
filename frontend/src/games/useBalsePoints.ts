@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { rankLocalGames } from './localLeaderboard';
 
 type Award = { key: string; day: string; points: number };
 type Ledger = { awards: Award[] };
@@ -41,5 +42,6 @@ export function useBalsePoints() {
     return safePoints;
   }, []);
 
-  return { points, earnedToday, dailyCap: DAILY_CAP, awardOnce };
+  const ranking = rankLocalGames(ledger.awards);
+  return { points, earnedToday, dailyCap: DAILY_CAP, ranking, awardOnce };
 }

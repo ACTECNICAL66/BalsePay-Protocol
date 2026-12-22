@@ -1,20 +1,69 @@
+<div align="center">
+
 # BalsePay Protocol
 
-**Prepare, review, and send multi-recipient Stellar payments—with every signature under the user's control.** BalsePay is an open-source prototype for Stellar payments and payment requests, designed to be tried and verified on Testnet.
+### Multi-recipient Stellar payments, prepared with care and signed by you.
 
-[Open the app](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Testnet guide](docs/TESTNET-GUIA.md) · [Full Orbit submission brief](docs/FULL-ORBIT-SUBMISSION.md) · [Español](readme.md)
+**Prepare · Review · Approve in your wallet · Verify by hash**
 
-> **Status and safety:** Start on Testnet. BalsePay does not request or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The Soroban Vault is experimental, unaudited, not integrated into the app, and must not be used with real funds.
+[![Frontend CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/frontend-ci.yml)
+[![Testnet API CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/backend.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/backend.yml)
+[![Vault CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml)
 
-## The problem and the demo
+[**Open BalsePay**](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Testnet guide](docs/TESTNET-GUIA.md) · [Full Orbit pack](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
 
-Preparing several Stellar payments can mean repeatedly copying addresses and checking amounts. BalsePay brings multi-recipient payment preparation, review, wallet approval, and transaction lookup into one interface. Payment links and QR codes share a request; they do **not** move funds.
+</div>
 
-The judge-facing walkthrough is: select Testnet in BalsePay and Freighter, connect a funded test account, prepare a small multi-recipient payment, review recipients/amounts/network/memo/fee, approve in Freighter, then inspect the resulting hash and operations on a Testnet explorer. Use test assets only. Check a transaction's hash before retrying an uncertain submission. The complete checklist is in the [Full Orbit brief](docs/FULL-ORBIT-SUBMISSION.md).
+> **Prototype — start on Stellar Testnet.** BalsePay does not ask for or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The Soroban Vault is experimental, unaudited, not integrated into the app, and must not be used with real funds.
 
-## Run locally
+![BalsePay landing page](docs/capturas/portada.webp)
 
-Requirements: Git, Node.js 22.12+ and npm. Freighter is only needed to connect a wallet.
+*Product landing-page screenshot. It illustrates the interface, not an on-chain payment.*
+
+## What BalsePay does
+
+BalsePay brings multi-recipient payment preparation, wallet approval, and public transaction lookup into one Stellar-focused interface. Import or paste a recipient list, review the details, approve the transaction in Freighter, and inspect its hash and payment operations afterward.
+
+| Prepare | Review & approve | Verify |
+| --- | --- | --- |
+| Paste destination/amount rows or import CSV/TSV for up to 100 recipients. | Check recipients, amounts, asset, network, memo, and fee before signing in Freighter. | Look up a transaction by public hash, including its operations, through read-only Horizon queries. |
+
+![BalsePay account dashboard showing Testnet and a disconnected wallet](docs/capturas/panel.webp)
+
+*Dashboard screenshot in the disconnected-wallet state. Balances appear only after connecting a wallet; this screenshot is not payment evidence.*
+
+### The payment flow
+
+```mermaid
+flowchart LR
+    A[Prepare recipient list] --> B[Validate and review]
+    B --> C[Freighter shows transaction]
+    C -->|User approves and signs| D[Signed transaction]
+    D --> E[Submit to Stellar via Horizon]
+    E --> F[Transaction hash]
+    F --> G[Public receipt lookup]
+    G --> H[Transaction and operations]
+```
+
+BalsePay prepares the transaction; Freighter controls the signature. A hash lookup retrieves public network data and can show transaction operations without local browser history. Horizon data does not prove a payment's commercial purpose or delivery of goods/services.
+
+### Requests are not payments
+
+```mermaid
+flowchart LR
+    P[Create payment request] --> L[Share link or QR]
+    L --> R[Recipient reviews details]
+    R --> W[Recipient chooses wallet and signs]
+    W --> T[Only then can a payment be submitted]
+```
+
+Links and QR codes share request details; they do **not** move funds. The recipient must review and authorize any payment in their wallet.
+
+## Try it
+
+### Run the frontend locally
+
+Requirements: Git, Node.js 22.12+ and npm. Freighter is optional for exploring the interface and required for wallet signing.
 
 ```bash
 git clone https://github.com/ACTECNICAL66/BalsePay-Protocol.git
@@ -23,9 +72,19 @@ npm ci
 npm run dev
 ```
 
-Open the URL reported by Vite (normally `http://localhost:5173`). For an actual payment, select Testnet in both the app and wallet, use test accounts, and inspect the transaction before and after signing. See the [step-by-step Testnet guide](docs/TESTNET-GUIA.md). Never enter seed phrases, private keys, or secrets into the app or repository.
+Open the URL printed by Vite (normally `http://localhost:5173`). The frontend can be explored without configuring the backend. The Testnet API/checkout is a separate prototype with its own setup; a static frontend does not start that backend.
 
-## Checks
+### Test a payment on Testnet
+
+1. Select **Testnet** in both BalsePay and Freighter.
+2. Connect a funded test account. The faucet shortcut is Testnet-only and opens Stellar Friendbot.
+3. Prepare a small batch using test assets; verify each destination and amount.
+4. Review network, asset, memo, and fee before approving in Freighter.
+5. After submission, inspect the exact hash and every operation in a Testnet explorer. If the outcome is uncertain, check the hash before retrying.
+
+Never enter a seed phrase, private key, or secret into BalsePay or this repository. See the [step-by-step Testnet guide](docs/TESTNET-GUIA.md).
+
+## Development checks
 
 From `frontend/`:
 
@@ -34,30 +93,44 @@ npm test
 npm run build
 ```
 
-From the repository root, run the read-only Testnet evidence verifier's unit tests:
+From the repository root, run the read-only evidence-verifier tests:
 
 ```bash
 node --test scripts/testnet/*.test.mjs
 ```
 
-Unit tests and CI do not send transactions and do not prove on-chain behavior, security, or production readiness. The verifier tests use mocks.
+Tests and CI do not send transactions, prove on-chain behavior, or constitute an independent security audit. Evidence-verifier tests use mocks.
 
-## Evidence and honest scope
+## Evidence and limitations
 
-The [transaction log](docs/DEPLOYMENT_TXS.md) records operator-provided Testnet evidence and explicitly distinguishes it from independent verification. It includes a reported successful 1 XLM payment with a public hash and four additional operator-reported payments without individual hashes. These are not a judge-reproduced end-to-end test from this checkout. Do not present them as independently verified here, and do not use unrelated hashes as evidence.
+The [transaction evidence log](docs/DEPLOYMENT_TXS.md) records operator-provided Testnet activity and explains its provenance and limitations. The recorded hashes include single-payment and API/script activity; they are **not** evidence of a judge-reproduced multi-recipient web flow. Do not use unrelated hashes as proof of the batch demo.
 
-The app is in development. Its Testnet API/checkout is a prototype and needs its own configuration; a static frontend does not run the backend. The Vault contract has tests and CI, but it is experimental, unaudited, and not integrated into the app. No claim of Mainnet readiness is made.
+- BalsePay is a prototype under development, not a production payment processor.
+- Payment requests/QR codes do not themselves transfer funds.
+- Public Horizon data confirms network records and operations, not commercial intent.
+- The Vault contract has tests and CI but is experimental, unaudited, and not integrated into the app. No Mainnet-readiness claim is made.
+- CI, Testnet success, and checklists do not replace independent security review.
 
-## Project map
+## Project structure
 
-- `frontend/` — React/TypeScript Stellar web app.
-- `backend/` — prototype API and Testnet checkout.
-- `contracts/vault/` — experimental Soroban Vault.
-- `scripts/testnet/` — read-only transaction-evidence verifier and tests.
-- `docs/FULL-ORBIT-SUBMISSION.md` — focused hackathon demo, readiness checklist, and score-oriented plan.
-- `docs/TESTNET-GUIA.md`, `docs/DEPLOYMENT_TXS.md` — Testnet procedure and evidence scope.
+| Path | Purpose |
+| --- | --- |
+| `frontend/` | React/TypeScript Stellar web application. |
+| `backend/` | Prototype API and Testnet checkout. |
+| `contracts/vault/` | Experimental Soroban Vault contract. |
+| `scripts/testnet/` | Read-only transaction-evidence verifier and tests. |
+| `docs/` | Setup guides, evidence scope, security notes, and demo materials. |
+
+## Hackathon materials
+
+- [Full Orbit submission brief](docs/FULL-ORBIT-SUBMISSION.md)
+- [DoraHacks BUIDL draft](docs/FULL-ORBIT-DORAHACKS-DRAFT.md) — draft only; add verified multi-payment evidence before submission.
+- [Timed demo script](docs/FULL-ORBIT-DEMO-SCRIPT.md)
+- [User-test sheet](docs/FULL-ORBIT-USER-TEST.md)
+- [Build log and scope notes](docs/FULL-ORBIT-BUILD-LOG.md)
+- [Competitor review](docs/FULL-ORBIT-COMPETITIVE-ANALYSIS.md)
 
 ## Languages
 
-- [English README](README.en.md)
-- [README en español](readme.md)
+- **English:** this README
+- [Español](README.es.md)

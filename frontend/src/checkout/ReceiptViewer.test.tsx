@@ -21,6 +21,15 @@ function storage(seed: Record<string, string> = {}) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('visor de recibos', () => {
+  it('permite consultar un hash público sin depender del recibo guardado localmente', () => {
+    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('sessionStorage', storage());
+    vi.stubGlobal('window', { location: { href: `https://balsepay.test/?receipt=${receipt.hash}&network=testnet` } });
+    const html = renderToStaticMarkup(<ReceiptViewer />);
+    expect(html).toContain('EVIDENCIA POR HASH');
+    expect(html).toContain('Consulta directa del hash en el Horizon público');
+    expect(html).not.toContain('Recibo no disponible');
+  });
   it('ofrece volver a consultar la red y distingue el estado local del estado confirmado', () => {
     vi.stubGlobal('localStorage', storage({ 'balsepay.history.v1': JSON.stringify([receipt]) }));
     vi.stubGlobal('sessionStorage', storage());

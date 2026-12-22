@@ -47,6 +47,8 @@ export function parsePaymentCsv(source: string, limit = 100): CsvPaymentRecipien
   if (source.length > 1_000_000) throw new Error('El CSV supera el límite de 1 MB.');
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error('Límite de destinatarios inválido.');
   const rows = parseCsvRows(source, detectDelimiter(source));
+  if (rows.length === 0) throw new Error('El CSV no contiene destinatarios.');
+  if (isValidStellarPublicKey(rows[0]?.[0]?.trim() ?? '')) rows.unshift(['destination', 'amount']);
   if (rows.length < 2) throw new Error('El CSV debe incluir encabezado y al menos un destinatario.');
   const headers = rows[0]!.map(header => header.toLocaleLowerCase('en-US').replace(/\s+/g, '_'));
   const destinationIndex = headers.findIndex(header => ['destination', 'address', 'destinatario', 'direccion', 'dirección'].includes(header));

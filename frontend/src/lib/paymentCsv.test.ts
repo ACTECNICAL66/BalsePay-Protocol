@@ -9,6 +9,12 @@ describe('importador CSV de pagos Stellar', () => {
     expect(parsePaymentCsv(csv)).toEqual([{ destination: account(1), amount: '12.5' }, { destination: account(2), amount: '0.0000001' }]);
     expect(parsePaymentCsv(`address,amount\n${account(3)},1`)).toHaveLength(1);
   });
+  it('acepta lista pegada sin encabezado como destino,monto', () => {
+    expect(parsePaymentCsv(`${account(12)},1.5\n${account(13)},2`)).toEqual([
+      { destination: account(12), amount: '1.5' },
+      { destination: account(13), amount: '2' },
+    ]);
+  });
   it.each([',', ';', '\t'])('detecta separador de exportación Excel (%s)', delimiter => {
     expect(parsePaymentCsv(`destination${delimiter}amount\n${account(10)}${delimiter}3.25`)).toEqual([{ destination: account(10), amount: '3.25' }]);
   });

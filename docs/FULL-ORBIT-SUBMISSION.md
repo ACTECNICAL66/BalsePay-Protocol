@@ -4,7 +4,7 @@
 
 ## One-line pitch
 
-**BalsePay makes Stellar payments easier to prepare and verify: build a reviewed multi-recipient payment, let the user's wallet authorize it, then inspect the confirmed transaction on Testnet.**
+**BalsePay batches payments to multiple Stellar recipients into one atomic transaction: prepare and review the list, approve once in the user's wallet, then verify the on-chain operations by hash.**
 
 ## Who it is for
 
@@ -15,21 +15,21 @@ Stellar users, community organizers, and small teams that need to split or send 
 1. Clone the public repository and follow the root README's local setup.
 2. Start the frontend, select **Testnet**, and connect Freighter configured for Testnet.
 3. Prepare a small multi-recipient payment with test assets; review recipient addresses, amounts, memo, network, and fee.
-4. Approve only in Freighter. Show the resulting transaction hash and inspect its status and operations in a Testnet explorer.
-5. Explain that a payment request/QR is not itself a payment, and that local receipts are not on-chain evidence.
+4. Approve only in Freighter. Show the resulting transaction hash and inspect its status and operations in a Testnet explorer. Open the hash-only receipt URL in a fresh/private browser to show the read-only public lookup works without local history.
+5. Explain that a payment request/QR is not itself a payment. Horizon confirms network data and operations; it does not establish the commercial purpose of a transaction or make local history independently trustworthy.
 
 Use only test accounts and test assets. If a live wallet is unavailable, present a clearly labeled UI walkthrough instead; never portray mock data as an on-chain transaction. Check the transaction hash before any retry if the result is uncertain.
 
 ## What is implemented / what is not
 
-- Implemented in the repository: Stellar web app, Freighter payment flow, multi-recipient payment preparation, payment requests/QR, transaction activity, and automated frontend and Testnet-verifier tests.
-- Documented operator evidence: one reported successful 1 XLM Testnet payment with a public hash, plus four additional payments reported without individual hashes. These are not independent verification by this project environment. See [transaction evidence log](DEPLOYMENT_TXS.md).
+- Implemented in the repository: Stellar web app, Freighter payment flow, multi-recipient payment preparation and paste/CSV import, payment requests/QR, browser-local game-points ranking, and an optional hash-only public Horizon receipt/operations lookup. Automated tests cover these helpers and UI surfaces; they do not send transactions.
+- Testnet status: the operator confirms the payment flow passed and was verified. The repository records a public hash for one 1 XLM payment and four additional operator-reported payments without individual hashes. This project environment has not independently rechecked the operator's wallet activity; see the evidence scope and exact links in [transaction evidence log](DEPLOYMENT_TXS.md).
 - Not established: judge-reproducible end-to-end run, production operation, independent security audit, or Vault deployment/operation on Testnet.
 - Soroban Vault: experimental, unaudited, not integrated into the app. Do not use it with real funds or make it the judging demo.
 
 ## Why this is useful / what is distinctive
 
-The product combines a wallet-controlled, review-before-signing multi-payment flow with shareable payment requests and clear transaction verification in a lightweight Stellar-focused interface. The differentiator to validate is the end-to-end clarity for small teams and Spanish-speaking users—not a claim that multi-payment itself is new or unique. The project must show this value in the demo rather than relying on feature count.
+The product combines a wallet-controlled, review-before-signing multi-payment flow with shareable payment requests and clear transaction verification in a lightweight Stellar-focused interface. The differentiator to validate is the end-to-end clarity for small teams and Spanish-speaking users—not a claim that multi-payment itself is new or unique. The project must show this value in the demo rather than relying on feature count. Use the timed [demo script](FULL-ORBIT-DEMO-SCRIPT.md) and record actual, anonymous observations with the [user-test sheet](FULL-ORBIT-USER-TEST.md).
 
 ## Submission checklist
 
@@ -38,8 +38,9 @@ The product combines a wallet-controlled, review-before-signing multi-payment fl
 - [ ] Run automated tests and production build; report actual outcomes and date.
 - [ ] Complete the live Testnet walkthrough with a test wallet; record each relevant transaction hash and confirm network, success, and operation details in a public explorer.
 - [ ] Label which evidence was operator-provided versus independently rechecked; do not reuse unrelated transactions.
-- [ ] Record hackathon-period changes separately from pre-existing work, since only work done during the hackathon is scored.
-- [ ] Provide an optional short demo video, with any simulated portions explicitly labeled.
+- [ ] Use the [`build log`](FULL-ORBIT-BUILD-LOG.md) to distinguish branch changes from the base snapshot; have maintainers confirm which changes were performed during the official event window. Only eligible hackathon-period work is scored.
+- [ ] Provide an optional short demo video using the [timed run sheet](FULL-ORBIT-DEMO-SCRIPT.md), with any simulated portions explicitly labeled.
+- [ ] If claiming market validation, complete and summarize real sessions using the [user-test sheet](FULL-ORBIT-USER-TEST.md); otherwise state that validation is still pending.
 - [ ] Recheck submission dates, official rules, and eligibility on DoraHacks before submitting.
 
 ## Score-oriented work plan

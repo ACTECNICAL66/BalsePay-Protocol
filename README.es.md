@@ -1,12 +1,18 @@
 # BalsePay Protocol
 
-[🇬🇧 Read this README in English](README.en.md)
+[🇬🇧 Read this README in English](README.md)
 
-**Prepará, revisá y enviá pagos múltiples en Stellar; la firma siempre queda bajo control de la persona usuaria.** BalsePay es un prototipo abierto para pagos y solicitudes de cobro en Stellar, con un flujo pensado para probarse y verificarse en Testnet.
+### Pagos Stellar a varios destinatarios: prepará, revisá y firmá con tu wallet.
+
+**Preparar · Revisar · Aprobar en Freighter · Verificar por hash**
+
+[![Frontend CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/frontend-ci.yml)
+[![Testnet API CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/backend.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/backend.yml)
+[![Vault CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml)
 
 > **Para jueces y colaboradores:** empezá por [cómo ejecutar y probar](#ejecutar-en-local) y el [brief de Stellar Hacks: Full Orbit](docs/FULL-ORBIT-SUBMISSION.md). La demo principal es un pago múltiple con Freighter en Testnet, no el contrato Vault.
 
-[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🏁 Brief Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
+[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🏁 Pack Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [📝 Borrador BUIDL DoraHacks](docs/FULL-ORBIT-DORAHACKS-DRAFT.md) · [🎬 Guion demo](docs/FULL-ORBIT-DEMO-SCRIPT.md) · [🔎 Análisis de competidores](docs/FULL-ORBIT-COMPETITIVE-ANALYSIS.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
 
 > **Importante:** comenzá en **Testnet**. Mainnet opera con activos reales. BalsePay no solicita ni almacena frases semilla o claves privadas: Freighter presenta la operación y solicita la firma. El contrato Soroban de bóveda es experimental, no auditado, no integrado en la app y no debe usarse con fondos reales.
 
@@ -19,7 +25,7 @@ Enviar varios pagos o pedir un cobro en Stellar puede requerir copiar direccione
 - **Pago al Toque:** preparar un pago a varios destinatarios en una sola transacción Stellar, con importes definidos o reparto porcentual. La app permite hasta 100 destinatarios y muestra una revisión antes de pedir la firma.
 - **Solicitudes de cobro:** crear enlaces o códigos QR con los datos de una solicitud. Compartir una solicitud **no transfiere fondos**; quien paga debe revisar y firmar la transacción desde su wallet.
 - **Conexión de wallet y selección de red:** conectar Freighter, comprobar que su red coincida con la seleccionada y consultar saldos.
-- **Recibos y actividad:** consultar recibos locales, abrir el hash en Stellar Expert y volver a consultar el estado en Horizon/RPC. El registro local no es por sí solo evidencia de confirmación.
+- **Recibos y actividad:** consultar recibos locales, abrir el hash en Stellar Expert y volver a consultar el estado en Horizon/RPC. También se puede compartir un enlace de recibo que consulta el hash y las operaciones públicas en Horizon sin depender del historial local del navegador. Esa respuesta no prueba el propósito comercial del pago.
 - **Mercado:** explorar activos y gráficos de velas. Las cotizaciones y datos visualizados son informativos, no una oferta ni un precio ejecutable.
 - **Copiloto local y Developer Hub:** preparar borradores, analizar solicitudes SEP-7, gestionar alias localmente y probar utilidades de desarrollo. El copiloto no tiene acceso a claves privadas y no firma ni envía transacciones.
 - **Experiencia accesible:** interfaz adaptable a móvil, temas claro/oscuro y demo con subtítulos y transcripción.
