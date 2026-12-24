@@ -103,6 +103,8 @@ Tests and CI do not send transactions, prove on-chain behavior, or constitute an
 
 ## Evidence and limitations
 
+The app also offers an opt-in batch preflight with per-recipient trustline results, local policy/duplicate state, and a recent Horizon fee estimate. Its downloadable JSON manifest is time-stamped and explicitly records that it contains no transaction hash or on-chain proof. A small local treasury-safety quiz is educational only and has no external leaderboard or rewards.
+
 The [transaction evidence log](docs/DEPLOYMENT_TXS.md) records operator-provided Testnet activity and explains its provenance and limitations. The recorded hashes include single-payment and API/script activity; they are **not** evidence of a judge-reproduced multi-recipient web flow. Do not use unrelated hashes as proof of the batch demo.
 
 - BalsePay is a prototype under development, not a production payment processor.

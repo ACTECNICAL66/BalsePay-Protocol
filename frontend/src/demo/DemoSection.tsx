@@ -3,6 +3,7 @@ import { Download, Film } from 'lucide-react';
 import './demo.css';
 import { demoTranscript } from './transcript';
 import { SimulatedBatch } from './SimulatedBatch';
+import { BatchSafetyQuiz } from './BatchSafetyQuiz';
 
 const mediaRoot = `${import.meta.env.BASE_URL}media/`;
 
@@ -29,6 +30,6 @@ export function DemoSection() {
         <div>{demoTranscript.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div>
       </details>
     </div>
-    <div className="demo-interactive"><SimulatedBatch/></div>
+    <div className="demo-interactive"><SimulatedBatch/><BatchSafetyQuiz/></div>
   </section>;
 }

@@ -17,6 +17,7 @@ import { summarizePayment } from './lib/paymentPreview';
 import { findDuplicateDestinations } from './lib/duplicateDestinations';
 import { checkRecipientTrustlines, type RecipientTrustlineResult } from './lib/recipientTrustlines';
 import { downloadBatchReceiptCsv } from './lib/batchReceiptCsv';
+import { createBatchPreflightManifest, downloadBatchPreflightManifest } from './lib/batchPreflightManifest';
 import { fetchRecommendedOperationFee, formatEstimatedPaymentFee } from './lib/paymentFee';
 import { dailyRecordedSpend, describePaymentPolicy, evaluatePaymentPolicy, type PaymentPolicy } from './lib/paymentPolicy';
 import { ThemeToggle } from './ThemeToggle';
@@ -129,7 +130,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const [balances, setBalances] = useState<AssetBalance[]>([]);
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
-  const [trustlineCheck, setTrustlineCheck] = useState<{ key: string; results: RecipientTrustlineResult[] } | null>(null);
+  const [batchPreflight, setBatchPreflight] = useState<{ key: string; checkedAt: Date; results: RecipientTrustlineResult[]; baseFeeStroops: number } | null>(null);
   const [trustlineLoading, setTrustlineLoading] = useState(false);
   const [duplicateAcknowledgedFor, setDuplicateAcknowledgedFor] = useState('');
   const [paymentImportNotice, setPaymentImportNotice] = useState('');
@@ -199,22 +200,41 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const duplicateDestinations = useMemo(() => findDuplicateDestinations(rows.map(row => row.destination)), [rows]);
   const duplicateSignature = JSON.stringify(duplicateDestinations.map(group => [group.destination.toUpperCase(), group.rowNumbers]));
   const duplicateAcknowledged = duplicateDestinations.length === 0 || duplicateAcknowledgedFor === duplicateSignature;
-  const trustlineCheckKey = JSON.stringify([network, paymentAsset, rows.map(row => row.destination.trim())]);
-  const currentTrustlineResults = trustlineCheck?.key === trustlineCheckKey ? trustlineCheck.results : null;
+  const batchPreflightKey = JSON.stringify([network, paymentAsset, address, mode, total.trim(), paymentPolicy, policyReview, duplicateAcknowledged, rows.map(row => [row.destination.trim(), row.value.trim()])]);
+  const currentBatchPreflight = batchPreflight?.key === batchPreflightKey ? batchPreflight : null;
+  const currentTrustlineResults = currentBatchPreflight?.results ?? null;
   const trustlineBlocked = paymentAsset.type === 'credit' && (!currentTrustlineResults || currentTrustlineResults.some(result => result.status !== 'ready'));
 
-  async function runTrustlineCheck() {
-    if (paymentAsset.type !== 'credit') return;
-    setError(''); setTrustlineLoading(true); setTrustlineCheck(null);
+  async function runBatchPreflight() {
+    setError(''); setTrustlineLoading(true); setBatchPreflight(null);
     try {
       const recipients = resolveSplit(rows.map(row => mode === 'amount'
         ? { destination: row.destination.trim(), amount: row.value.trim() }
         : { destination: row.destination.trim(), percentage: row.value.trim() }), total.trim());
-      const destinations = recipients.map(recipient => recipient.destination);
-      const results = await checkRecipientTrustlines(network, paymentAsset, destinations);
-      setTrustlineCheck({ key: trustlineCheckKey, results });
-    } catch (e) { setError(`No se pudo verificar las trustlines: ${message(e)}`); }
+      const resultsPromise = paymentAsset.type === 'credit'
+        ? checkRecipientTrustlines(network, paymentAsset, recipients.map(recipient => recipient.destination))
+        : Promise.resolve(recipients.map(recipient => ({ address: recipient.destination, status: 'not_required' as const })));
+      const [results, baseFeeStroops] = await Promise.all([resultsPromise, fetchRecommendedOperationFee(network)]);
+      setBatchPreflight({ key: batchPreflightKey, checkedAt: new Date(), results, baseFeeStroops });
+    } catch (e) { setError(`No se pudo completar el preflight: ${message(e)}`); }
     finally { setTrustlineLoading(false); }
+  }
+
+  function exportBatchPreflight() {
+    if (!currentBatchPreflight || !policyReview) return;
+    try {
+      const resolved = resolveSplit(rows.map(row => mode === 'amount'
+        ? { destination: row.destination.trim(), amount: row.value.trim() }
+        : { destination: row.destination.trim(), percentage: row.value.trim() }), total.trim());
+      const manifest = createBatchPreflightManifest({
+        network, asset: paymentAsset, source: address, recipients: resolved, trustlines: currentBatchPreflight.results,
+        baseFeeStroopsPerOperation: currentBatchPreflight.baseFeeStroops,
+        policy: { allowed: policyReview.allowed, violations: policyReview.violations },
+        duplicateAcknowledged: duplicateAcknowledged,
+        generatedAt: currentBatchPreflight.checkedAt,
+      });
+      downloadBatchPreflightManifest(manifest);
+    } catch (e) { setError(`No se pudo exportar el manifiesto: ${message(e)}`); }
   }
 
   useEffect(() => {
@@ -397,7 +417,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
               <label className="field-label">Activo<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => selectPayAsset(e.target.value)}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option>{TESTNET_EURC && <option value="EURC" disabled={network !== 'testnet'}>EURC · Testnet · emisor no verificado</option>}</select></label>{paymentAsset.type === 'credit' && <p className="asset-network-note">{paymentAsset.code} clásico · Testnet · emisor: <code>{paymentAsset.issuer}</code> · verificá el emisor y la trustline antes de firmar{paymentAsset.code === 'EURC' ? ' · no verificado por BalsePay' : ''}.</p>}{paymentAsset.type === 'native' && <FiatXlmConverter onApply={applyFiatToSplit} label="Aplicar como total y dividir en partes iguales"/>}{mode === 'percentage' && <label className="field-label">Monto total <div className="input-suffix"><input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>}
               <div className="payment-csv-row"><label className="payment-csv-import"><Upload size={15}/><span>Importar destinatarios CSV/Excel</span><input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" aria-label="Importar destinatarios desde CSV o TSV" onChange={event => { void importPaymentCsv(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }}/></label><small>CSV/TSV · hasta 100 filas</small></div><details className="payment-paste-import"><summary>Pegar lista de pagos</summary><p>Una dirección y monto por línea, separados por coma, punto y coma o tabulador. También acepta encabezado destination,amount.</p><textarea value={pastedPaymentRows} onChange={event => setPastedPaymentRows(event.target.value)} rows={4} placeholder={'GDESTINO...,12.50\\nGDESTINO...,3.25'} aria-label="Pegar destinatarios y montos"/><button type="button" className="secondary-button" disabled={!pastedPaymentRows.trim()} onClick={() => applyPaymentRows(pastedPaymentRows)}>Validar y cargar lista</button></details>{paymentImportNotice && <p className="payment-csv-notice" role="status">{paymentImportNotice}</p>}
               <div className="recipient-list">{rows.map((row, i) => <div className="recipient-group" key={i}><div className="field-heading"><label htmlFor={`destination-${i}`}>Destinatario {rows.length > 1 ? i + 1 : ''}</label>{rows.length > 1 && <button className="remove-recipient" onClick={() => setRows(rows.filter((_, j) => i !== j))} aria-label={`Quitar destinatario ${i + 1}`}><Trash2 size={14}/> Quitar</button>}</div><div className="recipient-inputs"><input id={`destination-${i}`} value={row.destination} onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, destination: e.target.value } : r))} placeholder="Dirección Stellar (G...)" autoComplete="off"/><div className="input-suffix"><input aria-label={`${mode === 'amount' ? `Monto ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Porcentaje'} destinatario ${i + 1}`} value={row.value} inputMode="decimal" onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, value: e.target.value } : r))} placeholder="0.00"/><span>{mode === 'amount' ? (paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code) : '%'}</span></div></div></div>)}</div>
-              {paymentAsset.type === 'credit' && <div className="trustline-preflight"><button type="button" className="secondary-button" disabled={trustlineLoading || !paymentPreview || network !== 'testnet'} onClick={() => void runTrustlineCheck()}>{trustlineLoading ? <LoaderCircle size={15} className="spin"/> : <ShieldCheck size={15}/>} {trustlineLoading ? 'Consultando Horizon…' : 'Verificar trustlines de destinatarios'}</button><p>Consulta solo lectura en Horizon Testnet. Se comprueba el código y emisor exactos; si falta una trustline o Horizon no responde, el envío queda bloqueado. No crea trustlines.</p>{currentTrustlineResults && <ul role="status">{currentTrustlineResults.map((result, index) => <li key={`${result.address}-${index}`}><code>{shortAddress(result.address)}</code> — {result.status === 'ready' ? 'trustline activa' : result.status === 'missing' ? 'falta la trustline del activo' : result.status === 'account_not_found' ? 'cuenta no encontrada en Testnet' : 'no se pudo comprobar; reintentá'}</li>)}</ul>}</div>}
+              <div className="trustline-preflight"><button type="button" className="secondary-button" disabled={trustlineLoading || !paymentPreview || (paymentAsset.type === 'credit' && network !== 'testnet')} onClick={() => void runBatchPreflight()}>{trustlineLoading ? <LoaderCircle size={15} className="spin"/> : <ShieldCheck size={15}/>} {trustlineLoading ? 'Revisando lote…' : 'Revisar preparación del lote'}</button><p>Consulta trustlines exactas y fee reciente de Horizon. Es solo lectura: no simula inclusión, no abre la wallet ni reserva fondos. La validación de políticas y duplicados es local.</p>{currentTrustlineResults && <><p role="status">Preflight: {currentTrustlineResults.every(result => result.status === 'ready' || result.status === 'not_required') && policyReview?.allowed && duplicateAcknowledged ? 'listo para revisar en la wallet' : 'requiere atención antes de firmar'} · tarifa consultada {currentBatchPreflight?.baseFeeStroops} stroops/operación · {currentBatchPreflight?.checkedAt.toISOString()}</p><ul>{currentTrustlineResults.map((result, index) => <li key={`${result.address}-${index}`}><code>{shortAddress(result.address)}</code> — {result.status === 'ready' ? 'trustline activa' : result.status === 'missing' ? 'falta la trustline exacta' : result.status === 'account_not_found' ? 'cuenta no encontrada en Testnet' : result.status === 'not_required' ? 'activo nativo; no requiere trustline' : 'no se pudo comprobar; reintentá'}</li>)}</ul><button type="button" className="secondary-button" onClick={exportBatchPreflight}>Descargar manifiesto JSON de preflight</button></>}</div>
               {duplicateDestinations.length > 0 && <div className="duplicate-warning" role="alert"><strong>Revisá destinatarios repetidos</strong><p>{duplicateDestinations.map(group => `Filas ${group.rowNumbers.join(', ')}`).join(' · ')} apuntan a la misma cuenta. BalsePay no combina ni elimina pagos; confirmá que sean intencionales.</p><label><input type="checkbox" checked={duplicateAcknowledged} onChange={event => setDuplicateAcknowledgedFor(event.currentTarget.checked ? duplicateSignature : '')}/> Revisé las filas repetidas y quiero continuar</label></div>}
               <button className="add-recipient" disabled={rows.length >= 100} onClick={() => setRows([...rows, emptyRow()])}><Plus size={15}/> Agregar destinatario</button>
               <div className="memo-fields"><label className="field-label">Memo <span className="optional">Opcional</span><select value={memoType} onChange={e => setMemoType(e.target.value as typeof memoType)}><option value="none">Sin memo</option><option value="text">Texto</option><option value="id">ID</option></select></label>{memoType !== 'none' && <label className="field-label">Valor del memo<input value={memo} onChange={e => setMemo(e.target.value)} placeholder={memoType === 'text' ? 'Hasta 28 bytes' : 'Número de ID'}/></label>}</div>

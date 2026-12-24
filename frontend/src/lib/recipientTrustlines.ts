@@ -4,7 +4,7 @@ import { validateAccount, validateAsset } from './validators';
 
 export type RecipientTrustlineResult = {
   address: string;
-  status: 'ready' | 'missing' | 'account_not_found' | 'unavailable';
+  status: 'ready' | 'missing' | 'account_not_found' | 'unavailable' | 'not_required';
 };
 
 type HorizonAccount = { balances?: Array<{ asset_type?: string; asset_code?: string; asset_issuer?: string }> };
