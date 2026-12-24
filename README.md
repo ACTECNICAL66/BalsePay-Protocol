@@ -22,11 +22,11 @@
 
 ## What BalsePay does
 
-BalsePay brings multi-recipient payment preparation, wallet approval, and public transaction lookup into one Stellar-focused interface. Import or paste a recipient list, review the details, approve the transaction in Freighter, and inspect its hash and payment operations afterward.
+BalsePay brings multi-recipient payment preparation, wallet approval, and public transaction lookup into one Stellar-focused interface. Import or paste a recipient list, review the details, approve the transaction in Freighter, and inspect its hash and payment operations afterward. The market page includes selected-asset Binance Spot candlesticks (WebSocket with a 3-second REST fallback when the stream is unavailable) and a public order-book snapshot for supported symbols. CoinGecko market tables and seven-day sparklines are periodic reference data, not real-time feeds.
 
 | Prepare | Review & approve | Verify |
 | --- | --- | --- |
-| Paste destination/amount rows or import CSV/TSV for up to 100 recipients. | Check recipients, amounts, asset, network, memo, and fee before signing in Freighter. | Look up a transaction by public hash, including its operations, through read-only Horizon queries. |
+| Paste destination/amount rows or import CSV/TSV for up to 100 recipients. Optional local guardrails can cap batch and per-recipient amounts, track same-day spend from this device's recent receipts, and restrict destination addresses before Freighter opens. They are advisory browser-side controls, not on-chain spending limits. | Check recipients, amounts, asset, network, memo, and fee before signing in Freighter. Repeated destination addresses are called out by row and require explicit acknowledgement; BalsePay never silently merges them. | Look up a transaction by public hash, including its operations, through read-only Horizon queries. |
 
 ![BalsePay account dashboard showing Testnet and a disconnected wallet](docs/capturas/panel.webp)
 
@@ -63,7 +63,7 @@ Links and QR codes share request details; they do **not** move funds. The recipi
 
 ### Run the frontend locally
 
-Requirements: Git, Node.js 22.12+ and npm. Freighter is optional for exploring the interface and required for wallet signing.
+Requirements: Git, Node.js **22.22.3** (or Node 22.13+) and npm. The repository's `.nvmrc` pins the CI/dev baseline; with nvm, run `nvm use` from the repository root. Freighter is optional for exploring the interface and required for wallet signing.
 
 ```bash
 git clone https://github.com/ACTECNICAL66/BalsePay-Protocol.git
@@ -72,7 +72,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite (normally `http://localhost:5173`). The frontend can be explored without configuring the backend. The Testnet API/checkout is a separate prototype with its own setup; a static frontend does not start that backend.
+Open the URL printed by Vite (normally `http://localhost:5173`). The frontend can be explored without configuring the backend. The Testnet API/checkout is a separate prototype with its own setup; a static frontend does not start that backend. For local API configuration, copy `backend/.env.example` as a reference (do not commit real secrets); the server currently reads environment variables directly and does not automatically load a `.env` file.
 
 ### Test a payment on Testnet
 

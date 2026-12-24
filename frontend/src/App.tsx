@@ -14,6 +14,8 @@ import { createInvoiceLink, parseInvoiceLink } from './lib/qrInvoice';
 import { transactionUrl } from './config/networks';
 import { resolveSplit, validateMemo } from './lib/validators';
 import { summarizePayment } from './lib/paymentPreview';
+import { findDuplicateDestinations } from './lib/duplicateDestinations';
+import { dailyRecordedSpend, describePaymentPolicy, evaluatePaymentPolicy, type PaymentPolicy } from './lib/paymentPolicy';
 import { ThemeToggle } from './ThemeToggle';
 import { FirstUseGuide } from './FirstUseGuide';
 
@@ -38,6 +40,7 @@ const ProtocolDocs = lazy(() => import('./docs/ProtocolDocs'));
 const GamesHub = lazy(() => import('./games/GamesHub'));
 const WebhookOperations = lazy(() => import('./operations/WebhookOperations'));
 import './style.css';
+import './payment-policy.css';
 import './liquid-glass.css';
 import './terminal.css';
 
@@ -47,6 +50,18 @@ import './pos.css';
 type Row = { destination: string; value: string };
 const emptyRow = (): Row => ({ destination: '', value: '' });
 const historyKey = 'balsepay.history.v1';
+const paymentPolicyKey = 'balsepay.payment-policy.v1';
+const emptyPaymentPolicy: PaymentPolicy = { maxBatchAmount: '', maxRecipientAmount: '', dailyLimit: '', allowedDestinations: '' };
+function initialPaymentPolicies(): Record<string, PaymentPolicy> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(paymentPolicyKey) ?? 'null');
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([scope, candidate]) => {
+      const row = typeof candidate === 'object' && candidate !== null ? candidate as Record<string, unknown> : {};
+      return [scope, Object.fromEntries(Object.keys(emptyPaymentPolicy).map(key => [key, typeof row[key] === 'string' ? row[key] : ''])) as unknown as PaymentPolicy];
+    }));
+  } catch { return {}; }
+}
 const shortAddress = (value: string) => `${value.slice(0, 6)}...${value.slice(-6)}`;
 const statusText: Record<OperationStatus, string> = { idle: 'Listo para operar', loading: 'Conectando con la red...', signing: 'Esperando firma en Freighter...', submitting: 'Enviando a la red...', success: 'Transacción confirmada', error: 'Revisá el mensaje de error' };
 function initialHistory(): TxReceipt[] {
@@ -111,6 +126,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const [balances, setBalances] = useState<AssetBalance[]>([]);
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
+  const [duplicateAcknowledgedFor, setDuplicateAcknowledgedFor] = useState('');
   const [paymentImportNotice, setPaymentImportNotice] = useState('');
   const [pastedPaymentRows, setPastedPaymentRows] = useState('');
   const [mode, setMode] = useState<'amount' | 'percentage'>('amount');
@@ -120,6 +136,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const [status, setStatus] = useState<OperationStatus>('idle');
   const [error, setError] = useState('');
   const [history, setHistory] = useState<TxReceipt[]>(initialHistory);
+  const [paymentPolicies, setPaymentPolicies] = useState<Record<string, PaymentPolicy>>(initialPaymentPolicies);
   const [invoiceAmount, setInvoiceAmount] = useState('');
   const [description, setDescription] = useState('');
   const [invoiceLink, setInvoiceLink] = useState('');
@@ -132,6 +149,12 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const [marketAssets, setMarketAssets] = useState<MarketAsset[]>([]);
   const keepMarketAssets = useCallback((assets: MarketAsset[]) => setMarketAssets(assets), []);
   const busy = status === 'loading' || status === 'signing' || status === 'submitting';
+  const paymentPolicyScope = `${network}:${paymentAsset.type === 'native' ? 'native' : `${paymentAsset.code}:${paymentAsset.issuer}`}`;
+  const paymentPolicy = paymentPolicies[paymentPolicyScope] ?? emptyPaymentPolicy;
+  const paymentPolicyConfigured = Object.values(paymentPolicy).some(value => value.trim());
+  function updatePaymentPolicy(patch: Partial<PaymentPolicy>) {
+    setPaymentPolicies(current => ({ ...current, [paymentPolicyScope]: { ...(current[paymentPolicyScope] ?? emptyPaymentPolicy), ...patch } }));
+  }
   const nativeBalance = balances.find(b => b.asset.type === 'native');
   const visibleHistory = history.filter(r => r.network === network);
   useEffect(() => {
@@ -156,6 +179,21 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       : { destination: row.destination.trim(), percentage: row.value.trim() });
     try { return summarizePayment(recipients, total.trim()); } catch { return null; }
   }, [rows, mode, total]);
+  const policyReview = useMemo(() => {
+    if (!paymentPreview) return null;
+    try {
+      const recipients: SplitRecipient[] = rows.map(row => mode === 'amount'
+        ? { destination: row.destination.trim(), amount: row.value.trim() }
+        : { destination: row.destination.trim(), percentage: row.value.trim() });
+      const resolved = resolveSplit(recipients, total.trim());
+      const spentToday = address ? dailyRecordedSpend(history, network, address, paymentAsset) : '0';
+      try { return { spentToday, ...evaluatePaymentPolicy(resolved, paymentPolicy, spentToday) }; }
+      catch { return { spentToday, total: '', allowed: false, violations: ['Hay un monto o límite con formato inválido. Corregilo antes de continuar.'] }; }
+    } catch { return null; }
+  }, [paymentPreview, rows, mode, total, address, history, network, paymentAsset, paymentPolicy]);
+  const duplicateDestinations = useMemo(() => findDuplicateDestinations(rows.map(row => row.destination)), [rows]);
+  const duplicateSignature = JSON.stringify(duplicateDestinations.map(group => [group.destination.toUpperCase(), group.rowNumbers]));
+  const duplicateAcknowledged = duplicateDestinations.length === 0 || duplicateAcknowledgedFor === duplicateSignature;
 
   useEffect(() => {
     if (!new URL(window.location.href).searchParams.has('destination')) return;
@@ -168,6 +206,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
     } catch (e) { setError(`Link inválido: ${message(e)}`); }
   }, []);
   useEffect(() => { try { localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 100))); } catch { setError('No se pudo guardar el historial local.'); } }, [history]);
+  useEffect(() => { try { localStorage.setItem(paymentPolicyKey, JSON.stringify(paymentPolicies)); } catch { /* Policy remains active for this page view. */ } }, [paymentPolicies]);
   useEffect(() => { if (!copied) return; const timeout = setTimeout(() => setCopied(''), 2500); return () => clearTimeout(timeout); }, [copied]);
   const saveReceipt = (receipt: TxReceipt) => setHistory(previous => [receipt, ...previous.filter(r => !(r.hash === receipt.hash && r.network === receipt.network))].slice(0, 100));
   async function connect() {
@@ -186,13 +225,20 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       if (!address) throw new Error('Conectá Freighter antes de enviar.');
       const recipients: SplitRecipient[] = rows.map(r => mode === 'amount' ? { destination: r.destination.trim(), amount: r.value.trim() } : { destination: r.destination.trim(), percentage: r.value.trim() });
       const resolved = resolveSplit(recipients, total.trim());
+      const resolvedDuplicates = findDuplicateDestinations(resolved.map(recipient => recipient.destination));
+      const resolvedDuplicateSignature = JSON.stringify(resolvedDuplicates.map(group => [group.destination.toUpperCase(), group.rowNumbers]));
+      if (resolvedDuplicates.length && duplicateAcknowledgedFor !== resolvedDuplicateSignature) throw new Error('Hay destinatarios repetidos. Revisá las filas marcadas y confirmá expresamente antes de continuar.');
       const selectedMemo = memoType === 'none' ? undefined : { type: memoType, value: memo };
       validateMemo(selectedMemo);
       const assetLabel = paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code;
       if (paymentAsset.type === 'credit' && (network !== 'testnet' || !balances.some(balance => balance.asset.type === 'credit' && balance.asset.code === paymentAsset.code && balance.asset.issuer === paymentAsset.issuer))) throw new Error(`Para pagar en ${paymentAsset.code} Testnet, conectá una wallet con la trustline exacta del emisor mostrado.`);
+      const spentToday = dailyRecordedSpend(history, network, address, paymentAsset);
+      const policyCheck = evaluatePaymentPolicy(resolved, paymentPolicy, spentToday);
+      if (!policyCheck.allowed) throw new Error(`Política local bloqueó el pago:\n${policyCheck.violations.join('\n')}`);
       const summary = resolved.map(r => `${r.destination}: ${r.amount} ${assetLabel}`).join('\n');
       const mainnetRiskNotice = network === 'mainnet' ? '⚠ MAINNET: se moverán activos reales. Las transacciones confirmadas son irreversibles y BalsePay no puede garantizar recuperar fondos enviados a un destino incorrecto. Verificá red, activo, emisor y cada dirección en Freighter.\n\n' : '';
-      if (!window.confirm(`${mainnetRiskNotice}Revisá el pago en ${network.toUpperCase()}:\n\nActivo: ${assetLabel}${paymentAsset.type === 'credit' ? ` clásico · emisor: ${paymentAsset.issuer}` : ''}\n${summary}\n\nMemo: ${selectedMemo ? `${selectedMemo.type}: ${selectedMemo.value}` : 'sin memo'}\n\nComisión estimada: ${resolved.length * 100} stroops (base de 100 stroops × ${resolved.length} operaciones; la red puede requerir otro mínimo). Freighter mostrará los detalles para firmar. ¿Continuar?`)) return;
+      const policySummary = `${describePaymentPolicy(paymentPolicy, assetLabel, spentToday)} Estas reglas son solo de este navegador, no límites on-chain. Freighter todavía requiere tu aprobación.`;
+      if (!window.confirm(`${mainnetRiskNotice}Revisá el pago en ${network.toUpperCase()}:\n\nActivo: ${assetLabel}${paymentAsset.type === 'credit' ? ` clásico · emisor: ${paymentAsset.issuer}` : ''}\n${summary}\n\nMemo: ${selectedMemo ? `${selectedMemo.type}: ${selectedMemo.value}` : 'sin memo'}\n\n${policySummary}\n\nComisión estimada: ${resolved.length * 100} stroops (base de 100 stroops × ${resolved.length} operaciones; la red puede requerir otro mínimo). Freighter mostrará los detalles para firmar. ¿Continuar?`)) return;
       const { submitSplit } = await import('./lib/splitPayment');
       await submitSplit({ network, source: address, asset: paymentAsset, recipients, totalAmount: mode === 'percentage' ? total.trim() : undefined, memo: selectedMemo }, setStatus, saveReceipt);
       try { setBalances(await (await import('./lib/wallet')).getBalances(network, address)); } catch { /* A confirmed receipt remains valid if the balance refresh fails. */ }
@@ -325,13 +371,15 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
               <label className="field-label">Activo<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => selectPayAsset(e.target.value)}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option>{TESTNET_EURC && <option value="EURC" disabled={network !== 'testnet'}>EURC · Testnet · emisor no verificado</option>}</select></label>{paymentAsset.type === 'credit' && <p className="asset-network-note">{paymentAsset.code} clásico · Testnet · emisor: <code>{paymentAsset.issuer}</code> · verificá el emisor y la trustline antes de firmar{paymentAsset.code === 'EURC' ? ' · no verificado por BalsePay' : ''}.</p>}{paymentAsset.type === 'native' && <FiatXlmConverter onApply={applyFiatToSplit} label="Aplicar como total y dividir en partes iguales"/>}{mode === 'percentage' && <label className="field-label">Monto total <div className="input-suffix"><input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>}
               <div className="payment-csv-row"><label className="payment-csv-import"><Upload size={15}/><span>Importar destinatarios CSV/Excel</span><input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" aria-label="Importar destinatarios desde CSV o TSV" onChange={event => { void importPaymentCsv(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }}/></label><small>CSV/TSV · hasta 100 filas</small></div><details className="payment-paste-import"><summary>Pegar lista de pagos</summary><p>Una dirección y monto por línea, separados por coma, punto y coma o tabulador. También acepta encabezado destination,amount.</p><textarea value={pastedPaymentRows} onChange={event => setPastedPaymentRows(event.target.value)} rows={4} placeholder={'GDESTINO...,12.50\\nGDESTINO...,3.25'} aria-label="Pegar destinatarios y montos"/><button type="button" className="secondary-button" disabled={!pastedPaymentRows.trim()} onClick={() => applyPaymentRows(pastedPaymentRows)}>Validar y cargar lista</button></details>{paymentImportNotice && <p className="payment-csv-notice" role="status">{paymentImportNotice}</p>}
               <div className="recipient-list">{rows.map((row, i) => <div className="recipient-group" key={i}><div className="field-heading"><label htmlFor={`destination-${i}`}>Destinatario {rows.length > 1 ? i + 1 : ''}</label>{rows.length > 1 && <button className="remove-recipient" onClick={() => setRows(rows.filter((_, j) => i !== j))} aria-label={`Quitar destinatario ${i + 1}`}><Trash2 size={14}/> Quitar</button>}</div><div className="recipient-inputs"><input id={`destination-${i}`} value={row.destination} onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, destination: e.target.value } : r))} placeholder="Dirección Stellar (G...)" autoComplete="off"/><div className="input-suffix"><input aria-label={`${mode === 'amount' ? `Monto ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Porcentaje'} destinatario ${i + 1}`} value={row.value} inputMode="decimal" onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, value: e.target.value } : r))} placeholder="0.00"/><span>{mode === 'amount' ? (paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code) : '%'}</span></div></div></div>)}</div>
+              {duplicateDestinations.length > 0 && <div className="duplicate-warning" role="alert"><strong>Revisá destinatarios repetidos</strong><p>{duplicateDestinations.map(group => `Filas ${group.rowNumbers.join(', ')}`).join(' · ')} apuntan a la misma cuenta. BalsePay no combina ni elimina pagos; confirmá que sean intencionales.</p><label><input type="checkbox" checked={duplicateAcknowledged} onChange={event => setDuplicateAcknowledgedFor(event.currentTarget.checked ? duplicateSignature : '')}/> Revisé las filas repetidas y quiero continuar</label></div>}
               <button className="add-recipient" disabled={rows.length >= 100} onClick={() => setRows([...rows, emptyRow()])}><Plus size={15}/> Agregar destinatario</button>
               <div className="memo-fields"><label className="field-label">Memo <span className="optional">Opcional</span><select value={memoType} onChange={e => setMemoType(e.target.value as typeof memoType)}><option value="none">Sin memo</option><option value="text">Texto</option><option value="id">ID</option></select></label>{memoType !== 'none' && <label className="field-label">Valor del memo<input value={memo} onChange={e => setMemo(e.target.value)} placeholder={memoType === 'text' ? 'Hasta 28 bytes' : 'Número de ID'}/></label>}</div>
+              <details className="payment-policy"><summary><ShieldCheck size={15}/> Reglas de pago y presupuesto</summary><p>Estas reglas locales aplican a Pago al Toque (incluidos borradores del asistente) antes de Freighter. Topes solo consideran importes, no la comisión. Se guardan por red y activo en este navegador; son editables, locales y no están impuestos por Stellar ni por un contrato.</p><div className="payment-policy-grid"><label>Máximo por lote ({paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code})<input inputMode="decimal" value={paymentPolicy.maxBatchAmount} placeholder="Sin límite" onChange={event => updatePaymentPolicy({ maxBatchAmount: event.target.value })}/></label><label>Máximo por destinatario ({paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code})<input inputMode="decimal" value={paymentPolicy.maxRecipientAmount} placeholder="Sin límite" onChange={event => updatePaymentPolicy({ maxRecipientAmount: event.target.value })}/></label><label>Límite diario ({paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code})<input inputMode="decimal" value={paymentPolicy.dailyLimit} placeholder="Sin límite" onChange={event => updatePaymentPolicy({ dailyLimit: event.target.value })}/></label><label className="payment-policy-allowlist">Destinos permitidos <small>Uno por línea; vacío permite cualquier cuenta</small><textarea rows={3} value={paymentPolicy.allowedDestinations} onChange={event => updatePaymentPolicy({ allowedDestinations: event.target.value })} placeholder="G..."/></label></div><small className="payment-policy-spend">Gasto diario registrado en este dispositivo: {policyReview?.spentToday ?? (address ? dailyRecordedSpend(history, network, address, paymentAsset) : '0.0000000')} {paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</small>{policyReview && (policyReview.allowed ? <p className="payment-policy-result ok" role="status">{paymentPolicyConfigured ? '✓ El lote cumple las reglas locales configuradas.' : 'Sin reglas configuradas; el borrador está validado.'}</p> : <ul className="payment-policy-result blocked" role="alert">{policyReview.violations.map((violation, index) => <li key={index}>{violation}</li>)}</ul>)}</details>
               <div className={`payment-preview ${paymentPreview ? 'is-ready' : ''}`} aria-live="polite">
                 <div><span className="payment-preview-label">RESUMEN DEL PAGO</span><strong>{paymentPreview ? `${paymentPreview.total} ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Completá los datos'}</strong><small>{paymentPreview ? `${paymentPreview.recipientCount} ${paymentPreview.recipientCount === 1 ? 'destinatario' : 'destinatarios'} · sin incluir comisión` : 'Vas a ver el total antes de confirmar.'}</small></div>
                 <span className="payment-preview-icon"><ArrowUpRight size={19}/></span>
               </div>
-              <button className="primary-button" onClick={() => void pay()}><span>Revisar y enviar</span><ArrowRight size={17}/></button>
+              <button className="primary-button" disabled={!duplicateAcknowledged || (policyReview !== null && !policyReview.allowed)} onClick={() => void pay()}><span>Revisar y enviar</span><ArrowRight size={17}/></button>
             </fieldset><div className="panel-foot"><LockKeyhole size={13}/><span>Una sola transacción. Vos aprobás antes de enviar.</span></div></section>
           <section className="panel invoice-panel" id="cobrar"><div className="panel-header"><div className="panel-title-wrap"><span className="panel-icon violet"><ArrowDownLeft size={21}/></span><div><h3>Cobro rápido</h3><p>Compartí un link y listo.</p></div></div><span className="panel-badge lilac">RECIBIR</span></div><div className="panel-divider"/>
             <div className="invoice-illustration"><div className="qr-illustration"><QrCode size={29}/></div><div><strong>Cobrar puede ser así de fácil.</strong><p>Creá una solicitud y compartila con quien quieras.</p></div><span>✦</span></div>

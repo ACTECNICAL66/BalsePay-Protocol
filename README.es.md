@@ -22,11 +22,12 @@ Enviar varios pagos o pedir un cobro en Stellar puede requerir copiar direccione
 
 ## Funciones principales
 
-- **Pago al Toque:** preparar un pago a varios destinatarios en una sola transacción Stellar, con importes definidos o reparto porcentual. La app permite hasta 100 destinatarios y muestra una revisión antes de pedir la firma.
+- **Pago al Toque:** preparar un pago a varios destinatarios en una sola transacción Stellar, con importes definidos o reparto porcentual. La app permite hasta 100 destinatarios y muestra una revisión antes de pedir la firma. Si una dirección aparece repetida, marca las filas y exige confirmación explícita; nunca combina pagos en silencio.
+- **Reglas locales de pago:** opcionalmente, bloquear un lote por monto máximo, máximo por destinatario, presupuesto diario o destinos permitidos. Se aplican a Pago al Toque y sus borradores del copiloto antes de abrir Freighter; el gasto diario se calcula con los recibos recientes guardados en ese navegador. Solo consideran el monto enviado, no la comisión de red; no son límites on-chain, no incluyen otras wallets/dispositivos y el usuario puede modificarlas.
 - **Solicitudes de cobro:** crear enlaces o códigos QR con los datos de una solicitud. Compartir una solicitud **no transfiere fondos**; quien paga debe revisar y firmar la transacción desde su wallet.
 - **Conexión de wallet y selección de red:** conectar Freighter, comprobar que su red coincida con la seleccionada y consultar saldos.
 - **Recibos y actividad:** consultar recibos locales, abrir el hash en Stellar Expert y volver a consultar el estado en Horizon/RPC. También se puede compartir un enlace de recibo que consulta el hash y las operaciones públicas en Horizon sin depender del historial local del navegador. Esa respuesta no prueba el propósito comercial del pago.
-- **Mercado:** explorar activos y gráficos de velas. Las cotizaciones y datos visualizados son informativos, no una oferta ni un precio ejecutable.
+- **Mercado:** explorar activos, gráfico de velas Binance Spot del activo seleccionado y libro público de órdenes para símbolos compatibles. Las velas usan WebSocket con reconexión y respaldo REST cada 3 segundos cuando el flujo no está disponible. La tabla, los indicadores y las tendencias de 7 días de CoinGecko son referencias periódicas, no un feed en tiempo real. Ninguno equivale a una cotización ejecutable ni a liquidez del SDEX Stellar.
 - **Copiloto local y Developer Hub:** preparar borradores, analizar solicitudes SEP-7, gestionar alias localmente y probar utilidades de desarrollo. El copiloto no tiene acceso a claves privadas y no firma ni envía transacciones.
 - **Experiencia accesible:** interfaz adaptable a móvil, temas claro/oscuro y demo con subtítulos y transcripción.
 
@@ -51,7 +52,7 @@ La captura muestra el estado sin wallet conectada; los balances reales aparecen 
 ### Requisitos
 
 - Git.
-- Node.js **22.12 o superior** y npm (probado con Node 22 y npm 10).
+- Node.js **22.22.3** (o Node 22.13+) y npm. `.nvmrc` fija la versión base de desarrollo/CI; con nvm, ejecutá `nvm use` desde la raíz.
 - Freighter en un navegador compatible solo si querés conectar una wallet. Para explorar la interfaz no hace falta.
 
 ### Instalación

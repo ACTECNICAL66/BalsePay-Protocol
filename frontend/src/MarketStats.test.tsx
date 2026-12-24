@@ -9,7 +9,7 @@ describe('estadísticas de mercado XLM en la app', () => {
     expect(html).toContain('Mercado de criptomonedas');
     expect(html).toContain('MERCADO GLOBAL · USD');
     expect(html).toContain('Volver al resumen');
-    expect(html).toContain('ANÁLISIS TÉCNICO · BINANCE SPOT');
+    expect(html).toContain('MERCADO SPOT · BINANCE');
     expect(html).toContain('FDV / Cap.');
     expect(html).toContain('CoinGecko');
     expect(html).toContain('Monedas principales');
