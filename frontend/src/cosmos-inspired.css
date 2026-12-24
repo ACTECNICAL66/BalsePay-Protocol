@@ -142,3 +142,4 @@
 @media(prefers-reduced-motion:reduce){.cp-mascot-img,.cp-mascot-chip{animation:none}}
 /* Decorative field remains behind all hero content and never intercepts controls. */
 .cp-hero-copy{position:relative;z-index:1}.cp-hero-visual{z-index:1}
+.cp-particle-hint{color:#43845f;font-size:9px;letter-spacing:.02em;text-transform:none}.particle-field--landing canvas{opacity:1}

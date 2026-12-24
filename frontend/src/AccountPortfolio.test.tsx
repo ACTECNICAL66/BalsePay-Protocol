@@ -23,5 +23,8 @@ describe('portfolio de cuenta', () => {
     expect(html).toContain('0,2');
     expect(html).toContain('Sin precio fiable disponible');
     expect(html).toContain('Testnet · sin valor');
+    expect(html).toContain('Buscar activo o emisor');
+    expect(html).toContain('Símbolo A–Z');
+    expect(html).toContain('2 de 2 activos');
   });
 });

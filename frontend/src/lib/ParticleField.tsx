@@ -5,7 +5,7 @@ type Particle = { x: number; y: number; vx: number; vy: number; radius: number; 
 type Props = { className?: string; density?: number; interactive?: boolean };
 
 /** Decorative, pointer-reactive canvas. It never captures input or runs while off-screen. */
-export function ParticleField({ className = '', density = 42, interactive = true }: Props) {
+export function ParticleField({ className = '', density = 58, interactive = true }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -29,7 +29,7 @@ export function ParticleField({ className = '', density = 42, interactive = true
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.max(12, Math.min(90, Math.round(width * height / 18000 * (density / 42))));
+      const count = Math.max(18, Math.min(105, Math.round(width * height / 15000 * (density / 58))));
       while (particles.length < count) particles.push(create());
       particles.length = count;
     };
@@ -51,6 +51,25 @@ export function ParticleField({ className = '', density = 42, interactive = true
       if (!visible || document.hidden) return;
       const elapsed = Math.min(2, (time - (lastTime || time)) / 16.67 || 1); lastTime = time;
       context.clearRect(0, 0, width, height);
+      const accountPalette = host.classList.contains('particle-field--account');
+      const particleColor = accountPalette ? '165, 227, 211' : '36, 157, 103';
+      for (let a = 0; a < particles.length; a++) {
+        const first = particles[a]!;
+        for (let b = a + 1; b < particles.length; b++) {
+          const second = particles[b]!;
+          const distance = Math.hypot(first.x - second.x, first.y - second.y);
+          if (distance < 138) {
+            context.beginPath(); context.moveTo(first.x, first.y); context.lineTo(second.x, second.y);
+            context.strokeStyle = `rgba(${particleColor}, ${(1 - distance / 138) * (accountPalette ? .27 : .23)})`;
+            context.lineWidth = 1; context.stroke();
+          }
+        }
+      }
+      if (pointer.active && interactive && !reduceMotion.matches) {
+        const glow = context.createRadialGradient(pointer.x, pointer.y, 1, pointer.x, pointer.y, 115);
+        glow.addColorStop(0, `rgba(${particleColor}, .16)`); glow.addColorStop(1, `rgba(${particleColor}, 0)`);
+        context.fillStyle = glow; context.fillRect(pointer.x - 115, pointer.y - 115, 230, 230);
+      }
       for (let index = particles.length - 1; index >= 0; index--) {
         const p = particles[index]!;
         if (interactive && pointer.active && !reduceMotion.matches) {
@@ -62,11 +81,12 @@ export function ParticleField({ className = '', density = 42, interactive = true
         if (p.x < -8) p.x = width + 8; if (p.x > width + 8) p.x = -8;
         if (p.y < -8) p.y = height + 8; if (p.y > height + 8) p.y = -8;
         if (p.life <= 0) { particles.splice(index, 1); continue; }
-        const opacity = p.maxLife === 1 ? .36 : Math.min(1, p.life / 15, (p.maxLife - p.life + 4) / 12) * .82;
-        context.beginPath(); context.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        context.fillStyle = `hsla(${p.hue}, 78%, 70%, ${opacity})`; context.shadowBlur = p.radius * 5; context.shadowColor = `hsla(${p.hue}, 80%, 68%, ${opacity})`; context.fill(); context.shadowBlur = 0;
+        const opacity = p.maxLife === 1 ? (accountPalette ? .92 : .76) : Math.min(1, p.life / 15, (p.maxLife - p.life + 4) / 12) * .95;
+        const radius = p.maxLife === 1 ? Math.max(p.radius, 1.5) : p.radius;
+        context.beginPath(); context.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        context.fillStyle = `rgba(${particleColor}, ${opacity})`; context.shadowBlur = radius * 7; context.shadowColor = `rgba(${particleColor}, ${opacity})`; context.fill(); context.shadowBlur = 0;
       }
-      if (particles.length < 90) while (particles.length < Math.max(12, Math.min(90, Math.round(width * height / 18000 * (density / 42))))) particles.push(create());
+      if (particles.length < 105) while (particles.length < Math.max(18, Math.min(105, Math.round(width * height / 15000 * (density / 58))))) particles.push(create());
       if (!reduceMotion.matches) frame = window.requestAnimationFrame(draw);
     };
     const start = () => { if (!frame && visible && !document.hidden) frame = window.requestAnimationFrame(draw); };
