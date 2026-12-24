@@ -26,5 +26,8 @@ describe('portfolio de cuenta', () => {
     expect(html).toContain('Buscar activo o emisor');
     expect(html).toContain('Símbolo A–Z');
     expect(html).toContain('2 de 2 activos');
+    expect(html).toContain('Abrir cuenta en Stellar Expert');
+    expect(html).toContain('Pulso de tu cuenta');
+    expect(html).toContain('no es un historial continuo del ledger');
   });
 });
