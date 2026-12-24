@@ -14,7 +14,7 @@
 
 </div>
 
-> **Prototype — start on Stellar Testnet.** BalsePay does not ask for or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The Soroban Vault is experimental, unaudited, not integrated into the app, and must not be used with real funds.
+> **Prototype — start on Stellar Testnet.** BalsePay does not ask for or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The app contains an experimental USDC Testnet escrow flow that stays disabled without explicit contract/token IDs; no verified deployment is configured here. The separate XLM timelock remains a local draft. Both contract paths are unaudited and must not be used with real funds.
 
 ![BalsePay landing page](docs/capturas/portada.webp)
 
@@ -108,7 +108,7 @@ The [transaction evidence log](docs/DEPLOYMENT_TXS.md) records operator-provided
 - BalsePay is a prototype under development, not a production payment processor.
 - Payment requests/QR codes do not themselves transfer funds.
 - Public Horizon data confirms network records and operations, not commercial intent.
-- The Vault contract has tests and CI but is experimental, unaudited, and not integrated into the app. No Mainnet-readiness claim is made.
+- The Vault contract has tests and CI. Its USDC Testnet escrow flow is wired behind required environment IDs but has no verified deployment configured in this environment; the XLM timelock UI is still a local draft. Both are experimental and unaudited. No Mainnet-readiness claim is made.
 - CI, Testnet success, and checklists do not replace independent security review.
 
 ## Project structure

@@ -30,7 +30,7 @@ Enviar varios pagos o pedir un cobro en Stellar puede requerir copiar direccione
 - **Recibos y actividad:** consultar recibos locales, abrir el hash en Stellar Expert y volver a consultar el estado en Horizon/RPC. Los pagos múltiples ofrecen exportación CSV con una fila por destinatario, hash, importe, estado atómico del lote y metadatos de fee/fecha UTC solo cuando Horizon los proporciona. También se puede compartir un enlace de recibo que consulta el hash y las operaciones públicas en Horizon sin depender del historial local del navegador. Esa respuesta no prueba el propósito comercial del pago.
 - **Mercado:** explorar activos, gráfico de velas Binance Spot del activo seleccionado y libro público de órdenes para símbolos compatibles. Las velas usan WebSocket con reconexión y respaldo REST cada 3 segundos cuando el flujo no está disponible. La tabla, los indicadores y las tendencias de 7 días de CoinGecko son referencias periódicas, no un feed en tiempo real. Ninguno equivale a una cotización ejecutable ni a liquidez del SDEX Stellar.
 - **Copiloto local y Developer Hub:** preparar borradores, analizar solicitudes SEP-7, gestionar alias localmente y probar utilidades de desarrollo. El copiloto no tiene acceso a claves privadas y no firma ni envía transacciones.
-- **Experiencia accesible:** interfaz adaptable a móvil, temas claro/oscuro y demo con subtítulos y transcripción.
+- **Experiencia accesible:** interfaz adaptable a móvil, temas claro/oscuro y demo con subtítulos y transcripción. La demo interactiva de lote es local y se identifica como simulación; no es Testnet, no genera hash y no se guarda como pago.
 
 La portada está disponible en español e inglés. El panel de la aplicación, el checkout y la documentación están principalmente en español.
 
@@ -116,7 +116,7 @@ BalsePay prepara la operación; Freighter solicita aprobación y firma; la app e
 - La demo y los datos de ejemplo no son pagos reales ni evidencia on-chain.
 - El Developer Hub contiene herramientas locales y simuladores; no los confundas con servicios de producción ni con eventos reales.
 - La API/checkout de Testnet es un prototipo con backend y configuración propios. La web estática por sí sola no habilita el backend; no está lista para producción. Consultá [API Testnet](docs/API-TESTNET.md), [plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md) y [ensayo Testnet](docs/DEMO-TESTNET-REAL.md).
-- El contrato de bóveda Soroban es experimental, no auditado y no está integrado en la aplicación. Más información: [contrato de bóveda](contracts/vault/README.md).
+- El flujo de escrow USDC Testnet de Soroban está conectado a la app pero permanece deshabilitado sin IDs explícitos de contrato/token; aquí no hay un despliegue verificado configurado. La bóveda XLM sigue siendo un borrador local. Ambos recorridos son experimentales y no auditados; no uses fondos reales. Más información: [contrato de bóveda](contracts/vault/README.md).
 - El operador aportó evidencia de un pago web exitoso de 1 XLM en Stellar Testnet; el hash y el alcance de esa evidencia están en el [registro de transacciones](docs/DEPLOYMENT_TXS.md). No es una auditoría ni demuestra preparación para Mainnet.
 - No afirmamos despliegues ni transacciones que no estén documentados. El registro distingue evidencia aportada por el operador de verificaciones independientes; consultá también el [plan de Testnet](docs/ESCROW-TESTNET.md).
 - La app puede conectarse a Mainnet; eso no significa que el proyecto esté auditado o sea apto para custodiar fondos.

@@ -1,6 +1,6 @@
 # Full Orbit demo script — target 2:30
 
-**Purpose:** demonstrate one complete, judge-verifiable BalsePay task. Use the live app with Testnet only. This is a run sheet, not evidence that a future recording or transaction has already happened.
+**Purpose:** demonstrate one complete, judge-verifiable BalsePay task. Use the live app with Testnet only. This is a run sheet, not evidence that a future recording or transaction has already happened. The interactive landing-page walkthrough is clearly marked as a local simulation and must never be presented as Testnet activity.
 
 ## Preflight (before recording)
 

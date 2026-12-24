@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Film } from 'lucide-react';
 import './demo.css';
 import { demoTranscript } from './transcript';
+import { SimulatedBatch } from './SimulatedBatch';
 
 const mediaRoot = `${import.meta.env.BASE_URL}media/`;
 
@@ -28,5 +29,6 @@ export function DemoSection() {
         <div>{demoTranscript.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div>
       </details>
     </div>
+    <div className="demo-interactive"><SimulatedBatch/></div>
   </section>;
 }
