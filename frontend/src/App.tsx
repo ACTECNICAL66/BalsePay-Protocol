@@ -15,6 +15,7 @@ import { transactionUrl } from './config/networks';
 import { resolveSplit, validateMemo } from './lib/validators';
 import { summarizePayment } from './lib/paymentPreview';
 import { findDuplicateDestinations } from './lib/duplicateDestinations';
+import { checkRecipientTrustlines, type RecipientTrustlineResult } from './lib/recipientTrustlines';
 import { dailyRecordedSpend, describePaymentPolicy, evaluatePaymentPolicy, type PaymentPolicy } from './lib/paymentPolicy';
 import { ThemeToggle } from './ThemeToggle';
 import { FirstUseGuide } from './FirstUseGuide';
@@ -126,6 +127,8 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const [balances, setBalances] = useState<AssetBalance[]>([]);
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
+  const [trustlineCheck, setTrustlineCheck] = useState<{ key: string; results: RecipientTrustlineResult[] } | null>(null);
+  const [trustlineLoading, setTrustlineLoading] = useState(false);
   const [duplicateAcknowledgedFor, setDuplicateAcknowledgedFor] = useState('');
   const [paymentImportNotice, setPaymentImportNotice] = useState('');
   const [pastedPaymentRows, setPastedPaymentRows] = useState('');
@@ -194,6 +197,23 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const duplicateDestinations = useMemo(() => findDuplicateDestinations(rows.map(row => row.destination)), [rows]);
   const duplicateSignature = JSON.stringify(duplicateDestinations.map(group => [group.destination.toUpperCase(), group.rowNumbers]));
   const duplicateAcknowledged = duplicateDestinations.length === 0 || duplicateAcknowledgedFor === duplicateSignature;
+  const trustlineCheckKey = JSON.stringify([network, paymentAsset, rows.map(row => row.destination.trim())]);
+  const currentTrustlineResults = trustlineCheck?.key === trustlineCheckKey ? trustlineCheck.results : null;
+  const trustlineBlocked = paymentAsset.type === 'credit' && (!currentTrustlineResults || currentTrustlineResults.some(result => result.status !== 'ready'));
+
+  async function runTrustlineCheck() {
+    if (paymentAsset.type !== 'credit') return;
+    setError(''); setTrustlineLoading(true); setTrustlineCheck(null);
+    try {
+      const recipients = resolveSplit(rows.map(row => mode === 'amount'
+        ? { destination: row.destination.trim(), amount: row.value.trim() }
+        : { destination: row.destination.trim(), percentage: row.value.trim() }), total.trim());
+      const destinations = recipients.map(recipient => recipient.destination);
+      const results = await checkRecipientTrustlines(network, paymentAsset, destinations);
+      setTrustlineCheck({ key: trustlineCheckKey, results });
+    } catch (e) { setError(`No se pudo verificar las trustlines: ${message(e)}`); }
+    finally { setTrustlineLoading(false); }
+  }
 
   useEffect(() => {
     if (!new URL(window.location.href).searchParams.has('destination')) return;
@@ -225,6 +245,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       if (!address) throw new Error('Conectá Freighter antes de enviar.');
       const recipients: SplitRecipient[] = rows.map(r => mode === 'amount' ? { destination: r.destination.trim(), amount: r.value.trim() } : { destination: r.destination.trim(), percentage: r.value.trim() });
       const resolved = resolveSplit(recipients, total.trim());
+      if (paymentAsset.type === 'credit' && trustlineBlocked) throw new Error('Verificá las trustlines de todos los destinatarios en Testnet antes de continuar. Si Horizon indica que falta una o no puede consultarla, no se enviará el lote.');
       const resolvedDuplicates = findDuplicateDestinations(resolved.map(recipient => recipient.destination));
       const resolvedDuplicateSignature = JSON.stringify(resolvedDuplicates.map(group => [group.destination.toUpperCase(), group.rowNumbers]));
       if (resolvedDuplicates.length && duplicateAcknowledgedFor !== resolvedDuplicateSignature) throw new Error('Hay destinatarios repetidos. Revisá las filas marcadas y confirmá expresamente antes de continuar.');
@@ -371,6 +392,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
               <label className="field-label">Activo<select value={paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code} onChange={e => selectPayAsset(e.target.value)}><option value="XLM">XLM · Nativo</option><option value="USDC" disabled={network !== 'testnet'}>USDC · Testnet</option>{TESTNET_EURC && <option value="EURC" disabled={network !== 'testnet'}>EURC · Testnet · emisor no verificado</option>}</select></label>{paymentAsset.type === 'credit' && <p className="asset-network-note">{paymentAsset.code} clásico · Testnet · emisor: <code>{paymentAsset.issuer}</code> · verificá el emisor y la trustline antes de firmar{paymentAsset.code === 'EURC' ? ' · no verificado por BalsePay' : ''}.</p>}{paymentAsset.type === 'native' && <FiatXlmConverter onApply={applyFiatToSplit} label="Aplicar como total y dividir en partes iguales"/>}{mode === 'percentage' && <label className="field-label">Monto total <div className="input-suffix"><input value={total} onChange={e => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00"/><span>{paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}</span></div></label>}
               <div className="payment-csv-row"><label className="payment-csv-import"><Upload size={15}/><span>Importar destinatarios CSV/Excel</span><input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" aria-label="Importar destinatarios desde CSV o TSV" onChange={event => { void importPaymentCsv(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }}/></label><small>CSV/TSV · hasta 100 filas</small></div><details className="payment-paste-import"><summary>Pegar lista de pagos</summary><p>Una dirección y monto por línea, separados por coma, punto y coma o tabulador. También acepta encabezado destination,amount.</p><textarea value={pastedPaymentRows} onChange={event => setPastedPaymentRows(event.target.value)} rows={4} placeholder={'GDESTINO...,12.50\\nGDESTINO...,3.25'} aria-label="Pegar destinatarios y montos"/><button type="button" className="secondary-button" disabled={!pastedPaymentRows.trim()} onClick={() => applyPaymentRows(pastedPaymentRows)}>Validar y cargar lista</button></details>{paymentImportNotice && <p className="payment-csv-notice" role="status">{paymentImportNotice}</p>}
               <div className="recipient-list">{rows.map((row, i) => <div className="recipient-group" key={i}><div className="field-heading"><label htmlFor={`destination-${i}`}>Destinatario {rows.length > 1 ? i + 1 : ''}</label>{rows.length > 1 && <button className="remove-recipient" onClick={() => setRows(rows.filter((_, j) => i !== j))} aria-label={`Quitar destinatario ${i + 1}`}><Trash2 size={14}/> Quitar</button>}</div><div className="recipient-inputs"><input id={`destination-${i}`} value={row.destination} onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, destination: e.target.value } : r))} placeholder="Dirección Stellar (G...)" autoComplete="off"/><div className="input-suffix"><input aria-label={`${mode === 'amount' ? `Monto ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Porcentaje'} destinatario ${i + 1}`} value={row.value} inputMode="decimal" onChange={e => setRows(rows.map((r, j) => j === i ? { ...r, value: e.target.value } : r))} placeholder="0.00"/><span>{mode === 'amount' ? (paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code) : '%'}</span></div></div></div>)}</div>
+              {paymentAsset.type === 'credit' && <div className="trustline-preflight"><button type="button" className="secondary-button" disabled={trustlineLoading || !paymentPreview || network !== 'testnet'} onClick={() => void runTrustlineCheck()}>{trustlineLoading ? <LoaderCircle size={15} className="spin"/> : <ShieldCheck size={15}/>} {trustlineLoading ? 'Consultando Horizon…' : 'Verificar trustlines de destinatarios'}</button><p>Consulta solo lectura en Horizon Testnet. Se comprueba el código y emisor exactos; si falta una trustline o Horizon no responde, el envío queda bloqueado. No crea trustlines.</p>{currentTrustlineResults && <ul role="status">{currentTrustlineResults.map((result, index) => <li key={`${result.address}-${index}`}><code>{shortAddress(result.address)}</code> — {result.status === 'ready' ? 'trustline activa' : result.status === 'missing' ? 'falta la trustline del activo' : result.status === 'account_not_found' ? 'cuenta no encontrada en Testnet' : 'no se pudo comprobar; reintentá'}</li>)}</ul>}</div>}
               {duplicateDestinations.length > 0 && <div className="duplicate-warning" role="alert"><strong>Revisá destinatarios repetidos</strong><p>{duplicateDestinations.map(group => `Filas ${group.rowNumbers.join(', ')}`).join(' · ')} apuntan a la misma cuenta. BalsePay no combina ni elimina pagos; confirmá que sean intencionales.</p><label><input type="checkbox" checked={duplicateAcknowledged} onChange={event => setDuplicateAcknowledgedFor(event.currentTarget.checked ? duplicateSignature : '')}/> Revisé las filas repetidas y quiero continuar</label></div>}
               <button className="add-recipient" disabled={rows.length >= 100} onClick={() => setRows([...rows, emptyRow()])}><Plus size={15}/> Agregar destinatario</button>
               <div className="memo-fields"><label className="field-label">Memo <span className="optional">Opcional</span><select value={memoType} onChange={e => setMemoType(e.target.value as typeof memoType)}><option value="none">Sin memo</option><option value="text">Texto</option><option value="id">ID</option></select></label>{memoType !== 'none' && <label className="field-label">Valor del memo<input value={memo} onChange={e => setMemo(e.target.value)} placeholder={memoType === 'text' ? 'Hasta 28 bytes' : 'Número de ID'}/></label>}</div>
@@ -379,7 +401,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
                 <div><span className="payment-preview-label">RESUMEN DEL PAGO</span><strong>{paymentPreview ? `${paymentPreview.total} ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Completá los datos'}</strong><small>{paymentPreview ? `${paymentPreview.recipientCount} ${paymentPreview.recipientCount === 1 ? 'destinatario' : 'destinatarios'} · sin incluir comisión` : 'Vas a ver el total antes de confirmar.'}</small></div>
                 <span className="payment-preview-icon"><ArrowUpRight size={19}/></span>
               </div>
-              <button className="primary-button" disabled={!duplicateAcknowledged || (policyReview !== null && !policyReview.allowed)} onClick={() => void pay()}><span>Revisar y enviar</span><ArrowRight size={17}/></button>
+              <button className="primary-button" disabled={!duplicateAcknowledged || (policyReview !== null && !policyReview.allowed) || trustlineBlocked} onClick={() => void pay()}><span>Revisar y enviar</span><ArrowRight size={17}/></button>
             </fieldset><div className="panel-foot"><LockKeyhole size={13}/><span>Una sola transacción. Vos aprobás antes de enviar.</span></div></section>
           <section className="panel invoice-panel" id="cobrar"><div className="panel-header"><div className="panel-title-wrap"><span className="panel-icon violet"><ArrowDownLeft size={21}/></span><div><h3>Cobro rápido</h3><p>Compartí un link y listo.</p></div></div><span className="panel-badge lilac">RECIBIR</span></div><div className="panel-divider"/>
             <div className="invoice-illustration"><div className="qr-illustration"><QrCode size={29}/></div><div><strong>Cobrar puede ser así de fácil.</strong><p>Creá una solicitud y compartila con quien quieras.</p></div><span>✦</span></div>
