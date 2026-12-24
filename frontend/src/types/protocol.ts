@@ -64,6 +64,8 @@ export interface SplitPaymentRequest {
   /** Required for percentage splits; do not mix amount and percentage recipients. */
   totalAmount?: DecimalAmount;
   memo?: PaymentMemo;
+  /** Recent Horizon-recommended fee per operation in stroops; the charged fee can still differ. */
+  recommendedBaseFee?: number;
 }
 
 /** On-chain vault data. The final contract ABI determines the exact serialization. */

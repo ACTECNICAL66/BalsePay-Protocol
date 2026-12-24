@@ -17,6 +17,7 @@ import { summarizePayment } from './lib/paymentPreview';
 import { findDuplicateDestinations } from './lib/duplicateDestinations';
 import { checkRecipientTrustlines, type RecipientTrustlineResult } from './lib/recipientTrustlines';
 import { downloadBatchReceiptCsv } from './lib/batchReceiptCsv';
+import { fetchRecommendedOperationFee, formatEstimatedPaymentFee } from './lib/paymentFee';
 import { dailyRecordedSpend, describePaymentPolicy, evaluatePaymentPolicy, type PaymentPolicy } from './lib/paymentPolicy';
 import { ThemeToggle } from './ThemeToggle';
 import { FirstUseGuide } from './FirstUseGuide';
@@ -241,7 +242,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
     catch (e) { setBalances([]); setError(message(e)); setStatus('error'); }
   }
   async function pay() {
-    setError('');
+    setError(''); setStatus('loading');
     try {
       if (!address) throw new Error('Conectá Freighter antes de enviar.');
       const recipients: SplitRecipient[] = rows.map(r => mode === 'amount' ? { destination: r.destination.trim(), amount: r.value.trim() } : { destination: r.destination.trim(), percentage: r.value.trim() });
@@ -260,9 +261,12 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       const summary = resolved.map(r => `${r.destination}: ${r.amount} ${assetLabel}`).join('\n');
       const mainnetRiskNotice = network === 'mainnet' ? '⚠ MAINNET: se moverán activos reales. Las transacciones confirmadas son irreversibles y BalsePay no puede garantizar recuperar fondos enviados a un destino incorrecto. Verificá red, activo, emisor y cada dirección en Freighter.\n\n' : '';
       const policySummary = `${describePaymentPolicy(paymentPolicy, assetLabel, spentToday)} Estas reglas son solo de este navegador, no límites on-chain. Freighter todavía requiere tu aprobación.`;
-      if (!window.confirm(`${mainnetRiskNotice}Revisá el pago en ${network.toUpperCase()}:\n\nActivo: ${assetLabel}${paymentAsset.type === 'credit' ? ` clásico · emisor: ${paymentAsset.issuer}` : ''}\n${summary}\n\nMemo: ${selectedMemo ? `${selectedMemo.type}: ${selectedMemo.value}` : 'sin memo'}\n\n${policySummary}\n\nComisión estimada: ${resolved.length * 100} stroops (base de 100 stroops × ${resolved.length} operaciones; la red puede requerir otro mínimo). Freighter mostrará los detalles para firmar. ¿Continuar?`)) return;
+      const recommendedBaseFee = await fetchRecommendedOperationFee(network);
+      const estimatedFee = formatEstimatedPaymentFee(recommendedBaseFee, resolved.length);
+      setStatus('idle');
+      if (!window.confirm(`${mainnetRiskNotice}Revisá el pago en ${network.toUpperCase()}:\n\nActivo: ${assetLabel}${paymentAsset.type === 'credit' ? ` clásico · emisor: ${paymentAsset.issuer}` : ''}\n${summary}\n\nMemo: ${selectedMemo ? `${selectedMemo.type}: ${selectedMemo.value}` : 'sin memo'}\n\n${policySummary}\n\nComisión estimada por Horizon (P70/base fee reciente): ${estimatedFee} XLM (${recommendedBaseFee} stroops × ${resolved.length} operaciones). La comisión final puede cambiar antes de inclusión; verificá el total mostrado en Freighter. ¿Continuar?`)) return;
       const { submitSplit } = await import('./lib/splitPayment');
-      await submitSplit({ network, source: address, asset: paymentAsset, recipients, totalAmount: mode === 'percentage' ? total.trim() : undefined, memo: selectedMemo }, setStatus, saveReceipt);
+      await submitSplit({ network, source: address, asset: paymentAsset, recipients, totalAmount: mode === 'percentage' ? total.trim() : undefined, memo: selectedMemo, recommendedBaseFee }, setStatus, saveReceipt);
       try { setBalances(await (await import('./lib/wallet')).getBalances(network, address)); } catch { /* A confirmed receipt remains valid if the balance refresh fails. */ }
     } catch (e) { setError(message(e)); setStatus('error'); }
   }

@@ -12,7 +12,9 @@ export async function submitSplit(request: SplitPaymentRequest, onStatus: (statu
   onStatus('loading');
   const account = await server.loadAccount(request.source);
   const asset = request.asset.type === 'native' ? Asset.native() : new Asset(request.asset.code, request.asset.issuer);
-  const builder = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.passphrase });
+  const baseFee = request.recommendedBaseFee ?? Number(BASE_FEE);
+  if (!Number.isSafeInteger(baseFee) || baseFee < Number(BASE_FEE) || baseFee > 100_000_000) throw new Error('La comisión recomendada de Horizon no es válida. Volvé a consultar la red.');
+  const builder = new TransactionBuilder(account, { fee: String(baseFee * recipients.length), networkPassphrase: config.passphrase });
   recipients.forEach(r => builder.addOperation(Operation.payment({ destination: r.destination, asset, amount: r.amount })));
   if (request.memo) builder.addMemo(request.memo.type === 'text' ? Memo.text(request.memo.value) : Memo.id(request.memo.value));
   const tx = builder.setTimeout(180).build();
