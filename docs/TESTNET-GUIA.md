@@ -55,4 +55,23 @@ node scripts/testnet/verify.mjs rpc HASH_DE_TRANSACCION_DE_CONTRATO
 
 El verificador es de **solo lectura**: comprueba la passphrase de Testnet y que el servicio indique éxito y ledger. No firma ni envía transacciones, no crea claves ni modifica archivos. El RPC conserva un historial limitado: `NOT_FOUND` no demuestra que la transacción haya fallado; verificá también en Horizon o el explorador. Los servicios pueden estar caídos o cambiar sus respuestas.
 
-Comprobá manualmente en el explorador la fecha, el tipo de operación, el contrato o las cuentas involucradas y su relación con BalsePay. El verificador **no** valida esos detalles ni prueba que el contrato sea seguro. Solo entonces agregá la evidencia real a `docs/DEPLOYMENT_TXS.md`; diferenciá hash de transacción, hash WASM e ID de contrato. Si la verificación falla, no registres la transacción como exitosa.
+Para contrastar que un lote coincide exactamente con las operaciones on-chain, creá un JSON privado local con `source`, `asset` y `payments` esperados y ejecutá el modo `batch`:
+
+```json
+{
+  "source": "DIRECCION_PUBLICA_G_DE_ORIGEN",
+  "asset": { "type": "native" },
+  "payments": [
+    { "destination": "DIRECCION_PUBLICA_G_DESTINO_1", "amount": "1.2500000" },
+    { "destination": "DIRECCION_PUBLICA_G_DESTINO_2", "amount": "0.7500000" }
+  ]
+}
+```
+
+```sh
+node scripts/testnet/verify.mjs batch HASH_DE_TRANSACCION /ruta/local/plan.json
+```
+
+Usá direcciones G reales en el archivo local; los textos del ejemplo son marcadores y no pasan validación. El modo `batch` compara red, éxito, ledger, cuenta de origen, activo y **todas** las operaciones payment con destinos y montos del plan; acepta hasta 100 pagos, no altera la cadena y no sube el archivo. Guarda el plan fuera del repo y no lo incluyas en una captura si contiene datos que no querés publicar. Esta coincidencia verifica operaciones, no quién controla las cuentas, el propósito comercial ni seguridad del software.
+
+Comprobá manualmente en el explorador la fecha, la operación y su relación con BalsePay. El verificador no prueba que el contrato sea seguro. Solo entonces agregá evidencia real a `docs/DEPLOYMENT_TXS.md`; diferenciá hash de transacción, hash WASM e ID de contrato. Si la verificación falla, no registres la transacción como exitosa.

@@ -83,7 +83,7 @@ export function LiveCandleChart({ symbol = 'XLM', theme }: { symbol?: string; th
       try {
         setStatus(`Conectando flujo en tiempo real ${activePair}…`);
         socket = new WebSocket(`wss://stream.binance.com:9443/ws/${activePair.toLowerCase()}@kline_${interval}`);
-        socket.onopen = () => { if (!live) return; reconnectAttempt = 0; setStatus(`En vivo · Binance Spot · ${activePair}`); };
+        socket.onopen = () => { if (!live) return; reconnectAttempt = 0; setStatus(`WebSocket conectado · esperando datos de ${activePair}…`); };
         socket.onmessage = event => {
           const item = parseKlineFrame(event.data);
           if (item) { lastFrameAt = Date.now(); setStatus(`En vivo · Binance Spot · ${activePair}`); applyCandle(item); }
@@ -117,7 +117,7 @@ export function LiveCandleChart({ symbol = 'XLM', theme }: { symbol?: string; th
     // REST fallback keeps the latest candle moving if a browser/network blocks WebSockets.
     const fallbackTimer = window.setInterval(async () => {
       if (!live || fallbackInFlight) return;
-      if (socket?.readyState === WebSocket.OPEN && Date.now() - lastFrameAt < 15_000) return;
+      if (socket?.readyState === WebSocket.OPEN && Date.now() - lastFrameAt < 5_000) return;
       if (socket?.readyState === WebSocket.OPEN) { setStatus(`Flujo sin actualizaciones · reconectando ${activePair}…`); socket.close(); }
       fallbackInFlight = true;
       try {
@@ -125,9 +125,11 @@ export function LiveCandleChart({ symbol = 'XLM', theme }: { symbol?: string; th
         if (!response.ok) throw new Error('REST fallback unavailable');
         const rows = parseHistoricalKlines(await response.json());
         if (rows.length) { rows.forEach(applyCandle); setStatus(`Actualización REST · Binance Spot · ${activePair} · WebSocket reconectando`); }
-      } catch { if (live && !history.length) setStatus(`Sin datos de ${activePair} · revisá la conexión del proveedor`); }
+      } catch {
+        if (live) setStatus(`Sin actualización de ${activePair} · proveedor inaccesible; último dato conservado`);
+      }
       finally { fallbackInFlight = false; }
-    }, 12_000);
+    }, 3_000);
 
     void loadHistoryAndConnect();
     return () => {
@@ -148,6 +150,6 @@ export function LiveCandleChart({ symbol = 'XLM', theme }: { symbol?: string; th
     <header><div><span className="live-chart-eyebrow">MERCADO SPOT · BINANCE</span><h3>{pair ?? normalizedSymbol} {lastClose != null && <strong>{lastClose.toPrecision(lastClose >= 1 ? 7 : 5)}</strong>}</h3></div><div className="live-intervals" role="group" aria-label="Intervalo de velas">{INTERVALS.map(value => <button key={value} type="button" aria-pressed={interval === value} className={interval === value ? 'selected' : ''} onClick={() => setInterval(value)}>{value}</button>)}</div></header>
     <div className="live-chart-tools"><button type="button" aria-pressed={showEma} className={showEma ? 'active' : ''} onClick={() => setShowEma(value => !value)}>EMA 20</button><button type="button" aria-pressed={showVolume} className={showVolume ? 'active' : ''} onClick={() => setShowVolume(value => !value)}>Volumen</button><span role="status">{status}{lastUpdated ? ` · actualizado ${new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(lastUpdated)}` : ''}</span></div>
     {pair ? <div className="live-chart-host" ref={host} /> : <div className="live-chart-unavailable" role="status">{status}</div>}
-    <p className="live-chart-disclaimer">Velas y volumen del par {pair ?? normalizedSymbol} · fuente Binance Spot, conexión WebSocket en vivo con reconexión automática y actualización REST de respaldo. Es un precio de mercado cripto de referencia, no una cotización ejecutable ni el libro SDEX de Stellar.</p>
+    <p className="live-chart-disclaimer">Velas y volumen del par {pair ?? normalizedSymbol} · fuente Binance Spot. El gráfico recibe velas por WebSocket; si el flujo falla o queda sin datos, consulta REST cada 3 segundos mientras reconecta. El precio es una referencia de mercado, no una cotización ejecutable ni el libro SDEX de Stellar.</p>
   </section>;
 }

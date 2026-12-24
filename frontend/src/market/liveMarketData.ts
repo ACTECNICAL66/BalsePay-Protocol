@@ -41,6 +41,7 @@ const PAIR_OVERRIDES: Record<string, string> = {
   SHIB: 'SHIBUSDT', DOT: 'DOTUSDT', LTC: 'LTCUSDT', BCH: 'BCHUSDT', UNI: 'UNIUSDT', ATOM: 'ATOMUSDT',
   NEAR: 'NEARUSDT', XMR: 'XMRUSDT', ETC: 'ETCUSDT', APT: 'APTUSDT', ICP: 'ICPUSDT', FIL: 'FILUSDT',
   ARB: 'ARBUSDT', OP: 'OPUSDT', HBAR: 'HBARUSDT', VET: 'VETUSDT', MATIC: 'POLUSDT', POL: 'POLUSDT',
+  SUI: 'SUIUSDT', TAO: 'TAOUSDT', HYPE: 'HYPEUSDT', PEPE: 'PEPEUSDT', WIF: 'WIFUSDT', RENDER: 'RENDERUSDT',
 };
 
 /** Binance spot symbol used for the reference market chart; USDT itself has no meaningful USDT pair. */

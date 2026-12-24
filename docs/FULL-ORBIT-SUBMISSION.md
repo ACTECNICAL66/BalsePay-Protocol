@@ -22,7 +22,7 @@ Use only test accounts and test assets. If a live wallet is unavailable, present
 
 ## What is implemented / what is not
 
-- Implemented in the repository: Stellar web app, Freighter payment flow, multi-recipient payment preparation and paste/CSV import, payment requests/QR, browser-local game-points ranking, and an optional hash-only public Horizon receipt/operations lookup. Automated tests cover these helpers and UI surfaces; they do not send transactions.
+- Implemented in the repository: Stellar web app, Freighter payment flow, multi-recipient payment preparation and paste/CSV import, payment requests/QR, optional browser-side preflight rules for batch/per-recipient/daily amounts and destination allowlists, browser-local game-points ranking, and an optional hash-only public Horizon receipt/operations lookup. The payment rules are stored in localStorage, the daily tally uses recent local receipts, users can change them, and they are not protocol-enforced limits or a secure agent wallet. Automated tests cover these helpers and UI surfaces; they do not send transactions.
 - Testnet status: the operator confirms the payment flow passed and was verified. The repository records a public hash for one 1 XLM payment and four additional operator-reported payments without individual hashes. This project environment has not independently rechecked the operator's wallet activity; see the evidence scope and exact links in [transaction evidence log](DEPLOYMENT_TXS.md).
 - Not established: judge-reproducible end-to-end run, production operation, independent security audit, or Vault deployment/operation on Testnet.
 - Soroban Vault: experimental, unaudited, not integrated into the app. Do not use it with real funds or make it the judging demo.

@@ -6,6 +6,7 @@ describe('market pair mapping', () => {
     expect(marketPairForSymbol('xlm')).toBe('XLMUSDT');
     expect(marketPairForSymbol('USDC')).toBe('USDCUSDT');
     expect(marketPairForSymbol('USDT')).toBeUndefined();
+    expect(marketPairForSymbol('SUI')).toBe('SUIUSDT');
     expect(marketPairForSymbol('unknown token')).toBeUndefined();
   });
 });

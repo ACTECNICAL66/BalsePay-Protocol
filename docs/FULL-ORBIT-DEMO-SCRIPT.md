@@ -9,6 +9,7 @@
 - Prepare a small recipient list you control, containing at least two valid Testnet destination accounts and small XLM amounts. Check the list separately before pasting.
 - Test the app's paste/import flow, wallet network match, confirmation screen, Horizon lookup, and hash-only receipt in a private browser window.
 - Keep a plain text backup of the confirmed transaction hash. If anything is uncertain, stop and query the hash before retrying.
+- Save the intended `source`, `asset`, and exact payment rows in a private local JSON plan; after the live run, use `node scripts/testnet/verify.mjs batch HASH /path/to/plan.json` to compare the successful Horizon operations with the batch. Do not commit the plan or use made-up hashes.
 - Do not use simulated activity as on-chain proof. If the wallet or network is unavailable, label the recording as a UI walkthrough and do not claim a live transaction.
 
 ## Timed walkthrough

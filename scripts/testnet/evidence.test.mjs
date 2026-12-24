@@ -57,6 +57,66 @@ test('verifica red, hash, éxito y ledger en Horizon', async () => {
   await assert.rejects(verifyHorizonTransaction(hash, mock(network, { ...tx, ledger: 0 })), /ledger válido/);
 });
 
+test('verifica un lote exacto de pagos Horizon contra un plan local', async () => {
+  const { verifyHorizonPaymentBatch, formatBatchEvidence, HORIZON_URL, TESTNET_PASSPHRASE } = await import('./evidence.mjs');
+  const hash = 'cd'.repeat(32);
+  const source = 'GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U';
+  const destA = 'GDWUSKGGFDI4FRXK5EBTRECZSVQSSWJHHJOGH6JWG3AUMFFMQ435DIAG';
+  const destB = 'GDFJHLAXAUMHA4OWPOB4P7YO72AQR2HMIUYFOXLXE2DZGM633K7HZDQP';
+  const plan = { source, asset: { type: 'native' }, payments: [{ destination: destA, amount: '2.5' }, { destination: destB, amount: '0.75' }] };
+  const tx = { hash, successful: true, ledger: 321, source_account: source };
+  const records = [
+    { type: 'payment', to: destB, amount: '0.7500000', asset_type: 'native' },
+    { type: 'payment', to: destA, amount: '2.5000000', asset_type: 'native' },
+  ];
+  const mock = async url => ({ ok: true, json: async () => url === `${HORIZON_URL}/`
+    ? { network_passphrase: TESTNET_PASSPHRASE }
+    : url === `${HORIZON_URL}/transactions/${hash}` ? tx : { _embedded: { records } } });
+  const result = await verifyHorizonPaymentBatch(hash, plan, mock);
+  assert.equal(result.payments.length, 2);
+  assert.equal(result.sourceAccount, source);
+  assert.deepEqual(result.payments.map(row => row.destination), [destB, destA]);
+  const output = formatBatchEvidence(result);
+  assert.match(output, /Pagos coincidentes exactamente: 2/);
+  assert.ok(output.includes(destA) && output.includes(destB));
+  assert.throws(() => formatBatchEvidence({ ...result, sourceAccount: 'not-an-address' }), /Evidencia de lote inválida/);
+  for (const badPlan of [
+    { ...plan, source: destA },
+    { ...plan, payments: [{ destination: destA, amount: '2.5000001' }, plan.payments[1]] },
+  ]) await assert.rejects(verifyHorizonPaymentBatch(hash, badPlan, mock), /source|no coinciden/);
+  await assert.rejects(verifyHorizonPaymentBatch(hash, { ...plan, payments: [{ destination: destA, amount: '1e2' }] }, mock), /monto inválido/);
+});
+
+test('valida activo emitido por código e issuer exactos', async () => {
+  const { verifyHorizonPaymentBatch, HORIZON_URL, TESTNET_PASSPHRASE } = await import('./evidence.mjs');
+  const hash = 'bc'.repeat(32);
+  const source = 'GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U';
+  const destination = 'GDWUSKGGFDI4FRXK5EBTRECZSVQSSWJHHJOGH6JWG3AUMFFMQ435DIAG';
+  const issuer = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+  const plan = { source, asset: { type: 'credit', code: 'USDC', issuer }, payments: [{ destination, amount: '3' }] };
+  const operation = { type: 'payment', to: destination, amount: '3.0000000', asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: issuer };
+  const mock = async url => ({ ok: true, json: async () => url === `${HORIZON_URL}/`
+    ? { network_passphrase: TESTNET_PASSPHRASE }
+    : url === `${HORIZON_URL}/transactions/${hash}` ? { hash, successful: true, ledger: 10, source_account: source } : { _embedded: { records: [operation] } } });
+  assert.equal((await verifyHorizonPaymentBatch(hash, plan, mock)).payments.length, 1);
+  await assert.rejects(verifyHorizonPaymentBatch(hash, { ...plan, asset: { ...plan.asset, issuer: destination } }, mock), /no coinciden/);
+});
+
+test('rechaza operaciones extra, no-payment y activos que no coinciden con el plan', async () => {
+  const { verifyHorizonPaymentBatch, HORIZON_URL, TESTNET_PASSPHRASE } = await import('./evidence.mjs');
+  const hash = 'ef'.repeat(32);
+  const source = 'GCATS5YOVB6ROX2WUNKGNQ2MP3GMXDMKSG2O4N5CLX3A6W4PZGZZI55U';
+  const destination = 'GDWUSKGGFDI4FRXK5EBTRECZSVQSSWJHHJOGH6JWG3AUMFFMQ435DIAG';
+  const plan = { source, asset: { type: 'native' }, payments: [{ destination, amount: '1' }] };
+  const mock = records => async url => ({ ok: true, json: async () => url === `${HORIZON_URL}/`
+    ? { network_passphrase: TESTNET_PASSPHRASE }
+    : url === `${HORIZON_URL}/transactions/${hash}` ? { hash, successful: true, ledger: 9, source_account: source } : { _embedded: { records } } });
+  const base = { to: destination, amount: '1.0000000', asset_type: 'native' };
+  await assert.rejects(verifyHorizonPaymentBatch(hash, plan, mock([{ type: 'payment', ...base }, { type: 'payment', ...base }])), /cantidad o el tipo/);
+  await assert.rejects(verifyHorizonPaymentBatch(hash, plan, mock([{ type: 'create_account', ...base }])), /cantidad o el tipo/);
+  await assert.rejects(verifyHorizonPaymentBatch(hash, plan, mock([{ type: 'payment', ...base, asset_type: 'credit_alphanum4' }])), /no coinciden/);
+});
+
 test('formatea evidencia sin afirmar el tipo de operación', async () => {
   const { formatEvidence, EXPLORER_URL } = await import('./evidence.mjs');
   const hash = 'ab'.repeat(32);
