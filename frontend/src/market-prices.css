@@ -271,11 +271,12 @@
 [data-theme='dark'] .market-table th{color:#c2d2c6}
 @media(prefers-reduced-motion:reduce){.market-table tbody tr,.market-table button,.market-feature-summary button,.market-payment-actions button{transition:none}.market-table button:hover,.market-feature-summary button:hover,.market-payment-actions button:hover{transform:none}}
 
-/* Trading workstation: chart stays primary; live depth and executable Testnet form sit beside it. */
-.market-terminal-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,.85fr);gap:18px;align-items:start;margin:22px 0}
-.market-terminal-chart,.market-terminal-side{min-width:0}
-.market-terminal-side{display:grid;gap:14px}
-.market-terminal-side .market-depth{min-width:0}
-.market-terminal-side .sdex-panel{margin:0;max-height:68vh;overflow:auto}
-@media(max-width:1050px){.market-terminal-grid{grid-template-columns:minmax(0,1fr) minmax(290px,.8fr)}}
-@media(max-width:760px){.market-terminal-grid{grid-template-columns:minmax(0,1fr)}.market-terminal-side .sdex-trade-panel{max-height:none}}
+/* Separate the charts/reference book from the full-width Testnet trading workstation to prevent tall nested columns and scroll traps. */
+.market-terminal{display:grid;gap:16px;margin:22px 0 26px}
+.market-terminal-overview{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.8fr);gap:14px;align-items:stretch}
+.market-terminal-chart,.market-terminal-depth{min-width:0}
+.market-terminal-chart>.live-candle-card,.market-terminal-depth>.md-card{height:100%;box-sizing:border-box}
+.market-terminal-trade{min-width:0}
+.market-terminal-trade>.sdex-panel{margin:0;max-height:none;overflow:visible}
+@media(max-width:900px){.market-terminal-overview{grid-template-columns:minmax(0,1fr) minmax(245px,.8fr)}}
+@media(max-width:720px){.market-terminal{gap:12px;margin:16px 0 22px}.market-terminal-overview{grid-template-columns:minmax(0,1fr)}.market-terminal-chart>.live-candle-card,.market-terminal-depth>.md-card{height:auto}.market-terminal-trade>.sdex-panel{max-height:none;overflow:visible}}
