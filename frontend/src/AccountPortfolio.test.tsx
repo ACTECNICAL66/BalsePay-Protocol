@@ -10,6 +10,8 @@ describe('portfolio de cuenta', () => {
     const html = renderToStaticMarkup(<AccountPortfolio address="" network="testnet" balances={[]} marketAssets={[]} {...emptyActions}/>);
     expect(html).toContain('Conectá tu wallet para ver tus activos');
     expect(html).toContain('BalsePay no custodia tus fondos');
+    expect(html).toContain('class="particle-field particle-field--account"');
+    expect(html).toContain('aria-hidden="true"><canvas');
   });
   it('muestra el balance nativo y no asigna precio de mercado a un token solo por compartir símbolo', () => {
     const balances: AssetBalance[] = [
@@ -21,5 +23,11 @@ describe('portfolio de cuenta', () => {
     expect(html).toContain('0,2');
     expect(html).toContain('Sin precio fiable disponible');
     expect(html).toContain('Testnet · sin valor');
+    expect(html).toContain('Buscar activo o emisor');
+    expect(html).toContain('Símbolo A–Z');
+    expect(html).toContain('2 de 2 activos');
+    expect(html).toContain('Abrir cuenta en Stellar Expert');
+    expect(html).toContain('Pulso de tu cuenta');
+    expect(html).toContain('no es un historial continuo del ledger');
   });
 });

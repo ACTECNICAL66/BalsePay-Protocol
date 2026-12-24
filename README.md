@@ -14,7 +14,7 @@
 
 </div>
 
-> **Prototype — start on Stellar Testnet.** BalsePay does not ask for or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The Soroban Vault is experimental, unaudited, not integrated into the app, and must not be used with real funds.
+> **Prototype — start on Stellar Testnet.** BalsePay does not ask for or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The app contains an experimental USDC Testnet escrow flow that stays disabled without explicit contract/token IDs; no verified deployment is configured here. The separate XLM timelock remains a local draft. Both contract paths are unaudited and must not be used with real funds.
 
 ![BalsePay landing page](docs/capturas/portada.webp)
 
@@ -26,7 +26,7 @@ BalsePay brings multi-recipient payment preparation, wallet approval, and public
 
 | Prepare | Review & approve | Verify |
 | --- | --- | --- |
-| Paste destination/amount rows or import CSV/TSV for up to 100 recipients. Optional local guardrails can cap batch and per-recipient amounts, track same-day spend from this device's recent receipts, and restrict destination addresses before Freighter opens. They are advisory browser-side controls, not on-chain spending limits. | Check recipients, amounts, asset, network, memo, and fee before signing in Freighter. Repeated destination addresses are called out by row and require explicit acknowledgement; BalsePay never silently merges them. | Look up a transaction by public hash, including its operations, through read-only Horizon queries. |
+| Paste destination/amount rows or import CSV/TSV for up to 100 recipients. Optional local guardrails can cap batch and per-recipient amounts, track same-day spend from this device's recent receipts, and restrict destination addresses before Freighter opens. On Testnet, issued-asset batches can run a read-only Horizon trustline preflight for every recipient; missing, unfunded, or uncheckable accounts block sending until resolved. These browser-side controls are not on-chain spending limits and the preflight does not validate issuer legitimacy. | Check recipients, amounts, asset, network, memo, and Horizon's recent P70/base-fee estimate (per-operation rate × operation count) before signing in Freighter. The final charged fee may change before inclusion. Repeated destination addresses are called out by row and require explicit acknowledgement; BalsePay never silently merges them. | Look up a transaction by public hash, including its operations, through read-only Horizon queries. Split-payment receipts can be exported as CSV (one row per recipient, transaction-level atomic status, and Horizon fee/time only when returned). |
 
 ![BalsePay account dashboard showing Testnet and a disconnected wallet](docs/capturas/panel.webp)
 
@@ -103,12 +103,14 @@ Tests and CI do not send transactions, prove on-chain behavior, or constitute an
 
 ## Evidence and limitations
 
+The app also offers an opt-in batch preflight with per-recipient trustline results, local policy/duplicate state, and a recent Horizon fee estimate. Its downloadable JSON manifest is time-stamped and explicitly records that it contains no transaction hash or on-chain proof. The account activity panel queries Horizon payment operations with status/asset/date filters and pagination, separately from locally saved receipts. Payment templates and reorderable quick links stay in this browser; they never sign or submit a transaction. The account balance chart appears only after enough local observations and is not a continuous ledger history. The local treasury-safety quiz is educational only and has no external leaderboard or rewards.
+
 The [transaction evidence log](docs/DEPLOYMENT_TXS.md) records operator-provided Testnet activity and explains its provenance and limitations. The recorded hashes include single-payment and API/script activity; they are **not** evidence of a judge-reproduced multi-recipient web flow. Do not use unrelated hashes as proof of the batch demo.
 
 - BalsePay is a prototype under development, not a production payment processor.
 - Payment requests/QR codes do not themselves transfer funds.
 - Public Horizon data confirms network records and operations, not commercial intent.
-- The Vault contract has tests and CI but is experimental, unaudited, and not integrated into the app. No Mainnet-readiness claim is made.
+- The Vault contract has tests and CI. Its USDC Testnet escrow flow is wired behind required environment IDs but has no verified deployment configured in this environment; the XLM timelock UI is still a local draft. Both are experimental and unaudited. No Mainnet-readiness claim is made.
 - CI, Testnet success, and checklists do not replace independent security review.
 
 ## Project structure

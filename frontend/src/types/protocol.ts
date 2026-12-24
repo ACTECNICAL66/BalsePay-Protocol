@@ -64,6 +64,8 @@ export interface SplitPaymentRequest {
   /** Required for percentage splits; do not mix amount and percentage recipients. */
   totalAmount?: DecimalAmount;
   memo?: PaymentMemo;
+  /** Recent Horizon-recommended fee per operation in stroops; the charged fee can still differ. */
+  recommendedBaseFee?: number;
 }
 
 /** On-chain vault data. The final contract ABI determines the exact serialization. */
@@ -89,6 +91,10 @@ export interface TxReceiptDetails {
   recipients?: Array<{ destination: string; amount: string }>;
   asset?: string;
   issuer?: string;
+  /** Network-reported fee in stroops, when supplied by Horizon. */
+  feeStroops?: string;
+  /** Network-reported transaction creation time in ISO-8601 UTC. */
+  createdAtUtc?: string;
   tokenContract?: string;
   amount?: string;
   memo?: string;
