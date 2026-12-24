@@ -7,6 +7,7 @@ import heroVideo from './assets/qwen-video-1.mp4';
 import mascot from './assets/balsepay-mascot.png';
 import glassOrb from './assets/glass-orb.webp';
 import { MarketPrices } from './MarketPrices';
+import { ParticleField } from './lib/ParticleField';
 import { ThemeToggle } from './ThemeToggle';
 import type { Theme } from './ThemeToggle';
 import { DemoSection } from './demo/DemoSection';
@@ -52,6 +53,7 @@ export default function Landing({ onEnter, theme, onToggleTheme, initialLanguage
     </header>
     <main id="contenido-principal">
       <section className="cp-hero cp-wrap" id="wallet">
+        <ParticleField className="particle-field--landing"/>
         <div className="cp-hero-copy"><div className="cp-eyebrow"><span/> HECHO PARA MOVER IDEAS</div><h1>Tu mundo digital,<br/><em>a tu manera.</em></h1><p className="cp-hero-lede">Una forma simple de explorar pagos en Stellar. Enviá, dividí y compartí solicitudes desde un solo lugar.</p>
           <div className="cp-ways"><button className="cp-way cp-way-main" onClick={() => enter()}><span className="cp-way-icon"><Globe2 size={23}/></span><span><strong>Probar en el navegador</strong><small>Abrí la app web. Para firmar necesitás Freighter.</small></span><ArrowUpRight className="cp-way-arrow" size={19}/></button><button className="cp-way" onClick={() => enter('developer')}><span className="cp-way-icon"><Code2 size={23}/></span><span><strong>Explorar Developer Hub</strong><small>Herramientas locales para construir en Stellar.</small></span><ArrowUpRight className="cp-way-arrow" size={19}/></button></div>
           <p className="cp-hero-note"><ShieldCheck size={16}/> Proyecto en desarrollo. Empezá en Testnet.</p><nav className="cp-quick-links" aria-label="Accesos rápidos"><button onClick={() => enter('pagar')}>Enviar <ArrowRight size={14}/></button><button onClick={() => enter('cobrar')}>Solicitar <ArrowRight size={14}/></button><a href="?operations=webhooks">Operaciones Testnet <ArrowUpRight size={14}/></a></nav>

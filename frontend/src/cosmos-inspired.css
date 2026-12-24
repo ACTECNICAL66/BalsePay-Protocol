@@ -140,3 +140,5 @@
 @media(max-width:760px){.cp-mascot-stage{min-height:300px;padding:18px 14px 6px}.cp-mascot-chip{padding:8px 10px}.cp-mascot-chip small{font-size:8px}.cp-mascot-chip b{font-size:8px}}
 @media(prefers-reduced-transparency:reduce){.cp-header,.cp-mascot,.cp-mascot-chip,.cp-mascot-status{backdrop-filter:none;-webkit-backdrop-filter:none}.cp-header{background:#ffffff}.cp-mascot{background:#f4faf6}}
 @media(prefers-reduced-motion:reduce){.cp-mascot-img,.cp-mascot-chip{animation:none}}
+/* Decorative field remains behind all hero content and never intercepts controls. */
+.cp-hero-copy{position:relative;z-index:1}.cp-hero-visual{z-index:1}

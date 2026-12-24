@@ -10,6 +10,8 @@ describe('portfolio de cuenta', () => {
     const html = renderToStaticMarkup(<AccountPortfolio address="" network="testnet" balances={[]} marketAssets={[]} {...emptyActions}/>);
     expect(html).toContain('Conectá tu wallet para ver tus activos');
     expect(html).toContain('BalsePay no custodia tus fondos');
+    expect(html).toContain('class="particle-field particle-field--account"');
+    expect(html).toContain('aria-hidden="true"><canvas');
   });
   it('muestra el balance nativo y no asigna precio de mercado a un token solo por compartir símbolo', () => {
     const balances: AssetBalance[] = [
