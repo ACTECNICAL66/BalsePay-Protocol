@@ -17,6 +17,7 @@ describe('CSV de recibo de lote', () => {
     const lines = csv.trim().split('\r\n');
     expect(lines).toHaveLength(3);
     expect(lines[0]).toContain('fee_stroops');
+    expect(lines[1]).toContain('"3.2500000"');
     expect(lines[1]).toContain('"1000"');
     expect(lines[1]).toContain('"0.0001000"');
     expect(lines[1]).toContain('"2026-12-13T11:59:59.000Z"');
