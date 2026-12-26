@@ -15,6 +15,26 @@ El operador compartió una captura del panel BalsePay con estado **Pago confirma
 
 Después de la transferencia documentada arriba, el operador informó que realizó **cuatro pagos Testnet adicionales con distintos importes** y que funcionaron. No se proporcionaron sus hashes ni capturas individuales, así que quedan registrados como resultados reportados, no como verificaciones independientes. El reporte aumenta la evidencia de repetibilidad del flujo; no acredita por sí solo cobertura de casos límite, comportamiento ante errores o seguridad.
 
+## Lote de pagos en Testnet — hash compartido por el operador
+
+El operador compartió el hash [`442fc90aa770179019a702b4175b80eab9b866d6a5f84315738a0b73a5bce88d`](https://stellar.expert/explorer/testnet/tx/442fc90aa770179019a702b4175b80eab9b866d6a5f84315738a0b73a5bce88d) (envió el mismo enlace como “primera” y “segunda”). Stellar Expert muestra la transacción como **Successful**, ledger `6459500`, con dos operaciones de pago nativo XLM: `10 XLM` y `1 XLM`, desde `GAK3MH…JCJLP6` hacia `GBUG…XWHR` en ambos casos.
+
+**Conclusión verificable en el explorador:** el flujo produjo dos operaciones en una transacción Testnet. Las dos operaciones registran la **misma cuenta de destino**, por lo que este hash no demuestra pagos a dos wallets/direcciones diferentes. El operador indica que la prueba involucró wallets distintas; esa descripción no coincide con las direcciones de destino visibles en la cadena y no se presenta como hecho verificado. No contamos con un segundo hash distinto ni con otra dirección de destino para conciliar la diferencia.
+
+La página del explorador muestra fecha `2026-12-26 21:39:20 UTC`. La fecha de referencia disponible para esta sesión es `2026-12-13`; como la fecha del explorador aparece posterior, no usamos ese timestamp para afirmar que la prueba ocurrió dentro de la ventana del hackatón hasta reconciliar la discrepancia. Este registro documenta lo que muestra el explorador, no una afirmación de producción, seguridad o preparación para operar con fondos reales.
+
+## Lote multi-destinatario fallido en Testnet
+
+El operador compartió el hash [`cdfbfa106dfce87e8261a0ec53c38c0c2e7961abbebadec8b0f5bd47d01d9812`](https://stellar.expert/explorer/testnet/tx/cdfbfa106dfce87e8261a0ec53c38c0c2e7961abbebadec8b0f5bd47d01d9812). Stellar Expert lo muestra como **Failed** en ledger `6459815` (fee charged `0.00003 XLM`). La página muestra operaciones para `10 XLM` y `1 XLM` a `GBUG…XWHR`, y `2 XLM` a `GAVA…XDUK`; las dos últimas cuentas no son el mismo destino. La transacción fallida no demuestra que esos pagos se liquidaran: Stellar procesa las operaciones de una transacción atómicamente. No usar este hash como evidencia de pago exitoso. El operador informó después que el fallo se debió a un error de cuenta, ya corregido antes del lote exitoso registrado a continuación; el motivo técnico exacto no se pudo confirmar en la vista consultada.
+
+**Nota de consistencia:** la captura del formulario parece mostrar `23 XLM` para el tercer destinatario, mientras el recibo y la página del explorador indican `2 XLM`. Para el registro prevalecen el detalle de red y el recibo, pero la discrepancia debe aclararse en una repetición controlada. El explorador muestra `2026-12-26 22:05:35 UTC`; la fecha de referencia de esta sesión es `2026-12-13`, por lo que no afirmar elegibilidad temporal del intento sin reconciliar esa diferencia.
+
+## Lote multi-destinatario exitoso en Testnet
+
+El operador compartió el hash [`b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df`](https://stellar.expert/explorer/testnet/tx/b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df). La página de Stellar Expert informa **Successful**, ledger `6459921`, desde `GAK3MH…JCJLP6`. Las operaciones visibles incluyen pagos XLM de `10` y `2` a `GAVA…XDUK`, y `5` a `GBUG…XWHR` (tres pagos; dos destinos distintos). Esto aporta evidencia del operador y del explorador para un lote exitoso con más de un destino. No es una auditoría ni prueba de Mainnet.
+
+El explorador muestra `2026-12-26 22:14:25 UTC`. La fecha de referencia disponible para esta sesión es `2026-12-13`; conservar la observación, pero no afirmar elegibilidad temporal del hackatón hasta reconciliar esa diferencia.
+
 ## Pago Testnet reportado por el operador
 
 El operador compartió la salida `phase: verified` del ensayo `backend/scripts/run-testnet-demo.js`, ejecutado en Windows con Node 24.16.0 (versión **fuera del rango admitido** por el proyecto). El script crea cuentas efímeras, una solicitud mediante la API local y una transferencia XLM; verifica la respuesta mediante Horizon Testnet. La salida reportada indica:
