@@ -10,6 +10,9 @@ describe('BalseKit Stellar descargable', () => {
     expect(html).toContain('Stellar Testnet · sin valor real');
     expect(html).toContain('web+stellar:pay?destination=GABC123');
     expect(html).toContain('no confirman ni envían el pago');
+    expect(html).toContain('¿Qué es BalseKit?');
+    expect(html).toContain('Escaneá el QR o abrí el enlace');
+    expect(html).toContain('Consultá el hash en el explorador');
   });
   it('escapa los valores de marca en el HTML', () => {
     const html = createPaymentKitHtml({ ...base, brand: '<script>alert(1)</script>' });
