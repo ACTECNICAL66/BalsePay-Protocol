@@ -29,6 +29,8 @@
 .developer-hub button:hover{transform:translateY(-1px)}
 .developer-result{border-radius:18px;background:linear-gradient(145deg,#ffffff0d,#ffffff05);padding:18px;border:1px solid #ffffff18}
 .developer-result svg{border-radius:14px;box-shadow:0 14px 30px #00000018}
+.developer-hash-match{padding:10px 12px;border:1px solid #8cc59a;border-radius:8px;background:#eaf7ed;color:#28623a;font-weight:800}
+.developer-hash-mismatch{padding:10px 12px;border:1px solid #e0a6a0;border-radius:8px;background:#fff0ee;color:#9a3530;font-weight:800}
 .developer-contacts li{border-color:#ffffff18}
 @media(max-width:700px){.developer-hub{border-radius:22px;padding:16px}.developer-workflow{gap:9px}.developer-workflow>svg{display:none}.developer-card{padding:18px}}
 @media(prefers-reduced-transparency:reduce){.developer-hub,.developer-card,.developer-workflow,.developer-warning,.developer-hub input,.developer-hub select,.developer-hub textarea{backdrop-filter:none;-webkit-backdrop-filter:none}.developer-hub,.developer-card{background:#1d2430}}

@@ -6,6 +6,7 @@ import type { Network, PaymentMemo, StellarAsset } from '../types/protocol';
 import { addAddress, loadAddressBook, saveAddressBook } from '../lib/addressBook';
 import { buildSep7, createIntent, parseSep7 } from '../lib/paymentIntent';
 import { embedSnippet } from '../lib/embedSnippet';
+import { compareWasmHashes, hashWasmFile } from './contractHashCheck';
 import { copyText } from '../lib/clipboard';
 import { createDemoEvent, signDemoPayload, verifyDemoPayload } from '../lib/webhookSigner';
 import './developer.css';
@@ -18,6 +19,7 @@ export default function DeveloperHub({ network, address, networkVerified }: { ne
   const [intent, setIntent] = useState<PaymentIntent | null>(null); const [incoming, setIncoming] = useState(''); const [error, setError] = useState(''); const [copyNotice, setCopyNotice] = useState('');
   const [contacts, setContacts] = useState<AddressBookEntry[]>(() => { try { return loadAddressBook(localStorage); } catch { return []; } });
   const [alias, setAlias] = useState(''); const [contactAddress, setContactAddress] = useState('');
+  const [wasmHash, setWasmHash] = useState(''); const [deployedWasmHash, setDeployedWasmHash] = useState(''); const [hashCheck, setHashCheck] = useState<{ matches: boolean; normalizedLocal: string; normalizedDeployed: string } | null>(null); const [hashError, setHashError] = useState(''); const [hashBusy, setHashBusy] = useState(false);
   const [contactStorageInvalid] = useState(() => { try { loadAddressBook(localStorage); return false; } catch { return true; } });
   const [contactError, setContactError] = useState(() => contactStorageInvalid ? 'No se pudo cargar la agenda. Para evitar sobrescribir datos, revisá el almacenamiento del navegador y recargá la página.' : '');
   const [eventType, setEventType] = useState<DemoEventType>('payment_intent.created'); const [secret, setSecret] = useState(''); const [payload, setPayload] = useState(''); const [signature, setSignature] = useState(''); const [eventNotice, setEventNotice] = useState('');
@@ -85,6 +87,19 @@ export default function DeveloperHub({ network, address, networkVerified }: { ne
       if (revision === eventRevision.current) setEventNotice(valid ? 'Firma válida para estos bytes y este secreto.' : 'La firma no coincide.');
     } catch (e) { if (revision === eventRevision.current) setEventNotice(errorMessage(e)); }
   }
+  async function inspectWasm(file?: File) {
+    setHashCheck(null); setHashError(''); setWasmHash('');
+    if (!file) return;
+    setHashBusy(true);
+    try { setWasmHash(await hashWasmFile(file)); }
+    catch (e) { setHashError(errorMessage(e)); }
+    finally { setHashBusy(false); }
+  }
+  function compareWasm() {
+    setHashError(''); setHashCheck(null);
+    try { setHashCheck(compareWasmHashes(wasmHash, deployedWasmHash)); }
+    catch (e) { setHashError(errorMessage(e)); }
+  }
   return <section className="developer-hub" id="developer" aria-labelledby="developer-title">
     <div className="developer-heading"><div><span className="developer-kicker">CONSTRUIDO PARA DESARROLLAR</span><h2 id="developer-title">Developer Hub</h2><p>Herramientas locales para explorar integraciones Stellar.</p></div><span className="developer-badge">SIN BACKEND</span></div>
     <div className="developer-workflow" aria-label="Flujo del Developer Hub"><span><Wallet size={18}/><strong>1 · Conectá</strong><small>Red y cuenta</small></span><ArrowRight size={16}/><span><Link2 size={18}/><strong>2 · Creá</strong><small>Borrador SEP-7</small></span><ArrowRight size={16}/><span><QrCode size={18}/><strong>3 · Compartí</strong><small>Enlace o QR</small></span><ArrowRight size={16}/><span><ShieldCheck size={18}/><strong>4 · Revisá</strong><small>Antes de firmar</small></span></div>
@@ -93,6 +108,7 @@ export default function DeveloperHub({ network, address, networkVerified }: { ne
     <div className="developer-grid">
       <div className="developer-card"><div className="developer-card-head"><span className="developer-card-icon"><Wallet size={20}/></span><h3>Wallet y red</h3></div><p>Red seleccionada en el panel: <strong>{network === 'testnet' ? 'Testnet' : 'Mainnet'}</strong>. {network === 'mainnet' ? 'Mainnet puede usar activos reales.' : 'Testnet no usa activos reales.'}</p><p>Freighter: {address ? networkVerified ? 'conectada; red verificada en la última consulta.' : 'conectada; verificá la red en el panel.' : 'sin conectar.'} La red y cuenta se verifican nuevamente antes de firmar desde el panel.</p><p>Otras wallets: sin integración directa. Un enlace SEP-7 puede abrirse en una wallet externa compatible; su comportamiento y red dependen de ella.</p><div className="developer-status"><span className={address && networkVerified ? "is-on" : ""}/>{address ? (networkVerified ? "Freighter conectada" : "Verificar red") : "Sin conectar"}</div><a href="#inicio">Ir a conexión y red ↑</a></div>
       <div className="developer-card"><div className="developer-card-head"><span className="developer-card-icon"><Sparkles size={20}/></span><h3>Catálogo de activos</h3></div><p><strong>XLM</strong> · nativo · 7 decimales · Testnet y Mainnet.</p><p>Podés ingresar código y emisor de un activo clásico personalizado. No verificamos su autenticidad, existencia, trustlines ni liquidez. La identidad incluye red, código y emisor.</p></div>
+      <div className="developer-card developer-wide"><div className="developer-card-head"><span className="developer-card-icon"><ShieldCheck size={20}/></span><h3>Comparar hash de contrato Soroban</h3></div><p>Calculá SHA-256 localmente sobre el WASM compilado y comparalo con un hash desplegado obtenido de una fuente independiente. La coincidencia solo confirma igualdad de bytes: no es una auditoría, no demuestra que el hash pegado corresponda a ese contrato y no certifica que el código sea seguro.</p><div className="developer-form"><label>Artefacto WASM local (máximo 10 MB)<input type="file" accept=".wasm,application/wasm" onChange={e => { void inspectWasm(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label>{hashBusy && <p role="status">Calculando SHA-256 en este navegador…</p>}{wasmHash && <label>SHA-256 del archivo local<input readOnly value={wasmHash}/></label>}<label>SHA-256 atribuido al WASM desplegado<input value={deployedWasmHash} onChange={e => { setDeployedWasmHash(e.target.value); setHashCheck(null); }} autoComplete="off" spellCheck={false} placeholder="64 caracteres hexadecimales" /></label><button type="button" onClick={compareWasm} disabled={!wasmHash || !deployedWasmHash || hashBusy}>Comparar hashes</button>{hashCheck && <p role="status" className={hashCheck.matches ? 'developer-hash-match' : 'developer-hash-mismatch'}>{hashCheck.matches ? 'Coinciden exactamente.' : 'No coinciden. No uses este artefacto como si fuera el desplegado.'}</p>}{hashError && <p role="alert" className="developer-error">{hashError}</p>}</div><p className="developer-warning"><strong>Límite importante:</strong> esta herramienta no descarga ni verifica el WASM on-chain y no sustituye auditoría independiente. Obtené el hash desplegado desde RPC/explorer de confianza y revisá red e ID de contrato por separado.</p></div>
       <div className="developer-card developer-wide"><div className="developer-card-head"><span className="developer-card-icon"><Link2 size={20}/></span><h3>Crear solicitud SEP-7</h3></div><p>Creá un borrador local sin firmar. No ejecuta pagos; la wallet receptora debe admitir SEP-7. Al editar datos se descarta el resultado anterior.</p>
         <form className="developer-form" onSubmit={create}>
           <label>Destino Stellar G o M<input value={destination} onChange={e => { setDestination(e.target.value); setIntent(null); }} required autoComplete="off" /></label>
