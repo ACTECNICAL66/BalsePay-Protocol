@@ -152,4 +152,10 @@ Tauri (preferible por footprint frente a un Chromium completo) con ventana trans
 - [Stellar Hacks: Agents — ganadores](https://dorahacks.io/hackathon/stellar-agents-x402-stripe-mpp/winner): pagos por llamada, integración y presupuestos; inspiración para automatizaciones guardadas bajo límites, no para copiar custodia.
 - [Build Better on Stellar — ganadores](https://dorahacks.io/hackathon/build-on-stellar/winner): payroll, acceso financiero e integraciones como líneas de producto.
 
-*Este documento conceptualiza el módulo; no implica que la isla, la integración de SLM ni los flujos descritos ya estén implementados.*
+## Estado de implementación del MVP (13 de diciembre de 2026)
+
+Implementado en la rama de trabajo: Balse Orbit colapsada/expandida dentro del dashboard, balances XLM y activos clásicos con emisor identificable, alertas de pagos entrantes desde el stream Horizon existente, acceso a recibos locales, acciones rápidas y apertura del copiloto heurístico ya existente. También se añadió manifiesto PWA, icono 512 px, service worker con cache de shell/estáticos y bypass explícito para `/api/`; los datos API y pagos no se cachean. Instalación standalone depende de las capacidades del navegador.
+
+**Aún no implementado:** extensión Chromium independiente, aplicación Tauri, modelo SLM descargable/integrado, backend de notificaciones/webhooks del Orbit, reglas de gasto Soroban, conversión integrada en la isla y certificación/auditoría de contratos. El copiloto actual usa reglas locales y consultas de solo lectura, no un modelo generativo. La firma continúa en wallet externa y requiere aprobación explícita.
+
+*Este documento es la dirección de producto; el MVP anterior cubre solo las funciones enumeradas como implementadas y no debe confundirse con el roadmap completo.*

@@ -1,0 +1,17 @@
+{
+  "id": "./?app=1",
+  "name": "Balse Orbit · BalsePay en Stellar",
+  "short_name": "Balse Orbit",
+  "description": "Panel rápido de pagos y actividad Stellar de BalsePay.",
+  "lang": "es",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#111b15",
+  "background_color": "#111b15",
+  "icons": [
+    { "src": "./balse-orbit-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
