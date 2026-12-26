@@ -6,7 +6,8 @@ import type { AssetBalance, InvoiceData, Network, OperationStatus, SplitRecipien
 import { TESTNET_EURC, TESTNET_USDC } from './config/assets';
 const FiatXlmConverter = lazy(() => import('./payments/FiatXlmConverter'));
 import { formatAmount, parseAmount } from './lib/validators';
-import { openIncomingPaymentStream } from './lib/horizonPaymentStream';
+import { openIncomingPaymentStream, type IncomingPaymentNotice } from './lib/horizonPaymentStream';
+import BalseOrbit from './BalseOrbit';
 const AssistantDrawer = lazy(() => import('./assistant/AssistantDrawer'));
 import { splitDraft, type AssistantDraft } from './assistant/assistantData';
 import type { AgentAction, MarketAsset } from './lib/balseAgent';
@@ -105,6 +106,10 @@ export default function App() {
   const checkoutToken = new URL(window.location.href).searchParams.get('checkout');
   const [entered, setEntered] = useState(() => { const params = new URL(window.location.href).searchParams; return params.has('destination') || params.get('app') === '1'; });
   useEffect(() => {
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {});
+  }, []);
+  useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     try { localStorage.setItem('balsepay.theme', theme); } catch { /* The theme still works for this session. */ }
@@ -154,8 +159,8 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   const [invoiceLink, setInvoiceLink] = useState('');
   const [invoiceNotice, setInvoiceNotice] = useState('');
   const [copied, setCopied] = useState('');
-  const [incomingNotice, setIncomingNotice] = useState<{ text: string; hash: string } | null>(null);
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [incomingNotice, setIncomingNotice] = useState<{ text: string; hash: string; notice: IncomingPaymentNotice } | null>(null);
+  const [assistantOpenRequest, setAssistantOpenRequest] = useState(0);
   const [posMode, setPosMode] = useState(false);
   const [posSoundEnabled, setPosSoundEnabled] = useState(false);
   const [marketAssets, setMarketAssets] = useState<MarketAsset[]>([]);
@@ -172,9 +177,9 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   useEffect(() => {
     if (!address || !networkVerified) return;
     return openIncomingPaymentStream(network, address, notice => {
-      setIncomingNotice({ text: `Pago recibido en ${network.toUpperCase()}: ${notice.amount} ${notice.asset}.`, hash: notice.transactionHash });
+      setIncomingNotice({ text: `Pago recibido en ${network.toUpperCase()}: ${notice.amount} ${notice.asset}.`, hash: notice.transactionHash, notice });
       if (posSoundEnabled) playIncomingPaymentTone();
-      if (network === 'testnet') void import('./lib/wallet').then(({ getBalances }) => getBalances(network, address)).then(nextBalances => { setBalances(nextBalances); setBalancesUpdatedAt(new Date()); }).catch(() => {});
+      void import('./lib/wallet').then(({ getBalances }) => getBalances(network, address)).then(nextBalances => { setBalances(nextBalances); setBalancesUpdatedAt(new Date()); }).catch(() => {});
     });
   }, [address, network, networkVerified, posSoundEnabled]);
   useEffect(() => {
@@ -371,7 +376,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
     catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo leer el archivo.'); }
   }
   async function copy(text: string, key: string) { try { await navigator.clipboard.writeText(text); setCopied(key); } catch { setError('No se pudo copiar automáticamente. Seleccioná el texto y copialo manualmente.'); } }
-  const disconnect = () => { setAddress(''); setBalances([]); setBalancesUpdatedAt(null); setInvoiceLink(''); setNetworkVerified(false); setError(''); setStatus('idle'); };
+  const disconnect = () => { setAddress(''); setBalances([]); setBalancesUpdatedAt(null); setIncomingNotice(null); setInvoiceLink(''); setNetworkVerified(false); setError(''); setStatus('idle'); };
   return <div className="app-shell">
     <div className="glass-aurora glass-aurora-app" aria-hidden="true"><span/><span/><span/></div>
     <aside className="sidebar">
@@ -391,7 +396,7 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       <div className="side-bottom"><button className={`side-docs ${activePage === 'docs' ? 'is-active' : ''}`} type="button" onClick={() => { setActivePage('docs'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label="Abrir documentación de BalsePay"><span className="side-docs-icon"><BookOpen size={17}/></span><span className="side-docs-copy"><strong>Documentación</strong><small>Guías, pagos y seguridad</small></span><ArrowUpRight size={15}/></button><div className="side-note"><span className="side-note-icon"><Sparkles size={17}/></span><strong>Simple por diseño.</strong><p>Pagos en Stellar, sin vueltas y en un solo lugar.</p><a href="https://stellar.org" target="_blank" rel="noreferrer">Conocé Stellar <ArrowUpRight size={14}/></a></div><div className="powered"><span className="powered-mark">✳</span> Built on <strong>Stellar</strong></div></div>
     </aside>
     <div className="app-main" id="inicio">
-      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación"><img src={balsepayLogo} alt=""/></button><span>Mi espacio <span className="top-separator">/</span> <strong>{activePage === 'account' ? 'Cuenta' : activePage === 'market' ? 'Mercado' : activePage === 'vault' ? 'Bóveda' : activePage === 'card' ? 'Tarjeta virtual' : activePage === 'docs' ? 'Documentación' : activePage === 'games' ? 'Minijuegos' : 'Resumen'}</strong></span></div><div className="top-actions"><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { const nextNetwork = e.target.value as Network; setNetwork(nextNetwork); if (nextNetwork === 'mainnet') setPaymentAsset({ type: 'native' }); setBalances([]); setBalancesUpdatedAt(null); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{network === 'testnet' && <button className="wallet-button testnet-faucet" type="button" onClick={() => handleAgentAction({ type: 'OPEN_FAUCET' })} title="Solicitar XLM de prueba en Friendbot. USDC de prueba requiere una trustline y un emisor Testnet." aria-label="Solicitar XLM de prueba en Friendbot"><Droplets size={16}/><span>Faucet XLM</span></button>}{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
+      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación"><img src={balsepayLogo} alt=""/></button><span>Mi espacio <span className="top-separator">/</span> <strong>{activePage === 'account' ? 'Cuenta' : activePage === 'market' ? 'Mercado' : activePage === 'vault' ? 'Bóveda' : activePage === 'card' ? 'Tarjeta virtual' : activePage === 'docs' ? 'Documentación' : activePage === 'games' ? 'Minijuegos' : 'Resumen'}</strong></span></div><div className="top-actions"><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { const nextNetwork = e.target.value as Network; setNetwork(nextNetwork); if (nextNetwork === 'mainnet') setPaymentAsset({ type: 'native' }); setBalances([]); setBalancesUpdatedAt(null); setIncomingNotice(null); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{network === 'testnet' && <button className="wallet-button testnet-faucet" type="button" onClick={() => handleAgentAction({ type: 'OPEN_FAUCET' })} title="Solicitar XLM de prueba en Friendbot. USDC de prueba requiere una trustline y un emisor Testnet." aria-label="Solicitar XLM de prueba en Friendbot"><Droplets size={16}/><span>Faucet XLM</span></button>}{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
       <nav className="mobile-nav" aria-label="Navegación móvil">
         <a href="#cuenta" className={activePage === 'account' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('account'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Wallet size={16}/> Cuenta</a>
         <a href="#inicio" onClick={() => setActivePage('home')}><LayoutDashboard size={16}/> Resumen</a>
@@ -467,7 +472,8 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       </main>
     </div>
     {posMode && <div className="pos-overlay" role="dialog" aria-modal="true" aria-labelledby="pos-title"><header className="pos-header"><strong id="pos-title">BalsePay · Modo comercio</strong><button type="button" autoFocus onClick={() => setPosMode(false)} aria-label="Cerrar modo comercio"><X size={22}/></button></header><main className="pos-main"><span className="pos-kicker">SOLICITUD DE PAGO · STELLAR {network.toUpperCase()}</span><h1>{invoiceAmount ? `${invoiceAmount} ${paymentAsset.type === 'native' ? 'XLM' : paymentAsset.code}` : 'Escaneá para pagar'}</h1>{description && <p className="pos-description">{description}</p>}<div className="pos-qr"><QRCodeSVG value={invoiceLink} size={Math.max(180, Math.min(440, typeof window === 'undefined' ? 360 : Math.floor(Math.min(window.innerWidth - 64, window.innerHeight - 310))))} level="M" title="Escaneá esta solicitud de pago"/></div><p className="pos-instruction">Escaneá con una wallet Stellar para revisar y pagar.</p>{incomingNotice && <p className="pos-incoming" role="status"><Check size={18}/> {incomingNotice.text} Confirmá el hash antes de marcar la venta como pagada.</p>}<button type="button" className={`pos-sound-toggle ${posSoundEnabled ? 'enabled' : ''}`} onClick={() => { const next = !posSoundEnabled; setPosSoundEnabled(next); if (next) playIncomingPaymentTone(); }} aria-pressed={posSoundEnabled}>{posSoundEnabled ? 'Aviso sonoro activado' : 'Activar aviso sonoro'}</button></main></div>}
+    {!posMode && <BalseOrbit network={network} address={address} networkVerified={networkVerified} balances={balances} updatedAt={balancesUpdatedAt} balanceHidden={balanceHidden} onToggleBalance={() => setBalanceHidden(value => !value)} busy={busy} incoming={incomingNotice?.notice ?? null} history={visibleHistory} onConnect={() => void connect()} onAssistant={() => setAssistantOpenRequest(value => value + 1)} onRefresh={() => { if (address) void import('./lib/wallet').then(({ getBalances }) => getBalances(network, address)).then(nextBalances => { setBalances(nextBalances); setBalancesUpdatedAt(new Date()); }).catch(e => setError(message(e))); }} onNavigate={target => { if (target === 'account') { setActivePage('account'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; } setActivePage('home'); window.setTimeout(() => document.getElementById(target === 'pay' ? 'pagar' : target === 'request' ? 'cobrar' : 'actividad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }}/ >}
     <NetworkStatusBar network={network}/>
-    <AssistantDrawer network={network} walletConnected={Boolean(address)} marketAssets={marketAssets} onApplyDraft={applyAssistantDraft} onAgentAction={handleAgentAction}/>
+    <AssistantDrawer network={network} walletConnected={Boolean(address)} marketAssets={marketAssets} onApplyDraft={applyAssistantDraft} onAgentAction={handleAgentAction} openRequest={assistantOpenRequest}/>
   </div>;
 }

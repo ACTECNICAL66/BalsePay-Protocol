@@ -16,7 +16,11 @@ describe('Developer Hub', () => {
     expect(html).toContain('No se envían webhooks');
     expect(html).toContain('Otras wallets: sin integración directa');
     expect(html).toContain('Crear borrador en Testnet');
+    expect(html).toContain('¿Qué es BalseKit Stellar?');
     expect(html).toContain('La bóveda es experimental');
+    expect(html).toContain('Comparar hash de contrato Soroban');
+    expect(html).toContain('no es una auditoría');
+    expect(html).toContain('Comparar hashes');
     expect(html).toContain('sin conectar');
     expect(html).toContain('developer-workflow');
     expect(html).toContain('1 · Conectá');

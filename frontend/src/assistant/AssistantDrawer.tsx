@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Bot, Check, ChevronDown, ExternalLink, QrCode, Send, ShieldAlert, X } from 'lucide-react';
 import type { Network } from '../types/protocol';
 import { inspectDestination, inspectTransaction, readArgentinaRates, readMarketSnapshot, type AssistantDraft, type MarketSnapshot } from './assistantData';
@@ -15,9 +15,10 @@ function resolveContacts(text: string, contacts: AddressBookEntry[]): string[] {
   const named = [...text.matchAll(/(?:@([\p{L}\p{N}_.-]+)|\b(?:a|entre)\s+([\p{L}][\p{L}\p{N} _.-]{0,38}?)(?=,|\s+y\s+|$))/giu)].flatMap(m => [m[1], m[2]]).filter(Boolean);
   return [...new Set(named.map(name => contacts.find(c => c.alias.toLocaleLowerCase('es-AR') === name!.trim().replace(/^@/, '').toLocaleLowerCase('es-AR'))?.address).filter((v): v is string => !!v))];
 }
-type Props = { network: Network; walletConnected: boolean; marketAssets?: MarketAsset[]; onApplyDraft: (draft: AssistantDraft) => void; onAgentAction: (action: AgentAction) => void };
-export default function AssistantDrawer({ network, walletConnected, marketAssets = [], onApplyDraft, onAgentAction }: Props) {
+type Props = { network: Network; walletConnected: boolean; marketAssets?: MarketAsset[]; onApplyDraft: (draft: AssistantDraft) => void; onAgentAction: (action: AgentAction) => void; openRequest?: number };
+export default function AssistantDrawer({ network, walletConnected, marketAssets = [], onApplyDraft, onAgentAction, openRequest = 0 }: Props) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (openRequest > 0) setOpen(true); }, [openRequest]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [contacts, setContacts] = useState<AddressBookEntry[]>(contactsFromBrowser);
