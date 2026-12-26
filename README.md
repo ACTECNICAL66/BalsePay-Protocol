@@ -72,7 +72,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite (normally `http://localhost:5173`). The frontend can be explored without configuring the backend. The Testnet API/checkout is a separate prototype with its own setup; a static frontend does not start that backend. For local API configuration, copy `backend/.env.example` as a reference (do not commit real secrets); the server currently reads environment variables directly and does not automatically load a `.env` file.
+Open the URL printed by Vite (normally `http://localhost:5173`). The frontend can be explored without configuring the backend. The Testnet API/checkout and wallet-authenticated community chat are separate backend features; a static frontend does not start the backend. The community chat persists messages and unique nicknames in the backend SQLite database, authenticates writes with a short-lived single-use nonce and a Freighter SEP-53 message signature, and refreshes the feed every 8 seconds (periodic polling, not realtime). Public posts are visible to anyone; do not include private information. The in-memory write limit resets on backend restart and is not a substitute for production abuse controls. For local API configuration, copy `backend/.env.example` as a reference (do not commit real secrets); the server currently reads environment variables directly and does not automatically load a `.env` file.
 
 ### Test a payment on Testnet
 
@@ -82,7 +82,11 @@ Open the URL printed by Vite (normally `http://localhost:5173`). The frontend ca
 4. Review network, asset, memo, and fee before approving in Freighter.
 5. After submission, inspect the exact hash and every operation in a Testnet explorer. If the outcome is uncertain, check the hash before retrying.
 
-Never enter a seed phrase, private key, or secret into BalsePay or this repository. See the [step-by-step Testnet guide](docs/TESTNET-GUIA.md).
+Never enter a seed phrase, private key, or secret into BalsePay or this repository. See the [step-by-step Testnet guide](docs/TESTNET-GUIA.md). The Testnet network and UI configuration persist in local storage; the last public address/nickname are only a convenience cache. Reconnecting still requires an explicit Freighter action. “Cerrar sesión” clears that cache and local connection state; it does not revoke Freighter's browser-extension permission.
+
+### Community profile and chat
+
+When the backend is running behind the Vite `/api` proxy (default target `http://127.0.0.1:8787`), or a separately hosted chat API is configured using `VITE_COMMUNITY_API_BASE` and matching `BALSEPAY_COMMUNITY_ORIGIN`, the community panel supports globally unique alphanumeric nicknames (3–20 characters) and signed messages (up to 280 characters). Set up the backend according to [`backend/README.md`](backend/README.md), then use “Guardar apodo” or “Firmar y enviar”; Freighter displays the exact message to be signed. The signature authenticates control of the public key, not the content's truth. Chat is public and periodically polled; it is not encrypted, private, or realtime. Rate limits are per-process and reset on restart.
 
 ## Development checks
 
@@ -93,13 +97,20 @@ npm test
 npm run build
 ```
 
+From `backend/`:
+
+```bash
+npm ci
+npm test
+```
+
 From the repository root, run the read-only evidence-verifier tests:
 
 ```bash
 node --test scripts/testnet/*.test.mjs
 ```
 
-Tests and CI do not send transactions, prove on-chain behavior, or constitute an independent security audit. Evidence-verifier tests use mocks.
+The existing GitHub Actions workflows run frontend tests/coverage/build, backend tests, and Soroban Rust tests/Clippy/WASM build. Contract checks require Rust 1.92.0 and Stellar CLI 30.0.1 as configured in CI. Tests and CI do not send transactions, prove on-chain behavior, or constitute an independent security audit. Evidence-verifier tests use mocks.
 
 ## Evidence and limitations
 

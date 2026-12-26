@@ -22,6 +22,7 @@ for (const id of webhook.merchants.keys()) {
 }
 const stopWorker = webhook.legacy || webhook.merchants.size ? startWebhookWorker(store, webhook) : async () => {};
 const stopDetector = detect === '1' ? startDetector(store) : async () => {};
-const server = makeServer({ store, apiKey, detectorEnabled: detect === '1', idempotencySecret: process.env.BALSEPAY_IDEMPOTENCY_SECRET ?? null });
+const communityOrigin = process.env.BALSEPAY_COMMUNITY_ORIGIN ?? null;
+const server = makeServer({ store, apiKey, detectorEnabled: detect === '1', idempotencySecret: process.env.BALSEPAY_IDEMPOTENCY_SECRET ?? null, communityOrigin });
 server.listen(port, process.env.HOST ?? '127.0.0.1', () => console.log(`Testnet-only API listening on port ${port}`));
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close(async () => { await Promise.all([stopWorker(), stopDetector()]); store.close(); process.exit(0); }));

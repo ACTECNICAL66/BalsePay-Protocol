@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { createHash, createHmac, timingSafeEqual, randomBytes, randomUUID } from 'node:crypto';
+import { Keypair } from '@stellar/stellar-sdk';
 import { checkoutData, newPayment } from './payment.js';
 import { verifyTestnetPayment, normalizeHash, VerificationMismatch, HorizonUnavailable } from './horizon.js';
 import { assistantLimited, createAssistantReply } from './assistant.js';
@@ -14,10 +15,45 @@ async function readJson(req) {
   for await (const chunk of req) { size += chunk.length; if (size > BODY_LIMIT) throw new Error('Request too large.'); chunks.push(chunk); }
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
 }
-export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnabled = false, idempotencySecret = null, assistantOptions = {} }) {
+export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnabled = false, idempotencySecret = null, assistantOptions = {}, communityOrigin = null }) {
+  if (communityOrigin !== null) { let origin; try { origin = new URL(communityOrigin).origin; } catch { throw new Error('BALSEPAY_COMMUNITY_ORIGIN must be an HTTP(S) origin.'); } if (!/^https?:$/.test(new URL(communityOrigin).protocol) || origin !== communityOrigin) throw new Error('BALSEPAY_COMMUNITY_ORIGIN must be an HTTP(S) origin without a path.'); }
   if (idempotencySecret !== null && (typeof idempotencySecret !== 'string' || !/^[0-9a-f]{64}$/.test(idempotencySecret))) throw new Error('BALSEPAY_IDEMPOTENCY_SECRET must be 32 random bytes encoded as lowercase hex.');
   if (typeof apiKey !== 'string' || Buffer.byteLength(apiKey) < 32 || /\s/.test(apiKey)) throw new Error('BALSEPAY_API_KEY must be a random secret of at least 32 bytes without whitespace.');
   const expected = digest(apiKey);
+  const chatChallenges = new Map();
+  const chatRates = new Map();
+  let lastChatPrune = 0;
+  const nicknamePattern = /^[A-Za-z0-9]{3,20}$/;
+  const validPublicKey = value => { try { return typeof value === 'string' && Keypair.fromPublicKey(value).publicKey() === value; } catch { return false; } };
+  function issueChatChallenge(address, action) {
+    const now = Date.now();
+    if (now - lastChatPrune > 10_000) {
+      for (const [key, value] of chatChallenges) if (value.expiresAt <= now) chatChallenges.delete(key);
+      for (const [key, entries] of chatRates) { const fresh = entries.filter(time => time > now - 60_000); if (fresh.length) chatRates.set(key, fresh); else chatRates.delete(key); }
+      lastChatPrune = now;
+    }
+    if (chatChallenges.size >= 10_000) chatChallenges.delete(chatChallenges.keys().next().value);
+    if (chatRates.size >= 10_000) chatRates.delete(chatRates.keys().next().value);
+    const nonce = randomBytes(24).toString('base64url');
+    chatChallenges.set(nonce, { address, action, expiresAt: now + 120_000 });
+    return nonce;
+  }
+  function verifyChatSignature(body, action, payload) {
+    if (!body || !validPublicKey(body.address) || typeof body.nonce !== 'string' || typeof body.signature !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.signature)) return false;
+    const challenge = chatChallenges.get(body.nonce);
+    if (!challenge || challenge.expiresAt <= Date.now() || challenge.address !== body.address || challenge.action !== action) return false;
+    const message = `BalsePay Community v1\n${body.nonce}\n${body.address}\n${action}\n${payload}`;
+    try {
+      const signature = Buffer.from(body.signature, 'base64');
+      if (signature.length !== 64 || !Keypair.fromPublicKey(body.address).verifyMessage(message, signature)) return false;
+      chatChallenges.delete(body.nonce);
+      const prior = chatRates.get(body.address) ?? [];
+      const recent = prior.filter(time => time > Date.now() - 60_000);
+      if (recent.length >= 6) { chatRates.set(body.address, recent); return 'limited'; }
+      recent.push(Date.now()); chatRates.set(body.address, recent);
+      return true;
+    } catch { return false; }
+  }
   const authorize = req => {
     const key = req.headers.authorization?.match(/^Bearer ([^\s]+)$/)?.[1] ?? '';
     if (timingSafeEqual(expected, digest(key))) return { admin: true, merchantId: null };
@@ -29,6 +65,48 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://local');
+      const communityPath = ['/api/chat', '/api/chat/challenge', '/api/profile'].includes(url.pathname);
+      if (communityPath && req.headers.origin && communityOrigin) {
+        if (req.headers.origin !== communityOrigin) return json(res, 403, { error: 'Origin not allowed.' });
+        res.setHeader('Access-Control-Allow-Origin', communityOrigin); res.setHeader('Vary', 'Origin');
+      }
+      if (communityPath && req.method === 'OPTIONS') {
+        if (!communityOrigin || req.headers.origin !== communityOrigin) return json(res, 403, { error: 'Origin not allowed.' });
+        res.writeHead(204, { 'Access-Control-Allow-Origin': communityOrigin, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '600', 'Cache-Control': 'no-store', Vary: 'Origin' }); return res.end();
+      }
+      if (req.method === 'GET' && url.pathname === '/api/chat/challenge') {
+        const address = url.searchParams.get('address'), action = url.searchParams.get('action');
+        if ([...url.searchParams.keys()].some(key => !['address', 'action'].includes(key)) || !validPublicKey(address) || !['profile', 'message'].includes(action)) return json(res, 400, { error: 'Invalid challenge request.' });
+        return json(res, 200, { nonce: issueChatChallenge(address, action), expiresIn: 120 });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/profile' && url.searchParams.size === 1) {
+        const address = url.searchParams.get('address');
+        if (!validPublicKey(address)) return json(res, 400, { error: 'Invalid public key.' });
+        const profile = store.getProfile(address);
+        return profile ? json(res, 200, { address, nickname: profile.nickname, updatedAt: profile.updatedAt }) : json(res, 404, { error: 'Profile not found.' });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/chat' && !url.search) return json(res, 200, { messages: store.listCommunityMessages() });
+      if (req.method === 'POST' && (url.pathname === '/api/profile' || url.pathname === '/api/chat') && !url.search) {
+        if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) return json(res, 415, { error: 'Expected application/json.' });
+        let body; try { body = await readJson(req); } catch { return json(res, 400, { error: 'Invalid request.' }); }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { error: 'Invalid request.' });
+        if (url.pathname === '/api/profile') {
+          const nickname = typeof body.nickname === 'string' ? body.nickname.trim() : '';
+          if (!nicknamePattern.test(nickname) || Object.keys(body).some(key => !['address', 'nonce', 'signature', 'nickname'].includes(key))) return json(res, 400, { error: 'Nickname must be 3–20 ASCII letters or digits.' });
+          const profileAuth = verifyChatSignature(body, 'profile', nickname);
+          if (profileAuth === 'limited') return json(res, 429, { error: 'Community write limit reached; retry in one minute.' });
+          if (!profileAuth) return json(res, 401, { error: 'Invalid, expired, or replayed wallet signature.' });
+          try { store.setProfile(body.address, nickname, new Date().toISOString()); return json(res, 200, { address: body.address, nickname }); }
+          catch { return json(res, 409, { error: 'Nickname is already in use.' }); }
+        }
+        const content = typeof body.content === 'string' ? body.content.trim().replace(/[\u0000-\u001f\u007f]/g, '') : '';
+        if (!content || [...content].length > 280 || Object.keys(body).some(key => !['address', 'nonce', 'signature', 'content'].includes(key))) return json(res, 400, { error: 'Message must contain 1–280 characters.' });
+        const messageAuth = verifyChatSignature(body, 'message', content);
+        if (messageAuth === 'limited') return json(res, 429, { error: 'Community write limit reached; retry in one minute.' });
+        if (!messageAuth) return json(res, 401, { error: 'Invalid, expired, or replayed wallet signature.' });
+        const message = { id: randomUUID(), senderPublicKey: body.address, content, createdAt: new Date().toISOString() };
+        store.addCommunityMessage(message); return json(res, 201, { ...message, nickname: store.getProfile(body.address)?.nickname ?? `${body.address.slice(0, 5)}…${body.address.slice(-4)}` });
+      }
       if (req.method === 'GET' && url.pathname === '/api/v1/auth-context' && !url.search) {
         const actor = authorize(req); if (!actor) return unauthorized(res);
         return json(res, 200, { scope: actor.admin ? 'admin' : actor.merchantId });

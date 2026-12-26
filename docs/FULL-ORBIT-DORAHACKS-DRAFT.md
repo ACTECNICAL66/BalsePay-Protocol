@@ -1,69 +1,78 @@
-# DoraHacks BUIDL draft — Stellar Hacks: Full Orbit
+# DoraHacks BUIDL — Stellar Hacks: Full Orbit
 
-**Status: draft, not submitted.** Copy into the project's BUIDL only after the owner checks every field, verifies eligibility, adds a real multi-recipient Testnet transaction reference, and records the actual demo URL/video. Do not submit fabricated values or claim judging results.
+**Estado: borrador listo para revisión del participante; no enviado.** Antes de publicar, verifica las reglas, la ventana de trabajo elegible, el enlace de demo y que el repositorio público esté actualizado. No presentes la bóveda como desplegada ni la app como lista para Mainnet.
 
-## Project name
+## Nombre
 
 BalsePay Protocol
 
-## Short description
+## Resumen corto
 
-BalsePay is an open-source Stellar payment interface for preparing and reviewing payments to multiple recipients in one transaction. The user approves the transaction in their wallet; afterward, a public hash lookup helps inspect the confirmed transaction and payment operations.
+BalsePay ayuda a equipos y comunidades a preparar y revisar varios pagos Stellar en un mismo lote, aprobarlos explícitamente en Freighter y comprobar después las operaciones públicas por hash. El prototipo prioriza Testnet y deja la firma bajo control de la wallet del usuario.
 
-## Problem
+## Problema
 
-Community organizers and small teams may need to send several payments while carefully checking addresses and amounts. Preparing each transfer separately makes the review process repetitive and creates opportunities for copy/paste mistakes.
+Organizadores, equipos pequeños y comunidades suelen repartir fondos entre varias personas. Preparar cada transferencia por separado multiplica los pasos de revisión y aumenta la posibilidad de equivocarse al copiar direcciones o importes.
 
-## What we built
+## Qué construimos
 
-BalsePay supports preparing multi-recipient payments, including pasted or CSV/TSV recipient lists; reviewing payment details before wallet approval; and inspecting transaction status and operations through a read-only public receipt lookup by hash. Payment requests and QR codes share payment details but do not themselves transfer funds. Transaction signing remains with the user's wallet.
+BalsePay es una interfaz web de código abierto para pagos en Stellar. Permite cargar varios destinatarios manualmente, pegar una lista o importar CSV/TSV; revisar destino, importe, activo, red y comisión estimada; y solicitar la firma de una transacción con varias operaciones de pago desde Freighter. Después, el usuario puede consultar los datos públicos de la transacción y sus operaciones usando el hash.
 
-## What is distinctive
+Las solicitudes y los QR comparten detalles para que otra persona revise un pago; **no envían ni confirman fondos por sí mismos**. BalsePay no pide ni almacena frases semilla o claves privadas y no firma ni mueve fondos sin aprobación explícita en la wallet.
 
-The project focuses on a clear end-to-end workflow—prepare a recipient batch, review it, authorize it in the wallet, and inspect the resulting on-chain operations. We do not claim that multi-recipient payments are novel by themselves, or that the product has achieved product-market fit.
+## Qué lo distingue
 
-## Target users
+El foco es hacer comprensible el recorrido completo —preparar, revisar, aprobar en la wallet y verificar en la red— para equipos pequeños y comunidades, incluyendo usuarios hispanohablantes. No afirmamos que los pagos múltiples sean una invención nueva ni que exista validación de mercado concluida.
 
-Stellar community organizers, small teams, and developers coordinating payments to multiple recipients. The current project is a prototype for Testnet and community/developer use, not a production payment processor.
+## Usuarios objetivo
 
-## Stellar network evidence
+Organizadores de comunidades, equipos pequeños y desarrolladores del ecosistema Stellar que coordinan pagos a varios destinatarios.
 
-**Required before submission:** add the exact hash for a real Testnet transaction created by the BalsePay multi-recipient flow, with at least two payment operations, and a public explorer URL. Verify that the hash resolves on Testnet, the transaction succeeded, and the operation destinations and amounts match the demo. The existing documented hashes are single-payment or API/script evidence, not proof of the multi-recipient web flow; do not substitute them.
+## Evidencia en Stellar Testnet
 
-- Network: Stellar Testnet
-- Multi-recipient transaction hash: NOT YET ADDED
-- Public explorer URL: NOT YET ADDED
-- Number of payment operations: NOT YET VERIFIED
-- Receipt URL tested in fresh browser: NOT YET VERIFIED
+El explorador público informa el siguiente resultado:
+
+- Red: Stellar Testnet
+- Hash: `b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df`
+- [Abrir transacción en Stellar Expert Testnet](https://stellar.expert/explorer/testnet/tx/b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df)
+- Estado informado: Successful · Ledger `6459921`
+- Operaciones: 3 pagos XLM; `10 XLM` y `2 XLM` a `GAVA…XDUK`, y `5 XLM` a `GBUG…XWHR` (dos destinos distintos)
+- Fecha que muestra el explorador: `2026-12-26 22:14:25 UTC`
+- Procedencia: transacción proporcionada por el operador y consultada en el explorador público. Esta evidencia demuestra esta ejecución en Testnet; no es una auditoría, no demuestra comportamiento de Soroban Vault ni preparación para Mainnet.
 
 ## Demo
 
-Live app: https://balsepay-protocol.vercel.app/
+App en vivo: https://balsepay-protocol.vercel.app/
 
-Demo video: NOT YET RECORDED. Add a real video link only after recording; optional per the hackathon requirements. Follow [`FULL-ORBIT-DEMO-SCRIPT.md`](FULL-ORBIT-DEMO-SCRIPT.md). If the live wallet flow is unavailable, clearly label any walkthrough as UI-only and do not imply that it created a transaction.
+**Video:** hay un borrador MP4 subtitulado de 25 segundos en [`docs/media/balsepay-full-orbit-demo.mp4`](media/balsepay-full-orbit-demo.mp4). Es una pieza visual silenciosa con placas, captura del historial local aportada por el operador y el hash Testnet; no es una grabación continua de pantalla ni incluye narración. Puede adjuntarse si la plataforma acepta el archivo, pero una captura real del flujo resulta más fuerte. No hay todavía URL pública de video; agregarla al BUIDL solo después de subir y revisar el archivo. Ver guion y límites en [`FULL-ORBIT-DEMO-SCRIPT.md`](FULL-ORBIT-DEMO-SCRIPT.md).
 
-## Run instructions
+## Cómo ejecutar localmente
 
-1. Install Git, Node.js 22.12+ and npm.
-2. Clone `https://github.com/ACTECNICAL66/BalsePay-Protocol.git`.
-3. Run `cd BalsePay-Protocol/frontend && npm ci && npm run dev`.
-4. Open the Vite URL printed in the terminal.
-5. For an on-chain demo, select Testnet in both BalsePay and Freighter, use test accounts only, prepare a small multi-recipient payment, inspect every recipient and amount, and approve only in Freighter. Never enter a seed phrase or private key into BalsePay.
+Requisitos: Git, Node.js 22.22.3 (o Node 22.13+) y npm. Freighter se necesita para aprobar una transacción Testnet, no para explorar la interfaz.
 
-## Current limitations and safety
+```bash
+git clone https://github.com/ACTECNICAL66/BalsePay-Protocol.git
+cd BalsePay-Protocol/frontend
+npm ci
+npm run dev
+```
 
-This is a prototype, not a production payment processor. CI and unit tests do not send transactions or constitute an independent security audit. The Soroban Vault is experimental, unaudited, not integrated into the app, and is not part of this demo. No Mainnet-readiness claim is made. Testnet evidence does not validate the Vault or guarantee security.
+Abre la URL local que muestra Vite. Para una demostración on-chain, configura Stellar Testnet tanto en BalsePay como en Freighter, usa cuentas y activos de prueba, comprueba cada destino e importe y aprueba únicamente la transacción que Freighter muestra. Nunca introduzcas una frase semilla o clave privada en BalsePay.
 
-## Source repository
+## Alcance y seguridad
+
+BalsePay es un prototipo web; no es un procesador de pagos de producción. La bóveda Soroban es experimental, no auditada, no está desplegada de forma verificable en este entorno y no forma parte de la demo de pagos múltiples. No afirmamos preparación para Mainnet. CI y tests automáticos no envían transacciones ni constituyen una auditoría independiente.
+
+## Repositorio
 
 https://github.com/ACTECNICAL66/BalsePay-Protocol
 
-## Before clicking submit
+## Checklist antes de enviar
 
-- [ ] Confirm the live app URL loads and the public repository is accessible.
-- [ ] Confirm the repository README and clean-clone instructions work.
-- [ ] Add a real, independently checked Testnet multi-recipient hash and explorer link; verify at least two payment operations.
-- [ ] Add the actual demo video URL if recorded; otherwise omit it (video is optional).
-- [ ] Confirm which changes are eligible work from the official submission period; do not imply all existing project work was made during the hackathon.
-- [ ] Read the current official rules and countdown; confirm age, residency, sanctions, and other eligibility personally.
-- [ ] Review the final public BUIDL yourself and submit from the participant's DoraHacks account. Submission is not performed by this repository edit.
+- [ ] Revisar el repositorio público, README y pasos desde un clon limpio.
+- [ ] Abrir la app en un navegador limpio y confirmar que la URL pública funciona.
+- [ ] Confirmar la transacción y cada operación directamente en Stellar Expert Testnet.
+- [ ] Grabar el video real y agregar su enlace si se decide incluirlo; si no, omitir el campo.
+- [ ] Revisar que las afirmaciones sobre features implementadas, Testnet y Soroban coincidan con el repositorio.
+- [ ] Confirmar las reglas oficiales, elegibilidad personal y ventana de trabajo que puntúa; no atribuir al hackatón funcionalidades anteriores al evento.
+- [ ] Revisar la página BUIDL final y enviarla desde la cuenta DoraHacks del participante. Esta edición no realiza el envío.

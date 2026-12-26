@@ -4,6 +4,13 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 export function openStore(filename) {
   const db = new DatabaseSync(filename);
   db.exec(`PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;
+    CREATE TABLE IF NOT EXISTS profiles (
+      public_key TEXT PRIMARY KEY, nickname TEXT NOT NULL COLLATE NOCASE UNIQUE, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY, sender_public_key TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS messages_recent ON messages(created_at DESC, id DESC);
     CREATE TABLE IF NOT EXISTS checkout_requests (
       token_hash TEXT PRIMARY KEY, destination TEXT NOT NULL, amount TEXT NOT NULL,
       description TEXT, memo TEXT NOT NULL, created_at TEXT NOT NULL
@@ -51,6 +58,11 @@ export function openStore(filename) {
   const insert = db.prepare('INSERT INTO checkout_requests (token_hash, destination, amount, description, memo, created_at, merchant_id, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
   const get = db.prepare('SELECT destination, amount, description, memo, created_at AS createdAt, transaction_hash AS transactionHash, operation_id AS operationId, ledger, verified_at AS verifiedAt, expires_at AS expiresAt, review_required AS reviewRequired FROM checkout_requests WHERE token_hash = ?');
   const getScoped = db.prepare('SELECT destination, amount, description, memo, created_at AS createdAt, transaction_hash AS transactionHash, operation_id AS operationId, ledger, verified_at AS verifiedAt, expires_at AS expiresAt, review_required AS reviewRequired FROM checkout_requests WHERE token_hash = ? AND merchant_id = ?');
+  const profileUpsert = db.prepare('INSERT INTO profiles (public_key, nickname, updated_at) VALUES (?, ?, ?) ON CONFLICT(public_key) DO UPDATE SET nickname=excluded.nickname, updated_at=excluded.updated_at');
+  const profileByKey = db.prepare('SELECT nickname, updated_at AS updatedAt FROM profiles WHERE public_key = ?');
+  const addCommunityMessage = db.prepare('INSERT INTO messages (id, sender_public_key, content, created_at) VALUES (?, ?, ?, ?)');
+  const recentCommunityMessages = db.prepare(`SELECT m.id, m.sender_public_key AS senderPublicKey, m.content, m.created_at AS createdAt, p.nickname
+    FROM messages m LEFT JOIN profiles p ON p.public_key=m.sender_public_key ORDER BY m.created_at DESC, m.id DESC LIMIT 50`);
   const insertMerchant = db.prepare('INSERT INTO merchants (id, name, created_at) VALUES (?, ?, ?)');
   const getMerchant = db.prepare('SELECT id, name, created_at AS createdAt FROM merchants WHERE id = ?');
   const merchants = db.prepare('SELECT id, name, created_at AS createdAt FROM merchants ORDER BY rowid DESC LIMIT 100');
@@ -140,6 +152,10 @@ export function openStore(filename) {
       } catch (e) { db.exec('ROLLBACK'); throw e; }
     },
     get(token, merchantId = null) { return merchantId === null ? get.get(hash(token)) : getScoped.get(hash(token), merchantId); },
+    setProfile(publicKey, nickname, updatedAt) { profileUpsert.run(publicKey, nickname, updatedAt); },
+    getProfile(publicKey) { return profileByKey.get(publicKey) ?? null; },
+    addCommunityMessage(message) { addCommunityMessage.run(message.id, message.senderPublicKey, message.content, message.createdAt); },
+    listCommunityMessages() { return recentCommunityMessages.all().reverse().map(row => ({ ...row, nickname: row.nickname ?? `${row.senderPublicKey.slice(0, 5)}…${row.senderPublicKey.slice(-4)}` })); },
     createMerchant(merchant) { insertMerchant.run(merchant.id, merchant.name, merchant.createdAt); },
     getMerchant(id) { return getMerchant.get(id); },
     listMerchants() { return merchants.all(); },
