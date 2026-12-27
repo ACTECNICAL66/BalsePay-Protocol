@@ -14,6 +14,17 @@
 
 </div>
 
+## On-Chain & Live Verification — submission status
+
+| Evidence field | Current reference | Verification boundary |
+| --- | --- | --- |
+| **Live Demo URL** | [balsepay-protocol.vercel.app](https://balsepay-protocol.vercel.app/) | URL currently documented for the app. Confirm the live site serves the exact submission build before sending judges this link. |
+| **Video Demo URL** | [Narrated 4:10 MP4 in this repository](frontend/public/media/balsepay-demo.mp4) | No external video-hosting URL is published yet. This is an illustrated product walkthrough, not a continuous wallet recording or proof of a real transfer. |
+| **Soroban Contract ID** | **No verified Contract ID configured for this submission.** | The Vault is experimental; no deployment or independent audit is claimed. Do not substitute an example `C…` value. |
+| **Stellar Testnet transaction hash** | [Operator-provided hash in Stellar Expert](https://stellar.expert/explorer/testnet/tx/b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df) · `b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df` | The evidence log reports Successful, but its recorded explorer date (26 Dec 2026) is later than this preparation's 13 Dec 2026 reference. Reconcile the timestamp and independently inspect the operations before claiming eligibility; this hash alone does not prove the web batch flow. |
+
+> **Judge-facing status:** automated checks are not on-chain evidence. Distinguish operator-provided history from a fresh, judge-reproducible wallet-to-explorer walkthrough.
+
 > **Prototype — start on Stellar Testnet.** BalsePay does not ask for or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The app contains an experimental USDC Testnet escrow flow that stays disabled without explicit contract/token IDs; no verified deployment is configured here. The separate XLM timelock remains a local draft. Both contract paths are unaudited and must not be used with real funds.
 
 ![BalsePay landing page](docs/capturas/portada.webp)

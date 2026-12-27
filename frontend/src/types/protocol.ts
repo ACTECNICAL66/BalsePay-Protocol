@@ -16,6 +16,7 @@ export type TimestampSeconds = number;
 
 export type OperationStatus =
   | 'idle'
+  | 'review'
   | 'loading'
   | 'signing'
   | 'submitting'

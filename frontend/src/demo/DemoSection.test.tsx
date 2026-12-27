@@ -17,7 +17,8 @@ describe('sección de demostración', () => {
   it('identifica el contenido como ejemplo y ofrece transcripción', () => {
     const html = renderToStaticMarkup(<DemoSection/>);
     expect(html).toContain('No muestra una transacción real');
+    expect(html).toContain('4 minutos y 11 segundos');
     expect(html).toContain('Leer la transcripción');
-    expect(html).toContain('transacción real y su comprobante en Stellar siguen pendientes');
+    expect(html).toContain('no afirman que se haya completado un pago');
   });
 });

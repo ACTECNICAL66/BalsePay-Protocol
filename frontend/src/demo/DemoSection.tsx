@@ -14,11 +14,11 @@ export function DemoSection() {
     <div className="demo-copy">
       <div className="landing-overline"><span/> CONOCÉ BALSEPAY</div>
       <h2 id="demo-title">Mirá cómo <em>funciona.</em></h2>
-      <p>Un recorrido corto por las herramientas de pago y cobro, paso a paso.</p>
+      <p>Un recorrido narrado de más de cuatro minutos por Pagos, Comunidad y Developer Hub.</p>
       <p className="demo-disclaimer"><Film size={16} aria-hidden="true"/> Demostración de interfaz con datos de ejemplo. No muestra una transacción real.</p>
     </div>
     <div className="demo-player">
-      <video controls playsInline preload="none" poster={`${mediaRoot}balsepay-demo-portada.webp`} aria-label="Demostración de la interfaz de BalsePay, duración 1 minuto y 25 segundos">
+      <video controls playsInline preload="none" poster={`${mediaRoot}balsepay-demo-portada.webp`} aria-label="Recorrido visual narrado de BalsePay Protocol, duración 4 minutos y 11 segundos. No muestra una transacción real.">
         <source src={`${mediaRoot}balsepay-demo.mp4`} type="video/mp4" onError={() => setVideoError(true)}/>
         <track kind="captions" src={`${mediaRoot}balsepay-demo.es.vtt`} srcLang="es" label="Español" default/>
         Tu navegador no puede reproducir el video.

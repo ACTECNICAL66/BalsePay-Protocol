@@ -12,11 +12,11 @@ const toSeconds = (timestamp: string) => {
 describe('subtítulos de la demo', () => {
   it('usa WebVTT y conserva la advertencia de que no hay una transacción', () => {
     expect(captions.startsWith('WEBVTT\n')).toBe(true);
-    expect(captions).toContain('no se firma ni se envía ninguna transacción');
-    expect(captions).toContain('su comprobante en Stellar siguen pendientes');
+    expect(captions).toContain('no mueve');
+    expect(captions).toContain('ni evidencia de una transferencia');
   });
 
-  it('ordena las marcas de tiempo dentro del video de 85 segundos', () => {
+  it('ordena las marcas de tiempo dentro del video de más de cuatro minutos', () => {
     const timings = [...captions.matchAll(/(\d{2}:\d{2}:\d{2}\.\d{3}) --> (\d{2}:\d{2}:\d{2}\.\d{3})/g)];
     expect(timings.length).toBeGreaterThan(5);
     let previousEnd = 0;
@@ -25,6 +25,7 @@ describe('subtítulos de la demo', () => {
       expect(toSeconds(end)).toBeGreaterThan(toSeconds(start));
       previousEnd = toSeconds(end);
     }
-    expect(previousEnd).toBeLessThanOrEqual(85);
+    expect(previousEnd).toBeGreaterThan(240);
+    expect(previousEnd).toBeLessThanOrEqual(260);
   });
 });
