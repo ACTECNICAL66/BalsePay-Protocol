@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { createHash, createHmac, timingSafeEqual, randomBytes, randomUUID } from 'node:crypto';
 import { Keypair } from '@stellar/stellar-sdk';
 import { canonicalPaymentProposal, signedProposalMessage } from './paymentProposal.js';
+import { prepareAgentBatch } from './agentBatch.js';
 import { checkoutData, newPayment } from './payment.js';
 import { verifyTestnetPayment, normalizeHash, VerificationMismatch, HorizonUnavailable } from './horizon.js';
 import { assistantLimited, createAssistantReply } from './assistant.js';
@@ -162,6 +163,17 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
         if (outcome === 'unavailable') return json(res, 503, { error:'Idempotent checkout cannot be recovered with the current configuration.' });
         const saved = store.get(payment.token, actor.merchantId);
         return json(res, outcome === 'created' ? 201 : 200, { checkoutPath: `/?checkout=${payment.token}`, checkout: checkoutData(saved) }, { 'Idempotency-Replayed': outcome === 'replayed' ? 'true' : 'false' });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/agent/batch-intent' && !url.search) {
+        if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) return json(res, 415, { error: 'Expected application/json.' });
+        let body; try { body = await readJson(req, COMMUNITY_BODY_LIMIT); } catch { return json(res, 400, { error: 'Invalid request.' }); }
+        try {
+          const result = await prepareAgentBatch(body, horizonFetch);
+          return json(res, result.status, result.body, result.status === 402 ? { 'WWW-Authenticate': 'Stellar-XDR' } : {});
+        } catch (error) {
+          const status = Number.isInteger(error?.status) ? error.status : 400;
+          return json(res, status, { error: status >= 500 ? 'Could not safely prepare or verify the batch.' : error.message });
+        }
       }
       if (req.method === 'POST' && url.pathname === '/api/assistant' && !url.search) {
         if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) return json(res, 415, { error: 'Expected application/json.' });

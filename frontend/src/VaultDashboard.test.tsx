@@ -9,9 +9,11 @@ describe('panel de bóveda experimental', () => {
     expect(html).toContain('STELLAR · XLM');
     expect(html).toContain('CoinGecko');
     expect(html).toContain('Guardar borrador local');
-    expect(html).toContain('No conectado');
+    expect(html).toContain('Crear timelock XLM en Testnet');
+    expect(html).toContain('Consultar en Soroban');
+    expect(html).toContain('No configurado');
     expect(html).toContain('Las liberaciones parciales no están en el contrato actual');
-    expect(html).toContain('Escrow se habilita únicamente si se configura una dirección contractual explícita de Testnet');
+    expect(html).toContain('Sin un Contract ID configurado, solo se guardan borradores y no se mueven fondos.');
     expect(html).toContain('Sin movimientos en cadena');
   });
 });

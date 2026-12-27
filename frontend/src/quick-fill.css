@@ -1,0 +1,1 @@
+.quick-fill{display:grid;gap:.5rem;margin:1rem 0;padding:1rem;border:1px solid var(--border-color,rgba(130,150,180,.24));border-radius:14px;background:var(--surface-soft,rgba(120,140,170,.06))}.quick-fill textarea{display:block;width:100%;min-height:5rem;resize:vertical}.quick-fill small{opacity:.78}.quick-fill .secondary-button{justify-self:start}

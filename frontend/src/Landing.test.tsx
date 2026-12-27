@@ -27,7 +27,10 @@ describe('presentación de BalsePay', () => {
     expect(html).toContain('English');
     expect(html).toContain('Abrir menú');
     expect(html).toContain('No muestra una transacción real');
-    expect(html).toContain('no confirman por sí solos');
+    expect(html).toContain('no son recibos');
+    expect(html).toContain('Quick-Fill solo prepara datos');
+    expect(html).toContain('¿Quick-Fill ejecuta los pagos automáticamente?');
+    expect(html).toContain('¿La bóveda y el escrow ya están activos en Stellar?');
     expect(html).toContain('id="primeros-pasos"');
     expect(html).toContain('Operaciones Testnet');
     expect(html).toContain('No representa el estado de la red');
@@ -40,6 +43,8 @@ describe('presentación de BalsePay', () => {
     const html = renderToStaticMarkup(<Landing onEnter={() => undefined} theme="light" onToggleTheme={() => undefined} initialLanguage="en"/>);
     expect(html).toContain('Your digital world');
     expect(html).toContain('The app and documentation are currently in Spanish.');
+    expect(html).toContain('Does Quick-Fill execute payments automatically?');
+    expect(html).toContain('The interface does not prove a deployment or transaction.');
     expect(html).toContain('does not show network status');
     expect(html).toContain('no real value');
     expect(html).toContain('Skip to content');

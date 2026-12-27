@@ -7,8 +7,11 @@ describe('documentación del producto', () => {
     const html = renderToStaticMarkup(<ProtocolDocs/>);
     expect(html).toContain('id="documentacion"');
     expect(html).toContain('Pagos y activos');
-    expect(html).toContain('Escrow: depósito, liberación y reembolso');
-    expect(html).toContain('no hay árbitro');
+    expect(html).toContain('Preparación asistida, aprobación humana');
+    expect(html).toContain('POST /api/agent/batch-intent');
+    expect(html).toContain('sin firmar');
+    expect(html).toContain('Depósito, liberación o reembolso');
+    expect(html).toContain('no existe árbitro');
     expect(html).toContain('USDC SAC/Soroban');
     expect(html).toContain('pathPaymentStrictReceive');
     expect(html).toContain('el destinatario recibe exactamente el importe solicitado');
