@@ -34,9 +34,23 @@ Requiere Rust 1.92.0, target `wasm32v1-none`, Stellar CLI 30 o posterior y acces
 
 ```sh
 cd contracts/vault
-cargo test
+cargo test --locked
 stellar contract build
 ```
+
+### Despliegue manual en Testnet (requiere decisión y credenciales del operador)
+
+El build WASM no despliega el contrato. Para desplegar, iniciá sesión en Stellar CLI con una identidad de despliegue financiada en Testnet y verificá explícitamente que el alias de red apunte a Testnet. Nunca pegues secretos en el repositorio ni en el frontend.
+
+```sh
+stellar keys generate deployer --network testnet
+stellar keys address deployer
+stellar contract deploy --wasm target/wasm32v1-none/release/balsepay_vault.wasm --source deployer --network testnet
+```
+
+La generación de la clave solo corresponde si el operador todavía no tiene una identidad segura; resguardá la clave fuera del repositorio. El comando puede imprimir un Contract ID. Verificalo en un explorador/RPC Testnet y documentá el ID solo después de comprobar que corresponde al WASM esperado. Este repositorio no contiene actualmente un ID verificado ni evidencia de deploy. No configures un valor ficticio.
+
+Para habilitar la lectura desde la app, configurá `VITE_SOROBAN_CONTRACT_ID` con el Contract ID Testnet verificado y `VITE_BALSEPAY_TESTNET_USDC_SAC_ID` con el SAC compatible verificado. Sin ambas direcciones válidas, la integración falla de forma cerrada y no envía fondos; `VITE_BALSEPAY_VAULT_TESTNET_ID` queda como fallback de compatibilidad para despliegues anteriores.
 
 El SDK Soroban usado requiere el flujo `stellar contract build` para producir el WASM. La configuración actual de CI está en `.github/workflows/vault-ci.yml` e instala Stellar CLI. El contrato versiona `Cargo.lock`; CI exige que exista y ejecuta con `--locked`. Revisa y actualiza dependencias de forma deliberada, no generes el lockfile dinámicamente en CI.
 

@@ -11,7 +11,7 @@ describe('four-stage payment flow', () => {
     expect(html.indexOf('Aprobar')).toBeLessThan(html.indexOf('Verificar'));
   });
   it.each([
-    ['idle', 'Preparar'], ['loading', 'Revisar'], ['signing', 'Aprobar'], ['submitting', 'Verificar'], ['success', 'Verificar'],
+    ['idle', 'Preparar'], ['review', 'Revisar'], ['loading', 'Revisar'], ['signing', 'Aprobar'], ['submitting', 'Verificar'], ['success', 'Verificar'],
   ] as const)('marks %s at the appropriate current step', (status, currentLabel) => {
     const html = renderToStaticMarkup(<PaymentStepper status={status} network="testnet"/>);
     expect(html).toMatch(new RegExp(`<li class="active" aria-current="step"><span>\\d+</span><strong>${currentLabel}</strong></li>`));

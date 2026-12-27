@@ -1,6 +1,7 @@
 import balsepayLogo from './assets/balsepay-logo.webp';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { toggleThemeWithMotion } from './lib/themeTransition';
 import { Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, Bookmark, Check, ChevronDown, Gamepad2, CircleHelp, Clipboard, Copy, CreditCard, Download, Droplets, ExternalLink, Eye, EyeOff, FileText, Fingerprint, Globe2, LayoutDashboard, Link2, LoaderCircle, LockKeyhole, LogOut, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Trash2, TrendingUp, Upload, Wallet, X } from 'lucide-react';
 import type { AssetBalance, InvoiceData, Network, OperationStatus, SplitRecipient, StellarAsset, TxReceipt } from './types/protocol';
 import { TESTNET_EURC, TESTNET_USDC } from './config/assets';
@@ -10,11 +11,12 @@ import { openIncomingPaymentStream, type IncomingPaymentNotice } from './lib/hor
 import BalseOrbit from './BalseOrbit';
 import CommunityPanel from './community/CommunityPanel';
 import SystemIsland from './SystemIsland';
+import { WorkspaceDock, WorkspaceTabs, type MainWorkspace } from './WorkspaceNavigation';
 const AssistantDrawer = lazy(() => import('./assistant/AssistantDrawer'));
 import { splitDraft, type AssistantDraft } from './assistant/assistantData';
 import type { AgentAction, MarketAsset } from './lib/balseAgent';
 import { createInvoiceLink, parseInvoiceLink } from './lib/qrInvoice';
-import { transactionUrl } from './config/networks';
+import { NETWORKS, transactionUrl } from './config/networks';
 import { resolveSplit, validateMemo } from './lib/validators';
 import { summarizePayment } from './lib/paymentPreview';
 import { findDuplicateDestinations } from './lib/duplicateDestinations';
@@ -31,6 +33,8 @@ import { AccountActivity } from './operations/AccountActivity';
 import { QuickLaunch } from './QuickLaunch';
 import { clearLastWallet, readLastWallet, readNetwork, saveLastWallet, saveNetwork } from './lib/session';
 import PaymentStepper from './payments/PaymentStepper';
+import { OnChainEvidence } from './developer/OnChainEvidence';
+import { proposalToPaymentDraft, validatePaymentProposal, type PaymentProposal } from './lib/paymentProposal';
 import { makePaymentTemplate, parsePaymentTemplates, PAYMENT_TEMPLATES_KEY, type PaymentTemplate } from './lib/paymentTemplates';
 import { parsePaymentCsv } from './lib/paymentCsv';
 
@@ -52,6 +56,9 @@ const ProtocolDocs = lazy(() => import('./docs/ProtocolDocs'));
 const GamesHub = lazy(() => import('./games/GamesHub'));
 const WebhookOperations = lazy(() => import('./operations/WebhookOperations'));
 import './style.css';
+import './workspace-navigation.css';
+import './spatial-glass.css';
+import './motion.css';
 import './payment-policy.css';
 import './liquid-glass.css';
 import './terminal.css';
@@ -75,7 +82,7 @@ function initialPaymentPolicies(): Record<string, PaymentPolicy> {
   } catch { return {}; }
 }
 const shortAddress = (value: string) => `${value.slice(0, 6)}...${value.slice(-6)}`;
-const statusText: Record<OperationStatus, string> = { idle: 'Listo para operar', loading: 'Conectando con la red...', signing: 'Esperando firma en Freighter...', submitting: 'Enviando a la red...', success: 'Transacción confirmada', error: 'Revisá el mensaje de error' };
+const statusText: Record<OperationStatus, string> = { idle: 'Listo para operar', review: 'Propuesta cargada para revisar', loading: 'Conectando con la red...', signing: 'Esperando firma en Freighter...', submitting: 'Enviando a la red...', success: 'Transacción confirmada', error: 'Revisá el mensaje de error' };
 function initialHistory(): TxReceipt[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(historyKey) ?? '[]');
@@ -113,12 +120,12 @@ export default function App() {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
     void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {});
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     try { localStorage.setItem('balsepay.theme', theme); } catch { /* The theme still works for this session. */ }
   }, [theme]);
-  const toggleTheme = () => setTheme(current => current === 'light' ? 'dark' : 'light');
+  const toggleTheme = () => toggleThemeWithMotion(theme, setTheme);
   const enter = (target?: string) => {
     setEntered(true);
     if (target) window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 0);
@@ -132,13 +139,19 @@ export default function App() {
 }
 
 function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleTheme: () => void; onExit: () => void }) {
+  const [appBooting, setAppBooting] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAppBooting(false), 420);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [network, setNetwork] = useState<Network>(() => readNetwork(localStorage));
   useEffect(() => { saveNetwork(localStorage, network); }, [network]);
   const [paymentAsset, setPaymentAsset] = useState<StellarAsset>({ type: 'native' });
 
-  const [activePage, setActivePage] = useState<'home' | 'account' | 'market' | 'vault' | 'card' | 'docs' | 'games'>(() => new URL(window.location.href).searchParams.get('market') === '1' ? 'market' : 'home');
+  const [activePage, setActivePage] = useState<'home' | 'community' | 'developer' | 'account' | 'market' | 'vault' | 'card' | 'docs' | 'games'>(() => new URL(window.location.href).searchParams.get('market') === '1' ? 'market' : 'home');
 
   const [address, setAddress] = useState('');
+  const [communitySyncedAt, setCommunitySyncedAt] = useState<Date | null>(null);
   const [lastWallet, setLastWallet] = useState<{ address: string; nickname: string } | null>(() => readLastWallet(localStorage));
   const [networkVerified, setNetworkVerified] = useState(false);
   const [balances, setBalances] = useState<AssetBalance[]>([]);
@@ -317,6 +330,18 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
       setInvoiceLink(createInvoiceLink(invoice, window.location.href));
     } catch (e) { setError(message(e)); }
   }
+  function applySharedProposal(input: PaymentProposal) {
+    try {
+      const proposal = validatePaymentProposal(input);
+      if (proposal.asset.type === 'credit' && proposal.network !== 'testnet') throw new Error('Activos emitidos solo se pueden preparar en Testnet.');
+      if (rows.some(row => row.destination.trim() || row.value.trim()) && !window.confirm('¿Reemplazar el borrador actual con la propuesta firmada? Vas a revisar todos los datos antes de aprobar en Freighter.')) return;
+      const draft = proposalToPaymentDraft(proposal);
+      setNetwork(draft.network); setPaymentAsset(draft.asset); setMode(draft.mode); setTotal(draft.total);
+      setRows(draft.rows); setMemoType(draft.memoType); setMemo(draft.memo);
+      setDuplicateAcknowledgedFor(''); setInvoiceLink(''); setError(''); setStatus('review'); setActivePage('home');
+      window.setTimeout(() => document.getElementById('pagar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo cargar la propuesta.'); }
+  }
   function applyAssistantDraft(draft: AssistantDraft) {
     let asset: StellarAsset;
     if (draft.asset === 'EURC') {
@@ -384,48 +409,36 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
   }
   async function copy(text: string, key: string) { try { await navigator.clipboard.writeText(text); setCopied(key); } catch { setError('No se pudo copiar automáticamente. Seleccioná el texto y copialo manualmente.'); } }
   const disconnect = () => { setLastWallet(null); clearLastWallet(localStorage); setAddress(''); setBalances([]); setBalancesUpdatedAt(null); setIncomingNotice(null); setInvoiceLink(''); setNetworkVerified(false); setError(''); setStatus('idle'); };
-  return <div className="app-shell">
+  const primaryWorkspace: MainWorkspace | null = activePage === 'home' || activePage === 'community' || activePage === 'developer' ? activePage : null;
+  const pageTitle = activePage === 'community' ? 'Comunidad' : activePage === 'developer' ? 'Developer Hub' : activePage === 'home' ? 'Pagos' : activePage === 'account' ? 'Cuenta' : activePage === 'market' ? 'Mercado' : activePage === 'vault' ? 'Bóveda' : activePage === 'card' ? 'Tarjeta virtual' : activePage === 'docs' ? 'Documentación' : 'Minijuegos';
+  return <div className={`app-shell${appBooting ? ' app-booting' : ''}`}>
     <div className="glass-aurora glass-aurora-app" aria-hidden="true"><span/><span/><span/></div>
     <aside className="sidebar">
       <a className="brand" href="#landing-inicio" onClick={onExit} aria-label="BalsePay presentación"><span className="brand-mark"><img src={balsepayLogo} alt=""/></span><span>balse<span>pay</span><small>PROTOCOL</small></span></a>
       <div className="sidebar-label">TU ESPACIO</div>
-      <nav className="sidebar-nav" aria-label="Navegación principal">
-        <a className={activePage === 'account' ? 'nav-active' : ''} href="#cuenta" onClick={event => { event.preventDefault(); setActivePage('account'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Wallet size={18}/> Cuenta {activePage === 'account' && <span className="nav-dot"/>}</a>
-        <a className={activePage === 'home' ? 'nav-active' : ''} href="#inicio" onClick={() => setActivePage('home')}><LayoutDashboard size={18}/> Resumen {activePage === 'home' && <span className="nav-dot"/>}</a>
-        <a className={activePage === 'market' ? 'nav-active' : ''} href="#market-stats" onClick={event => { event.preventDefault(); setActivePage('market'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><TrendingUp size={18}/> Mercado XLM {activePage === 'market' && <span className="nav-dot"/>}</a>
-        <a className={activePage === 'vault' ? 'nav-active' : ''} href="#vault-dashboard" onClick={event => { event.preventDefault(); setActivePage('vault'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><LockKeyhole size={18}/> Bóveda {activePage === 'vault' && <span className="nav-dot"/>}</a>
-        <a className={activePage === 'card' ? 'nav-active' : ''} href="#tarjeta-virtual" onClick={event => { event.preventDefault(); setActivePage('card'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><CreditCard size={18}/> Tarjeta virtual {activePage === 'card' && <span className="nav-dot"/>}</a>
-        <a className={activePage === 'games' ? 'nav-active' : ''} href="#juegos" onClick={event => { event.preventDefault(); setActivePage('games'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Gamepad2 size={18}/> Minijuegos {activePage === 'games' && <span className="nav-dot"/>}</a>
-        <a href="#pagar"><Send size={18}/> Pago al Toque</a>
-        <a href="#cobrar"><QrCode size={18}/> Cobro rápido</a>
-        <a href="#actividad"><Activity size={18}/> Actividad</a>
-      </nav>
+      <WorkspaceDock active={primaryWorkspace} onNavigate={setActivePage}/>
+      <details className="sidebar-more"><summary>Más herramientas <ChevronDown size={14}/></summary><nav className="sidebar-nav" aria-label="Más herramientas">
+        <a className={activePage === 'account' ? 'nav-active' : ''} href="#cuenta" onClick={event => { event.preventDefault(); setActivePage('account'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Wallet size={17}/> Cuenta</a>
+        <a className={activePage === 'market' ? 'nav-active' : ''} href="#market-stats" onClick={event => { event.preventDefault(); setActivePage('market'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><TrendingUp size={17}/> Mercado</a>
+        <a className={activePage === 'vault' ? 'nav-active' : ''} href="#vault-dashboard" onClick={event => { event.preventDefault(); setActivePage('vault'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><LockKeyhole size={17}/> Bóveda</a>
+        <a className={activePage === 'card' ? 'nav-active' : ''} href="#tarjeta-virtual" onClick={event => { event.preventDefault(); setActivePage('card'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><CreditCard size={17}/> Tarjeta virtual</a>
+        <a className={activePage === 'games' ? 'nav-active' : ''} href="#juegos" onClick={event => { event.preventDefault(); setActivePage('games'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Gamepad2 size={17}/> Minijuegos</a>
+        <button type="button" onClick={() => { setActivePage('docs'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><BookOpen size={17}/> Documentación</button>
+      </nav></details>
       <div className="side-bottom"><button className={`side-docs ${activePage === 'docs' ? 'is-active' : ''}`} type="button" onClick={() => { setActivePage('docs'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label="Abrir documentación de BalsePay"><span className="side-docs-icon"><BookOpen size={17}/></span><span className="side-docs-copy"><strong>Documentación</strong><small>Guías, pagos y seguridad</small></span><ArrowUpRight size={15}/></button><div className="side-note"><span className="side-note-icon"><Sparkles size={17}/></span><strong>Simple por diseño.</strong><p>Pagos en Stellar, sin vueltas y en un solo lugar.</p><a href="https://stellar.org" target="_blank" rel="noreferrer">Conocé Stellar <ArrowUpRight size={14}/></a></div><div className="powered"><span className="powered-mark">✳</span> Built on <strong>Stellar</strong></div></div>
     </aside>
     <div className="app-main" id="inicio">
-      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación"><img src={balsepayLogo} alt=""/></button><span>Mi espacio <span className="top-separator">/</span> <strong>{activePage === 'account' ? 'Cuenta' : activePage === 'market' ? 'Mercado' : activePage === 'vault' ? 'Bóveda' : activePage === 'card' ? 'Tarjeta virtual' : activePage === 'docs' ? 'Documentación' : activePage === 'games' ? 'Minijuegos' : 'Resumen'}</strong></span></div><div className="top-actions"><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { const nextNetwork = e.target.value as Network; setNetwork(nextNetwork); if (nextNetwork === 'mainnet') setPaymentAsset({ type: 'native' }); setBalances([]); setBalancesUpdatedAt(null); setIncomingNotice(null); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{network === 'testnet' && <button className="wallet-button testnet-faucet" type="button" onClick={() => handleAgentAction({ type: 'OPEN_FAUCET' })} title="Solicitar XLM de prueba en Friendbot. USDC de prueba requiere una trustline y un emisor Testnet." aria-label="Solicitar XLM de prueba en Friendbot"><Droplets size={16}/><span>Faucet XLM</span></button>}{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : shortAddress(address)}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
-      <nav className="mobile-nav" aria-label="Navegación móvil">
-        <a href="#cuenta" className={activePage === 'account' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('account'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Wallet size={16}/> Cuenta</a>
-        <a href="#inicio" onClick={() => setActivePage('home')}><LayoutDashboard size={16}/> Resumen</a>
-        <a href="#market-stats" className={activePage === 'market' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('market'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><TrendingUp size={16}/> Mercado</a>
-        <a href="#vault-dashboard" className={activePage === 'vault' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('vault'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><LockKeyhole size={16}/> Bóveda</a>
-        <a href="#tarjeta-virtual" className={activePage === 'card' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('card'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><CreditCard size={16}/> Tarjeta</a>
-        <a href="#documentacion" className={activePage === 'docs' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('docs'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><BookOpen size={16}/> Docs</a>
-        <a href="#juegos" className={activePage === 'games' ? 'mobile-nav-active' : ''} onClick={event => { event.preventDefault(); setActivePage('games'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Gamepad2 size={16}/> Juegos</a>
-        <a href="#pagar"><Send size={16}/> Enviar</a>
-        <a href="#cobrar"><QrCode size={16}/> Cobrar</a>
-        <a href="#actividad"><Activity size={16}/> Actividad</a>
-      </nav>
+      <header className="topbar"><div className="top-title"><button className="mobile-brand" onClick={onExit} aria-label="Volver a la presentación" title="Volver a la presentación"><img src={balsepayLogo} alt=""/></button><span>Workspace <span className="top-separator">/</span> <strong>{pageTitle}</strong></span></div><div className="top-actions"><span className="top-telemetry"><span className={`network-dot ${network}`}/><strong>Stellar {network === 'testnet' ? 'Testnet' : 'Mainnet'}</strong><small>{communitySyncedAt ? `Feed · ${communitySyncedAt.toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit'})}` : 'Feed · cada 8 s'}</small></span><ThemeToggle theme={theme} onToggle={onToggleTheme}/><label className="network-select"><span className={`network-dot ${network}`}/><span className="sr-only">Seleccionar red</span><select value={network} disabled={busy} onChange={e => { const nextNetwork = e.target.value as Network; setNetwork(nextNetwork); if (nextNetwork === 'mainnet') setPaymentAsset({ type: 'native' }); setBalances([]); setBalancesUpdatedAt(null); setIncomingNotice(null); setNetworkVerified(false); setInvoiceLink(''); }}><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select><ChevronDown size={14}/></label>{network === 'testnet' && <button className="wallet-button testnet-faucet" type="button" onClick={() => handleAgentAction({ type: 'OPEN_FAUCET' })} title="Solicitar XLM de prueba en Friendbot. USDC de prueba requiere una trustline y un emisor Testnet." aria-label="Solicitar XLM de prueba en Friendbot"><Droplets size={16}/><span>Faucet XLM</span></button>}{address ? <button className="wallet-button connected" onClick={() => void copy(address, 'address')} title={address}>{copied === 'address' ? <Check size={16}/> : <Wallet size={16}/>}<span>{copied === 'address' ? 'Copiada' : `${shortAddress(address)}${nativeBalance ? ` · ${nativeBalance.balance.replace(/\.0+$/, '')} XLM` : ''}`}</span></button> : <button className="wallet-button" disabled={busy} onClick={() => void connect()}><Wallet size={16}/><span>Conectar wallet</span></button>}</div></header>
+      <WorkspaceTabs active={primaryWorkspace} onNavigate={setActivePage}/>
+
       {activePage === 'home' && <div className="mobile-action-bar" aria-label="Acciones rápidas"><a href="#pagar"><Send size={16}/> Enviar XLM</a><a href="#cobrar"><QrCode size={16}/> Cobrar QR</a></div>}
-      <main className={`content ${activePage === 'market' ? 'market-page-content' : ''} ${activePage === 'vault' ? 'vault-page-content' : activePage === 'docs' ? 'docs-page-content' : ''}`} id="contenido-principal">
+      <main key={activePage} className={`content workspace-page-transition ${activePage === 'market' ? 'market-page-content' : ''} ${activePage === 'vault' ? 'vault-page-content' : activePage === 'docs' ? 'docs-page-content' : ''}`} id="contenido-principal">
         {incomingNotice && <div className="alert notice" role="status"><Activity size={18}/><span>{incomingNotice.text} Detectado en el stream de Horizon. <a href={transactionUrl(network, incomingNotice.hash)} target="_blank" rel="noreferrer">Ver hash en explorador</a>; confirmá detalles antes de considerar liquidado el pago.</span><button className="icon-button" aria-label="Cerrar aviso de pago recibido" onClick={() => setIncomingNotice(null)}><X size={16}/></button></div>}
-        <div className="alert warning network-limits"><span><strong>{network === 'testnet' ? 'Testnet: ' : 'Red seleccionada: '}</strong>{network === 'testnet' ? 'XLM de prueba puede solicitarse a Friendbot, sujeto a disponibilidad y límites del servicio; la red puede tener latencia o reinicios y sus fondos no tienen valor real.' : 'Mainnet usa activos reales; revisá cada operación antes de firmar.'} La bóveda Soroban de este proyecto es experimental y no debe considerarse desplegada ni auditada sin dirección y evidencia verificables; los pagos comunes no implican uso de ese contrato.</span></div>
+        {activePage === 'home' && <div className="alert warning network-limits"><span><strong>{network === 'testnet' ? 'Testnet: ' : 'Red seleccionada: '}</strong>{network === 'testnet' ? 'XLM de prueba puede solicitarse a Friendbot, sujeto a disponibilidad y límites del servicio; la red puede tener latencia o reinicios y sus fondos no tienen valor real.' : 'Mainnet usa activos reales; revisá cada operación antes de firmar.'} La bóveda Soroban es experimental; los pagos comunes no implican uso de ese contrato.</span></div>}
         {!address && lastWallet && <div className="alert notice last-wallet"><span>Última cuenta usada: {shortAddress(lastWallet.address)}{lastWallet.nickname ? ` / @${lastWallet.nickname}` : ''} — Haz clic para reconectar Freighter.</span><button type="button" onClick={() => void connect()}>Reconectar</button><button type="button" onClick={() => { setLastWallet(null); clearLastWallet(localStorage); }}>Cerrar sesión</button></div>}
-        {activePage === 'home' && <CommunityPanel address={address} network={network} onNickname={nickname => { if (!address) return; const next = { address, nickname }; setLastWallet(next); saveLastWallet(localStorage, next); }}/>}
+        {activePage === 'community' ? <section className="community-workspace"><div className="welcome"><div><div className="eyebrow"><span/> SALA DE COORDINACIÓN</div><h1>Comunidad<span>.</span></h1><p>Coordiná pagos con propuestas firmadas por wallets Stellar.</p></div></div><CommunityPanel address={address} network={network} onLoadProposal={applySharedProposal} onFeedSync={setCommunitySyncedAt} onNickname={nickname => { if (!address) return; const next = { address, nickname }; setLastWallet(next); saveLastWallet(localStorage, next); }}/></section> : activePage === 'developer' ? <section className="developer-workspace"><div className="welcome"><div><div className="eyebrow"><span/> TRANSPARENCIA TÉCNICA</div><h1>Developer Hub<span>.</span></h1><p>Estado de red, contrato experimental, firmas y recursos de diagnóstico.</p></div></div><OnChainEvidence/><div className="alert warning network-limits"><span><strong>{network === 'testnet' ? 'Stellar Testnet: ' : 'Mainnet seleccionada: '}</strong>{network === 'testnet' ? 'Red de pruebas; sus activos no tienen valor real. Friendbot solo entrega XLM de prueba, sujeto a límites y disponibilidad; la red puede tener latencia o reinicios.' : 'Red principal; las operaciones usan activos reales. Revisá cada operación antes de firmar.'}</span></div><section className="developer-contract-summary"><div><span className="eyebrow">SOROBAN VAULT · EXPERIMENTAL</span><h2>Estado del contrato</h2><p>No auditado. Este workspace no debe tratarse como desplegado sin una dirección y evidencia verificables.</p></div>{/^C[A-Z2-7]{55}$/.test((import.meta.env.VITE_SOROBAN_CONTRACT_ID ?? import.meta.env.VITE_BALSEPAY_VAULT_TESTNET_ID ?? '').trim()) ? <a href={`${NETWORKS.testnet.explorer}/contract/${(import.meta.env.VITE_SOROBAN_CONTRACT_ID ?? import.meta.env.VITE_BALSEPAY_VAULT_TESTNET_ID ?? '').trim()}`} target="_blank" rel="noreferrer">Ver ID configurado en Stellar Expert <ExternalLink size={15}/></a> : <span className="developer-unconfigured">Sin Contract ID verificado configurado</span>}</section><section className="developer-links"><strong>Firmas y recursos</strong><span>La comunidad verifica mensajes con SEP-53; cada propuesta se carga como borrador que requiere revisión.</span><div><a href="https://github.com/ACTECNICAL66/BalsePay-Protocol" target="_blank" rel="noreferrer">Repositorio <ExternalLink size={14}/></a><a href="https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md" target="_blank" rel="noreferrer">SEP-53 <ExternalLink size={14}/></a><a href="https://github.com/ACTECNICAL66/BalsePay-Protocol/blob/main/docs/DEPLOYMENT_TXS.md" target="_blank" rel="noreferrer">Evidencia y límites <ExternalLink size={14}/></a></div></section><DeveloperHub network={network} address={address} networkVerified={networkVerified}/></section> : activePage === 'account' ? <AccountPortfolio address={address} network={network} balances={balances} marketAssets={marketAssets} busy={busy} refreshedAt={balancesUpdatedAt} onRefresh={() => { if (address) void import('./lib/wallet').then(({ getBalances }) => getBalances(network, address)).then(nextBalances => { setBalances(nextBalances); setBalancesUpdatedAt(new Date()); }).catch(e => setError(message(e))); }} onSend={asset => { if (asset.type === 'credit' && network !== 'testnet') { setError('Los activos emitidos solo se pueden preparar en Testnet.'); return; } setPaymentAsset(asset); setActivePage('home'); window.setTimeout(() => document.getElementById('pagar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }} onExchange={() => setActivePage('market')}/> : activePage === 'games' ? <GamesHub/> : activePage === 'market' ? <MarketStats network={network} onBack={() => setActivePage('home')} onVault={() => setActivePage('vault')} onReceipt={saveReceipt} onCoinsLoaded={keepMarketAssets} onPaymentAction={(action, asset) => { if (asset.type === 'credit' && network !== 'testnet') { setError('El activo emitido está disponible solo en Testnet.'); return; } setPaymentAsset(asset); setInvoiceLink(''); setActivePage('home'); window.setTimeout(() => document.getElementById(action === 'pay' ? 'pagar' : 'cobrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network} xlmBalance={nativeBalance?.balance}/> : activePage === 'card' ? <VirtualCard/> : activePage === 'docs' ? <ProtocolDocs/> : <>
 
-        {activePage === 'account' ? <AccountPortfolio address={address} network={network} balances={balances} marketAssets={marketAssets} busy={busy} refreshedAt={balancesUpdatedAt} onRefresh={() => { if (address) void import('./lib/wallet').then(({ getBalances }) => getBalances(network, address)).then(nextBalances => { setBalances(nextBalances); setBalancesUpdatedAt(new Date()); }).catch(e => setError(message(e))); }} onSend={asset => { if (asset.type === 'credit' && network !== 'testnet') { setError('Los activos emitidos solo se pueden preparar en Testnet.'); return; } setPaymentAsset(asset); setActivePage('home'); window.setTimeout(() => document.getElementById('pagar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }} onExchange={() => setActivePage('market')}/> : activePage === 'games' ? <GamesHub/> : activePage === 'market' ? <MarketStats network={network} onBack={() => setActivePage('home')} onVault={() => setActivePage('vault')} onReceipt={saveReceipt} onCoinsLoaded={keepMarketAssets} onPaymentAction={(action, asset) => { if (asset.type === 'credit' && network !== 'testnet') { setError('El activo emitido está disponible solo en Testnet.'); return; } setPaymentAsset(asset); setInvoiceLink(''); setActivePage('home'); window.setTimeout(() => document.getElementById(action === 'pay' ? 'pagar' : 'cobrar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0); }}/> : activePage === 'vault' ? <VaultDashboard address={address} network={network} xlmBalance={nativeBalance?.balance}/> : activePage === 'card' ? <VirtualCard/> : activePage === 'docs' ? <ProtocolDocs/> : <>
-
-        <FirstUseGuide onConnect={() => void connect()}/>
+        <FirstUseGuide network={network} address={address} onConnect={() => void connect()} onFundTestnet={() => handleAgentAction({ type: 'OPEN_FAUCET' })}/>
         <div className="welcome"><div><div className="eyebrow"><span/> TU PANEL DE PAGOS</div><h1>Tu dinero, en movimiento<span>.</span></h1><p>Enviá, dividí y cobrá sin complicaciones.</p></div><div className="welcome-tag"><ShieldCheck size={16}/> Diseñado para Stellar</div></div>
         <QuickLaunch onAction={action => { if (action === 'account') { setActivePage('account'); window.scrollTo({ top: 0, behavior: 'smooth' }); } else { document.getElementById(action === 'pay' ? 'pagar' : action === 'request' ? 'cobrar' : 'actividad')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }}/>
         {network === 'mainnet' && <div className="alert warning" role="alert"><ShieldCheck size={19}/><span><strong>Estás en Mainnet.</strong> Las operaciones usan activos reales. Revisá cada detalle antes de firmar.</span></div>}
@@ -475,7 +488,6 @@ function Dashboard({ theme, onToggleTheme, onExit }: { theme: Theme; onToggleThe
             <div className="panel-foot"><ShieldCheck size={14}/><span>El link no mueve fondos automáticamente.</span></div></section>
           </div></div></div>
         <section className="activity-section" id="actividad"><div className="activity-heading"><div><div className="eyebrow muted">SIEMPRE AL TANTO</div><h2>Actividad de tu cuenta</h2><p>Consultas de red e historial guardado, claramente separados.</p></div><span className="history-label"><span/> RED + DISPOSITIVO</span></div><AccountActivity address={address} network={network}/><div className="activity-heading activity-local-heading"><div><div className="eyebrow muted">EN ESTE NAVEGADOR</div><h3>Recibos locales</h3><p>Recibos guardados en este dispositivo, no un índice completo de la red.</p></div><span className="history-label"><span/> HISTORIAL LOCAL</span></div><div className="activity-card">{visibleHistory.length === 0 ? <div className="empty-activity"><span><Activity size={21}/></span><div><strong>Todavía no hay movimientos</strong><p>Cuando hagas una transacción, aparecerá acá.</p></div><a href="#pagar">Hacer un pago <ArrowRight size={15}/></a></div> : <ul className="history">{visibleHistory.map(r => <li key={`${r.network}:${r.hash}`}><span className="history-icon"><ArrowUpRight size={18}/></span><div className="history-info"><strong>{r.summary}</strong><span>{new Date(r.timestamp).toLocaleString('es-AR')}{r.ledger !== undefined ? ` · Ledger ${r.ledger}` : ''}</span><span className="history-hash" title={r.hash}>Hash: {shortAddress(r.hash)}</span></div><span className={`tx-status ${r.status}`}>{r.status === 'success' ? 'Confirmada' : r.status === 'pending' ? 'Pendiente' : 'Fallida'}</span><button className="copy-hash" type="button" onClick={() => void copy(r.hash, `hash:${r.hash}`)} aria-label={`Copiar hash ${r.hash}`} title="Copiar hash">{copied === `hash:${r.hash}` ? <Check size={17}/> : <Copy size={17}/>}</button><a href={`/?receipt=${encodeURIComponent(r.hash)}&network=${r.network}`} aria-label={`Abrir recibo imprimible de ${r.hash}`} title="Ver recibo y guardar PDF"><FileText size={17}/></a>{r.type === 'split_payment' && <button className="copy-hash" type="button" onClick={() => downloadBatchReceiptCsv(r)} aria-label={`Descargar CSV del lote ${r.hash}`} title="Descargar recibo de lote CSV"><Download size={17}/></button>}<a href={transactionUrl(r.network, r.hash)} target="_blank" rel="noreferrer" aria-label={`Ver transacción ${r.hash} en Stellar Expert`} title="Abrir en Stellar Expert"><ExternalLink size={17}/></a></li>)}</ul>}</div><p className="activity-disclaimer">Guardado en este navegador. Si una transacción queda pendiente, verificá el hash antes de reintentar.</p></section>
-        <details className="developer-tools-disclosure" id="developer"><summary><span><strong>Herramientas para desarrolladores</strong><small>SEP-7, API y utilidades avanzadas</small></span><ChevronDown size={17}/></summary><div className="developer-tools-content"><DeveloperHub network={network} address={address} networkVerified={networkVerified}/></div></details>
         </>}
         <footer><span>© BalsePay Protocol <span className="footer-dot">·</span> Hecho para mover ideas.</span><span><Globe2 size={14}/> Stellar {network === 'testnet' ? 'Testnet' : 'Mainnet'} <span className="footer-dot">·</span> {busy && <LoaderCircle className="spin" size={14}/>} {statusText[status]}</span></footer>
         <p className="scope-note">Bóvedas Soroban aún no disponibles. Probá primero en Testnet. <a href="https://www.freighter.app/" target="_blank" rel="noreferrer">¿Necesitás Freighter? <ExternalLink size={12}/></a></p>

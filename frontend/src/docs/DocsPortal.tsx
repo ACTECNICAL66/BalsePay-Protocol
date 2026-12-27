@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, FileText } from 'lucide-react';
 import balsepayLogo from '../assets/balsepay-logo.webp';
 import { ThemeToggle } from '../ThemeToggle';
 import type { Theme } from '../ThemeToggle';
+import { toggleThemeWithMotion } from '../lib/themeTransition';
 import ProtocolDocs from './ProtocolDocs';
 import './docs-portal.css';
 
@@ -12,7 +13,7 @@ function savedTheme(): Theme {
 }
 export default function DocsPortal() {
   const [theme, setTheme] = useState<Theme>(savedTheme);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     try { localStorage.setItem('balsepay.theme', theme); } catch { /* The theme remains active for this visit. */ }
@@ -21,7 +22,7 @@ export default function DocsPortal() {
     <header className="docs-topbar">
       <a className="docs-brand" href="/" aria-label="BalsePay, volver al inicio"><img src={balsepayLogo} alt=""/><span>balse<span>pay</span><small>PROTOCOL</small></span></a>
       <div className="docs-breadcrumb"><FileText size={15}/><span>Documentación</span><span className="docs-slash">/</span><strong>Guía de producto</strong></div>
-      <div className="docs-top-actions"><ThemeToggle theme={theme} onToggle={() => setTheme(value => value === 'light' ? 'dark' : 'light')}/><a className="docs-app-link" href="/?app=1">Abrir aplicación <ArrowUpRight size={15}/></a></div>
+      <div className="docs-top-actions"><ThemeToggle theme={theme} onToggle={() => toggleThemeWithMotion(theme, setTheme)}/><a className="docs-app-link" href="/?app=1">Abrir aplicación <ArrowUpRight size={15}/></a></div>
     </header>
     <div className="docs-mobile-back"><a href="/"><ArrowLeft size={15}/> Volver al sitio</a></div>
     <main className="docs-main"><ProtocolDocs/></main>

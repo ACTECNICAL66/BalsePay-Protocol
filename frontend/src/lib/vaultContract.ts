@@ -4,7 +4,9 @@ import type { OperationStatus, TransactionType, TxReceipt, TxReceiptDetails } fr
 import { NETWORKS, transactionUrl } from '../config/networks';
 import { checkWallet, signXdr } from './wallet';
 
-const CONTRACT_ID = import.meta.env.VITE_BALSEPAY_VAULT_TESTNET_ID?.trim() ?? '';
+// VITE_SOROBAN_CONTRACT_ID is the canonical deployment override; retain the legacy
+// variable as a compatibility fallback for existing Testnet builds.
+const CONTRACT_ID = (import.meta.env.VITE_SOROBAN_CONTRACT_ID ?? import.meta.env.VITE_BALSEPAY_VAULT_TESTNET_ID ?? '').trim();
 const TOKEN_ID = import.meta.env.VITE_BALSEPAY_TESTNET_USDC_SAC_ID?.trim() ?? '';
 const U64_MAX = (1n << 64n) - 1n;
 const I128_MAX = (1n << 127n) - 1n;

@@ -1,18 +1,20 @@
 import { createServer } from 'node:http';
 import { createHash, createHmac, timingSafeEqual, randomBytes, randomUUID } from 'node:crypto';
 import { Keypair } from '@stellar/stellar-sdk';
+import { canonicalPaymentProposal, signedProposalMessage } from './paymentProposal.js';
 import { checkoutData, newPayment } from './payment.js';
 import { verifyTestnetPayment, normalizeHash, VerificationMismatch, HorizonUnavailable } from './horizon.js';
 import { assistantLimited, createAssistantReply } from './assistant.js';
 const digest = value => createHash('sha256').update(value).digest();
 const BODY_LIMIT = 4096;
+const COMMUNITY_BODY_LIMIT = 32_768;
 function json(res, status, body, headers = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
   res.end(JSON.stringify(body));
 }
-async function readJson(req) {
+async function readJson(req, limit = BODY_LIMIT) {
   const chunks = []; let size = 0;
-  for await (const chunk of req) { size += chunk.length; if (size > BODY_LIMIT) throw new Error('Request too large.'); chunks.push(chunk); }
+  for await (const chunk of req) { size += chunk.length; if (size > limit) throw new Error('Request too large.'); chunks.push(chunk); }
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
 }
 export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnabled = false, idempotencySecret = null, assistantOptions = {}, communityOrigin = null }) {
@@ -38,11 +40,11 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
     chatChallenges.set(nonce, { address, action, expiresAt: now + 120_000 });
     return nonce;
   }
-  function verifyChatSignature(body, action, payload) {
+  function verifyChatSignature(body, action, payload, proposal = null) {
     if (!body || !validPublicKey(body.address) || typeof body.nonce !== 'string' || typeof body.signature !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.signature)) return false;
     const challenge = chatChallenges.get(body.nonce);
     if (!challenge || challenge.expiresAt <= Date.now() || challenge.address !== body.address || challenge.action !== action) return false;
-    const message = `BalsePay Community v1\n${body.nonce}\n${body.address}\n${action}\n${payload}`;
+    const message = proposal ? signedProposalMessage(body.nonce, body.address, payload, proposal) : `BalsePay Community v1\n${body.nonce}\n${body.address}\n${action}\n${payload}`;
     try {
       const signature = Buffer.from(body.signature, 'base64');
       if (signature.length !== 64 || !Keypair.fromPublicKey(body.address).verifyMessage(message, signature)) return false;
@@ -88,7 +90,7 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
       if (req.method === 'GET' && url.pathname === '/api/chat' && !url.search) return json(res, 200, { messages: store.listCommunityMessages() });
       if (req.method === 'POST' && (url.pathname === '/api/profile' || url.pathname === '/api/chat') && !url.search) {
         if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) return json(res, 415, { error: 'Expected application/json.' });
-        let body; try { body = await readJson(req); } catch { return json(res, 400, { error: 'Invalid request.' }); }
+        let body; try { body = await readJson(req, url.pathname === '/api/chat' ? COMMUNITY_BODY_LIMIT : BODY_LIMIT); } catch { return json(res, 400, { error: 'Invalid request.' }); }
         if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { error: 'Invalid request.' });
         if (url.pathname === '/api/profile') {
           const nickname = typeof body.nickname === 'string' ? body.nickname.trim() : '';
@@ -100,11 +102,16 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
           catch { return json(res, 409, { error: 'Nickname is already in use.' }); }
         }
         const content = typeof body.content === 'string' ? body.content.trim().replace(/[\u0000-\u001f\u007f]/g, '') : '';
-        if (!content || [...content].length > 280 || Object.keys(body).some(key => !['address', 'nonce', 'signature', 'content'].includes(key))) return json(res, 400, { error: 'Message must contain 1–280 characters.' });
-        const messageAuth = verifyChatSignature(body, 'message', content);
+        if (!content || [...content].length > 280 || Object.keys(body).some(key => !['address', 'nonce', 'signature', 'content', 'paymentProposal'].includes(key))) return json(res, 400, { error: 'Message must contain 1–280 characters.' });
+        let paymentProposal;
+        if (Object.hasOwn(body, 'paymentProposal')) {
+          try { paymentProposal = canonicalPaymentProposal(body.paymentProposal); }
+          catch (error) { return json(res, 400, { error: error instanceof Error ? error.message : 'Invalid payment proposal.' }); }
+        }
+        const messageAuth = verifyChatSignature(body, 'message', content, paymentProposal);
         if (messageAuth === 'limited') return json(res, 429, { error: 'Community write limit reached; retry in one minute.' });
         if (!messageAuth) return json(res, 401, { error: 'Invalid, expired, or replayed wallet signature.' });
-        const message = { id: randomUUID(), senderPublicKey: body.address, content, createdAt: new Date().toISOString() };
+        const message = { id: randomUUID(), senderPublicKey: body.address, content, paymentProposal: paymentProposal ?? null, createdAt: new Date().toISOString() };
         store.addCommunityMessage(message); return json(res, 201, { ...message, nickname: store.getProfile(body.address)?.nickname ?? `${body.address.slice(0, 5)}…${body.address.slice(-4)}` });
       }
       if (req.method === 'GET' && url.pathname === '/api/v1/auth-context' && !url.search) {

@@ -1,54 +1,124 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:05.300
-Hola, esto es BalsePay: una aplicación para enviar
-y solicitar pagos en Stellar.
+00:00:00.000 --> 00:00:07.270
+BalsePay Protocol es un espacio para explorar pagos y coordinación sobre Stellar, con la persona siempre al mando
 
-00:00:05.300 --> 00:00:10.500
-La propuesta reúne herramientas de pago
-en una interfaz sencilla,
+00:00:07.270 --> 00:00:14.541
+de la firma. Esta presentación recorre las áreas principales de la aplicación y explica qué hace cada una,
 
-00:00:10.500 --> 00:00:16.380
-pensada para acompañarte desde el primer paso
-hasta la revisión de una operación.
+00:00:14.541 --> 00:00:18.176
+sin confundir una demostración visual con una transacción real.
 
-00:00:16.380 --> 00:00:22.800
-En la pantalla principal podés explorar el envío
-a varias cuentas, crear una solicitud de cobro
+00:00:18.176 --> 00:00:25.447
+La portada de vidrio líquido introduce una idea simple: reunir herramientas útiles en una experiencia clara. Desde el
 
-00:00:22.800 --> 00:00:26.300
-y conectar tu billetera Freighter.
+00:00:25.447 --> 00:00:32.717
+espacio de trabajo podés moverte entre Pagos, Comunidad y Developer Hub. El encabezado mantiene visible la red elegida,
 
-00:00:26.300 --> 00:00:32.150
-BalsePay trabaja con dos redes: Testnet para pruebas
-y Mainnet para operaciones reales.
+00:00:32.717 --> 00:00:39.987
+el estado del feed y la conexión de tu billetera. La navegación también incluye herramientas de cuenta, mercado,
 
-00:00:32.150 --> 00:00:37.300
-En el panel elegimos Testnet. El estado indica que
-la billetera todavía no está conectada.
+00:00:39.987 --> 00:00:41.199
+bóveda y documentación.
 
-00:00:37.300 --> 00:00:47.550
-La aplicación te invita a verificar la red de Freighter
-y a revisar cada operación antes de autorizarla.
+00:00:41.199 --> 00:00:48.470
+Testnet es una red de pruebas: sus XLM no tienen valor real y puede haber demoras, reinicios o
 
-00:00:47.550 --> 00:00:52.800
-En Pago al Toque podemos agregar destinatarios
-y repartir un monto.
+00:00:48.470 --> 00:00:55.740
+indisponibilidad. Friendbot es un faucet para obtener XLM de prueba, sujeto a sus límites. Mainnet, en cambio, usa
 
-00:00:52.800 --> 00:00:59.400
-Este formulario usa datos de ejemplo: muestra cómo se
-prepara el pago y calcula el total, sin incluir la comisión.
+00:00:55.740 --> 00:01:01.799
+activos reales. Antes de firmar, mirá qué red muestra la aplicación y cuál confirma Freighter.
 
-00:00:59.400 --> 00:01:05.270
-Aquí no se firma ni se envía ninguna transacción.
+00:01:01.799 --> 00:01:09.069
+En Pagos, conectás Freighter cuando elegís hacerlo. La aplicación consulta la cuenta y sus saldos para ayudarte a
 
-00:01:05.270 --> 00:01:12.500
-También podés preparar una solicitud de cobro para
-compartir por enlace o código QR una vez conectada la billetera.
+00:01:09.069 --> 00:01:16.340
+preparar una operación. También podés organizar pagos a varios destinatarios, preparar una solicitud de cobro y compartirla mediante
 
-00:01:12.500 --> 00:01:20.200
-Esta es una demostración de la interfaz: la transacción real
-y su comprobante en Stellar siguen pendientes.
+00:01:16.340 --> 00:01:23.610
+un enlace o un código QR. El formulario es una propuesta de operación: por sí solo no mueve
 
-00:01:20.200 --> 00:01:24.640
-BalsePay: tu dinero, a tu ritmo.
+00:01:23.610 --> 00:01:24.014
+fondos.
+
+00:01:24.014 --> 00:01:31.284
+Cuando preparás un pago, revisá la red, el activo, cada dirección, los importes, el memo y el total.
+
+00:01:31.284 --> 00:01:38.555
+Los activos emitidos pueden requerir una trustline. Una dirección mal copiada o una red incorrecta puede cambiar el
+
+00:01:38.555 --> 00:01:42.190
+resultado; por eso conviene detenerse y comprobar el resumen.
+
+00:01:42.190 --> 00:01:49.460
+Freighter es quien muestra la solicitud de firma. Leé sus detalles y aprobá solo si coinciden con lo
+
+00:01:49.460 --> 00:01:56.731
+que querés hacer. BalsePay no debería pedirte una frase semilla ni una clave privada. Desconectarte de BalsePay limpia
+
+00:01:56.731 --> 00:02:04.001
+el estado local, pero no revoca automáticamente el permiso que Freighter ya concedió. Para volver a conectar, iniciá
+
+00:02:04.001 --> 00:02:06.425
+una acción explícita en la extensión.
+
+00:02:06.425 --> 00:02:13.695
+La Comunidad es pública y usa la API para sincronizar mensajes; no es un chat privado ni instantáneo.
+
+00:02:13.695 --> 00:02:20.966
+Podés registrar un apodo con tu wallet y firmar mensajes usando SEP-53. La firma vincula el mensaje con
+
+00:02:20.966 --> 00:02:27.428
+una cuenta, pero no demuestra que su contenido sea verdadero o seguro. No publiques información sensible.
+
+00:02:27.428 --> 00:02:34.699
+Las propuestas de pago se presentan como datos para revisar. Al elegir una, BalsePay valida sus campos y
+
+00:02:34.699 --> 00:02:41.969
+puede cargar un borrador en Pagos. Antes de continuar, revisá destinatarios, activo, cantidades, red y memo. La selección
+
+00:02:41.969 --> 00:02:49.240
+de una propuesta no firma ni envía nada: la aprobación en Freighter sigue siendo un paso separado, bajo
+
+00:02:49.240 --> 00:02:50.047
+tu control.
+
+00:02:50.047 --> 00:02:57.318
+El Developer Hub reúne referencias para explorar la configuración de Stellar y Soroban. Que aparezca un identificador configurado
+
+00:02:57.318 --> 00:03:04.588
+no demuestra que un contrato esté desplegado, verificado o auditado. La bóveda se presenta como experimental; no la
+
+00:03:04.588 --> 00:03:11.859
+tratamos como lista para Mainnet. Las tarjetas de red, firmas y herramientas sirven para orientarte, no para prometer
+
+00:03:11.859 --> 00:03:14.282
+garantías que todavía no se verificaron.
+
+00:03:14.282 --> 00:03:21.553
+Después de una operación real, verificá el resultado en la aplicación y contrastá el hash en un explorador
+
+00:03:21.553 --> 00:03:28.823
+de Stellar de la misma red. Un borrador, una solicitud de firma o un mensaje comunitario no son
+
+00:03:28.823 --> 00:03:36.093
+prueba de liquidación. Si no hay un hash nuevo de la sesión, no lo presentes como una transacción
+
+00:03:36.093 --> 00:03:36.901
+recién realizada.
+
+00:03:36.901 --> 00:03:44.172
+Esta pieza es un recorrido visual narrado, no una captura continua de Freighter ni evidencia de una transferencia.
+
+00:03:44.172 --> 00:03:51.442
+Las pantallas y diagramas explican el producto; no afirman que se haya completado un pago. Para probar el
+
+00:03:51.442 --> 00:03:57.097
+flujo real, usá Testnet, verificá la wallet y revisá cada detalle antes de aprobar.
+
+00:03:57.097 --> 00:04:04.367
+BalsePay Protocol: pagos, coordinación y herramientas para Stellar, con transparencia sobre los límites y con la decisión final
+
+00:04:04.367 --> 00:04:10.830
+en tus manos. Explorá a tu ritmo, verificá cada dato y firmá solo lo que entendés.

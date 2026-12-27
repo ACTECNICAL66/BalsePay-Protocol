@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { Keypair } from '@stellar/stellar-sdk';
 import { openStore } from '../src/store.js';
 import { makeServer } from '../src/server.js';
+import { canonicalPaymentProposal, signedProposalMessage } from '../src/paymentProposal.js';
 
 const key = 'community-test-key-'.repeat(2);
 const alice = Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(21));
@@ -29,6 +30,11 @@ describe('wallet-authenticated community endpoints', () => {
     const signature = Buffer.from(wallet.signMessage(baseMessage(nonce, wallet.publicKey(), action, payload))).toString('base64');
     return { address: wallet.publicKey(), nonce, signature };
   }
+  async function signedProposalBody(wallet, content, paymentProposal) {
+    const nonce = await challenge(wallet, 'message');
+    const signature = Buffer.from(wallet.signMessage(signedProposalMessage(nonce, wallet.publicKey(), content, paymentProposal))).toString('base64');
+    return { address: wallet.publicKey(), nonce, signature };
+  }
   it('accepts valid signatures, rejects invalid signatures and prevents replay', async () => {
     const valid = await signedBody(alice, 'profile', 'Alice01');
     const wrong = await signedBody(bob, 'profile', 'Other01');
@@ -50,6 +56,41 @@ describe('wallet-authenticated community endpoints', () => {
     assert.equal(sent.status, 201); const messages = await (await fetch(`${base}/api/chat`)).json();
     assert.equal(messages.messages.length, 1); assert.equal(messages.messages[0].content, payload);
     assert.equal(messages.messages[0].nickname, `${bob.publicKey().slice(0, 5)}…${bob.publicKey().slice(-4)}`);
+  });
+  it('stores proposals only when their canonical payload is covered by a valid SEP-53 signature', async () => {
+    const content = 'Propuesta del equipo para hoy';
+    const proposal = { version: 1, network: 'testnet', asset: { type: 'native' }, memo: { type: 'text', value: 'Equipo 7' }, recipients: [
+      { destination: alice.publicKey(), amount: '1.2500000' }, { destination: bob.publicKey(), amount: '2' },
+    ] };
+    const canonical = canonicalPaymentProposal(proposal);
+    const auth = await signedProposalBody(alice, content, canonical);
+    const tampered = { ...canonical, recipients: [{ ...canonical.recipients[0], amount: '99' }, canonical.recipients[1]] };
+    const post = body => fetch(`${base}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth, content, paymentProposal: body }) });
+    assert.equal((await post(tampered)).status, 401);
+    const created = await post(proposal); assert.equal(created.status, 201);
+    const stored = (await created.json()).paymentProposal;
+    assert.deepEqual(stored.recipients.map(row => row.amount), ['1.25', '2']);
+    assert.equal(stored.memo.value, 'Equipo 7'); assert.equal(stored.network, 'testnet');
+    const listed = await (await fetch(`${base}/api/chat`)).json();
+    assert.deepEqual(listed.messages.at(-1).paymentProposal, stored);
+    assert.equal((await post(proposal)).status, 401);
+  });
+  it('rejects malformed proposal recipients, amounts, assets and memos before persistence', async () => {
+    const baseProposal = { version: 1, network: 'testnet', asset: { type: 'native' }, memo: { type: 'none' }, recipients: [{ destination: alice.publicKey(), amount: '1' }] };
+    const priorCount = (await (await fetch(`${base}/api/chat`)).json()).messages.length;
+    for (const proposal of [
+      { ...baseProposal, recipients: [{ destination: 'Ginvalid', amount: '1' }] },
+      { ...baseProposal, recipients: [{ destination: alice.publicKey(), amount: '0' }] },
+      { ...baseProposal, recipients: [{ destination: alice.publicKey(), amount: '1e4' }] },
+      { ...baseProposal, asset: { type: 'credit', code: 'XLM', issuer: 'bad' } },
+      { ...baseProposal, memo: { type: 'text', value: 'x'.repeat(29) } },
+      { ...baseProposal, recipients: Array.from({ length: 101 }, () => ({ destination: alice.publicKey(), amount: '1' })) },
+    ]) {
+      const content = 'Please review'; const auth = await signedProposalBody(alice, content, baseProposal);
+      const response = await fetch(`${base}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth, content, paymentProposal: proposal }) });
+      assert.equal(response.status, 400);
+    }
+    assert.equal((await (await fetch(`${base}/api/chat`)).json()).messages.length, priorCount);
   });
   it('restricts configured cross-origin access and supports a JSON preflight', async () => {
     const allowed = await fetch(`${base}/api/chat`, { headers: { Origin: 'https://app.example' } });

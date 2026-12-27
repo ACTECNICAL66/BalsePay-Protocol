@@ -1,0 +1,141 @@
+/* Short, directional motion for the app shell, workspace changes, and theme switch. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell.app-booting > .sidebar {
+    animation: balse-boot-in 260ms cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  .app-shell.app-booting .topbar {
+    animation: balse-boot-in 260ms cubic-bezier(.16, 1, .3, 1) 45ms both;
+  }
+
+  .app-shell.app-booting > .app-main > .workspace-tabs {
+    animation: balse-boot-in 260ms cubic-bezier(.16, 1, .3, 1) 85ms both;
+  }
+
+  .workspace-page-transition {
+    animation: balse-page-in 280ms cubic-bezier(.16, 1, .3, 1) both;
+    transform-origin: 50% 0;
+  }
+
+  .app-shell.app-booting .workspace-page-transition {
+    animation-delay: 125ms;
+  }
+
+  .workspace-tabs button,
+  .sidebar-nav a,
+  .theme-toggle {
+    transition: color 220ms cubic-bezier(.16, 1, .3, 1),
+      background-color 260ms cubic-bezier(.16, 1, .3, 1),
+      border-color 260ms cubic-bezier(.16, 1, .3, 1),
+      box-shadow 260ms cubic-bezier(.16, 1, .3, 1),
+      transform 220ms cubic-bezier(.16, 1, .3, 1);
+  }
+
+  .workspace-tabs button:active,
+  .sidebar-nav a:active,
+  .theme-toggle:active {
+    transform: scale(.97);
+  }
+
+  .workspace-tabs button {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .workspace-tabs button::after {
+    position: absolute;
+    right: 16px;
+    bottom: 2px;
+    left: 16px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--space-emerald, #10b981), var(--space-cyan, #06b6d4));
+    content: '';
+    opacity: 0;
+    transform: scaleX(.35);
+    transition: opacity 220ms cubic-bezier(.16, 1, .3, 1), transform 260ms cubic-bezier(.16, 1, .3, 1);
+  }
+
+  .workspace-tabs button.is-active::after {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  .primary-dock .nav-dot {
+    animation: balse-indicator-in 240ms cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  .theme-toggle svg {
+    animation: balse-theme-icon-in 280ms cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  html.theme-morph body,
+  html.theme-morph body *,
+  html.theme-morph body *::before,
+  html.theme-morph body *::after {
+    transition-property: color, background-color, border-color, box-shadow, fill, stroke;
+    transition-duration: 280ms;
+    transition-timing-function: cubic-bezier(.16, 1, .3, 1);
+  }
+
+  @supports (view-transition-name: root) {
+    ::view-transition-image-pair(root) {
+      isolation: isolate;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 280ms;
+      animation-timing-function: cubic-bezier(.16, 1, .3, 1);
+    }
+
+    ::view-transition-old(root) { animation-name: balse-theme-out; }
+    ::view-transition-new(root) { animation-name: balse-theme-in; }
+  }
+}
+
+@keyframes balse-boot-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes balse-page-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes balse-indicator-in {
+  from { opacity: 0; transform: scale(.45); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes balse-theme-icon-in {
+  from { opacity: .3; transform: rotate(-45deg) scale(.82); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+
+@keyframes balse-theme-out { to { opacity: 0; } }
+@keyframes balse-theme-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .topbar,
+  .app-shell > .app-main > .workspace-tabs,
+  .workspace-page-transition,
+  .theme-toggle svg,
+  .primary-dock .nav-dot {
+    animation: none !important;
+  }
+
+  .workspace-tabs button,
+  .workspace-tabs button::after,
+  .sidebar-nav a,
+  .theme-toggle,
+  html.theme-morph body,
+  html.theme-morph body *,
+  html.theme-morph body *::before,
+  html.theme-morph body *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0ms !important;
+  }
+}

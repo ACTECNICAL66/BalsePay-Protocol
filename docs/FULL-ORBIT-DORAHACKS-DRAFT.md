@@ -44,7 +44,7 @@ El explorador público informa el siguiente resultado:
 
 App en vivo: https://balsepay-protocol.vercel.app/
 
-**Video:** hay un borrador MP4 subtitulado de 25 segundos en [`docs/media/balsepay-full-orbit-demo.mp4`](media/balsepay-full-orbit-demo.mp4). Es una pieza visual silenciosa con placas, captura del historial local aportada por el operador y el hash Testnet; no es una grabación continua de pantalla ni incluye narración. Puede adjuntarse si la plataforma acepta el archivo, pero una captura real del flujo resulta más fuerte. No hay todavía URL pública de video; agregarla al BUIDL solo después de subir y revisar el archivo. Ver guion y límites en [`FULL-ORBIT-DEMO-SCRIPT.md`](FULL-ORBIT-DEMO-SCRIPT.md).
+**Video:** el nuevo recorrido narrado de 4:10 está en [`docs/media/balsepay-full-orbit-demo.mp4`](media/balsepay-full-orbit-demo.mp4) y la misma pieza se sirve en el reproductor del sitio desde `frontend/public/media/balsepay-demo.mp4`. Incluye placas ilustrativas, subtítulos y advertencias de alcance; no es una grabación continua de pantalla ni evidencia una transacción real. No hay todavía URL pública del video; agregarla al BUIDL solo después de subir y revisar el archivo. Para una futura captura real del flujo, ver guion y límites en [`FULL-ORBIT-DEMO-SCRIPT.md`](FULL-ORBIT-DEMO-SCRIPT.md).
 
 ## Cómo ejecutar localmente
 

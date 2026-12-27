@@ -8,7 +8,7 @@ export function openStore(filename) {
       public_key TEXT PRIMARY KEY, nickname TEXT NOT NULL COLLATE NOCASE UNIQUE, updated_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS messages (
-      id TEXT PRIMARY KEY, sender_public_key TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL
+      id TEXT PRIMARY KEY, sender_public_key TEXT NOT NULL, content TEXT NOT NULL, payment_proposal TEXT, created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS messages_recent ON messages(created_at DESC, id DESC);
     CREATE TABLE IF NOT EXISTS checkout_requests (
@@ -22,6 +22,8 @@ export function openStore(filename) {
     for (const [column, type] of [['transaction_hash','TEXT'], ['operation_id','TEXT'], ['ledger','INTEGER'], ['verified_at','TEXT'], ['merchant_id','TEXT'], ['expires_at','TEXT'], ['review_required','INTEGER NOT NULL DEFAULT 0']]) {
       if (!columns.has(column)) db.exec(`ALTER TABLE checkout_requests ADD COLUMN ${column} ${type}`);
     }
+    const messageColumns = new Set(db.prepare('PRAGMA table_info(messages)').all().map(row => row.name));
+    if (!messageColumns.has('payment_proposal')) db.exec('ALTER TABLE messages ADD COLUMN payment_proposal TEXT');
     db.exec(`CREATE TABLE IF NOT EXISTS merchants (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS merchant_keys (id TEXT PRIMARY KEY, merchant_id TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, revoked_at TEXT);
       CREATE INDEX IF NOT EXISTS merchant_keys_by_merchant ON merchant_keys(merchant_id, created_at);
@@ -60,8 +62,8 @@ export function openStore(filename) {
   const getScoped = db.prepare('SELECT destination, amount, description, memo, created_at AS createdAt, transaction_hash AS transactionHash, operation_id AS operationId, ledger, verified_at AS verifiedAt, expires_at AS expiresAt, review_required AS reviewRequired FROM checkout_requests WHERE token_hash = ? AND merchant_id = ?');
   const profileUpsert = db.prepare('INSERT INTO profiles (public_key, nickname, updated_at) VALUES (?, ?, ?) ON CONFLICT(public_key) DO UPDATE SET nickname=excluded.nickname, updated_at=excluded.updated_at');
   const profileByKey = db.prepare('SELECT nickname, updated_at AS updatedAt FROM profiles WHERE public_key = ?');
-  const addCommunityMessage = db.prepare('INSERT INTO messages (id, sender_public_key, content, created_at) VALUES (?, ?, ?, ?)');
-  const recentCommunityMessages = db.prepare(`SELECT m.id, m.sender_public_key AS senderPublicKey, m.content, m.created_at AS createdAt, p.nickname
+  const addCommunityMessage = db.prepare('INSERT INTO messages (id, sender_public_key, content, payment_proposal, created_at) VALUES (?, ?, ?, ?, ?)');
+  const recentCommunityMessages = db.prepare(`SELECT m.id, m.sender_public_key AS senderPublicKey, m.content, m.payment_proposal AS paymentProposalJson, m.created_at AS createdAt, p.nickname
     FROM messages m LEFT JOIN profiles p ON p.public_key=m.sender_public_key ORDER BY m.created_at DESC, m.id DESC LIMIT 50`);
   const insertMerchant = db.prepare('INSERT INTO merchants (id, name, created_at) VALUES (?, ?, ?)');
   const getMerchant = db.prepare('SELECT id, name, created_at AS createdAt FROM merchants WHERE id = ?');
@@ -154,8 +156,8 @@ export function openStore(filename) {
     get(token, merchantId = null) { return merchantId === null ? get.get(hash(token)) : getScoped.get(hash(token), merchantId); },
     setProfile(publicKey, nickname, updatedAt) { profileUpsert.run(publicKey, nickname, updatedAt); },
     getProfile(publicKey) { return profileByKey.get(publicKey) ?? null; },
-    addCommunityMessage(message) { addCommunityMessage.run(message.id, message.senderPublicKey, message.content, message.createdAt); },
-    listCommunityMessages() { return recentCommunityMessages.all().reverse().map(row => ({ ...row, nickname: row.nickname ?? `${row.senderPublicKey.slice(0, 5)}…${row.senderPublicKey.slice(-4)}` })); },
+    addCommunityMessage(message) { addCommunityMessage.run(message.id, message.senderPublicKey, message.content, message.paymentProposal ? JSON.stringify(message.paymentProposal) : null, message.createdAt); },
+    listCommunityMessages() { return recentCommunityMessages.all().reverse().map(({ paymentProposalJson, ...row }) => ({ ...row, paymentProposal: paymentProposalJson ? JSON.parse(paymentProposalJson) : null, nickname: row.nickname ?? `${row.senderPublicKey.slice(0, 5)}…${row.senderPublicKey.slice(-4)}` })); },
     createMerchant(merchant) { insertMerchant.run(merchant.id, merchant.name, merchant.createdAt); },
     getMerchant(id) { return getMerchant.get(id); },
     listMerchants() { return merchants.all(); },
