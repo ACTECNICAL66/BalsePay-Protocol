@@ -1,31 +1,29 @@
 # Full Orbit build log and scope notes
 
-**Purpose:** keep hackathon claims auditable. This file is a repository-history index, not a claim that every line in the current project was created during the competition or that DoraHacks will count any particular commit.
+**Purpose:** make repository work traceable without claiming prize, eligibility, independent audit, or production readiness. This log records the current branch delta; it is not proof that every change occurred within the official event window. DoraHacks rules and the organizer's date window remain authoritative.
 
 ## Baseline and reproducible range
 
-- Branch base: `11fd818` (`Pulido v2`, commit metadata date 2026-12-19).
-- Current reviewed snapshot: `0161f27` (`ci: update node actions and align evidence review`, commit metadata date 2026-12-21).
-- Branch delta at this snapshot: 38 commits, including a merge commit. Inspect the exact commit list with:
+- Branch base supplied for this working branch: `11fd818e5b89ad96c200c0a4a00a8804fa8122e9`.
+- Inspect the exact current snapshot and commit list from any clean clone:
 
-```bash
-git log --reverse --format='%h %cs %s' 11fd818..0161f27
+```sh
+git rev-parse HEAD
+git log --reverse --format='%h %cs %s' 11fd818e5b89ad96c200c0a4a00a8804fa8122e9..HEAD
 ```
 
-The branch base already contains a substantial BalsePay app. Do not claim baseline features as newly built in this branch. Commit metadata helps trace changes, but does not independently establish authorship, eligibility, or the exact time work was performed. Check DoraHacks' rules and the event window before describing any change as hackathon work.
+The base already contains a substantial BalsePay app. Do not claim baseline features as newly built in this branch. Commit metadata helps trace changes but does not independently establish authorship, eligibility, or the exact time work was performed. Confirm the event window before attributing any item to Mixtape/Full Orbit.
 
-## Main branch-delta themes (verify each item in the commit list above)
+## Main branch-delta themes
 
-- **Payment and reviewer UX:** first-use/Testnet guide, payment form layout and landing refinements, receipt recheck, and visual polish.
-- **Evidence and safe Testnet work:** operator-provided Testnet payment records, with provenance retained in [`DEPLOYMENT_TXS.md`](DEPLOYMENT_TXS.md); no evidence was fabricated.
-- **Submission-specific improvements:** focused Full Orbit README/brief, paste/CSV payment batches, browser-local game-points ranking, and hash-only public Horizon receipt lookup.
-- **Contract engineering:** owner-scoped IDs, authorization/terminal-state/rollback tests, committed dependency lockfile, read-only CI permissions, Clippy and WASM checks.
-- **Safety and scope:** Vault remains experimental/unaudited, Mainnet release remains gated, and direct Mainnet payments show an explicit real-asset warning.
+- **Payment and integration flow:** multi-recipient payment preparation/review, wallet approval, payment requests/QR, SEP-7 request parsing, SEP-53 signed community proposals, and public hash/receipt lookup. A current Testnet batch hash is documented as operator-provided historical evidence, not a new recording.
+- **Soroban Vault:** contract code/tests, CI and experimental frontend integration for timelock/escrow; Testnet WASM upload and contract creation are documented. Deployment does not establish a live lifecycle, audit, or Mainnet readiness.
+- **Evidence and safety:** read-only Testnet hash verification utilities with safety tests, explicit evidence provenance, no-secret environment examples, backup/recovery and webhook/idempotency runbook, Mainnet release gates, and a written demo fallback.
+- **Submission handoff:** judge-oriented README/DoraHacks materials, demo storyboard, human-use hypothesis and three short defense answers; video remains illustrative until a continuous new wallet-to-explorer recording exists.
 
-## Do not claim
+## Out of scope / not established
 
-- That CI is a security audit, or that it proves production readiness.
-- That local game points are a verified or global leaderboard.
-- That every payment in the evidence log is independently rechecked by this environment.
-- That a Testnet payment verifies the Vault contract.
-- That a feature in the branch-base snapshot was created during the hackathon without checking its original history.
+- Do not claim branch-base features as newly built in the event window without checking their original commits and official eligibility rules.
+- Do not claim a new live wallet-to-chain demo, a functioning Vault lifecycle, independent audit, user/customer validation, production monitoring or Mainnet readiness.
+- CI and automated tests establish the checks they run, not contract safety or live on-chain behavior.
+- Local games and secondary prototype modules are not part of the judge-facing payment/Vault narrative.

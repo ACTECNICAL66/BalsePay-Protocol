@@ -11,7 +11,7 @@
 [![Vault CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml)
 [![Static site CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/static.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/static.yml)
 
-[**Open BalsePay**](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Verify Testnet evidence](#one-click-testnet-verification) · [Full Orbit pack](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
+[**Open BalsePay**](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Verify Testnet evidence](#one-click-testnet-verification) · [Testnet setup](docs/TESTNET-GUIA.md) · [Recovery runbook](docs/RECUPERACION-OPERATIVA.md) · [Full Orbit pack](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
 
 </div>
 
@@ -29,6 +29,8 @@ node scripts/testnet/verify.mjs horizon b098e8bf7df43a146c5162af03aaea773996ebd9
 ```
 
 The command verifies network/hash/status/ledger; it does not verify payment intent or the Vault lifecycle. Cross-check operation details in the linked Stellar Expert page. No signing or transaction submission occurs.
+
+**Environment:** no secret is needed for this verifier or the frontend demo. `frontend/.env.example` contains only public Testnet identifiers/configuration; `backend/.env.example` contains unmistakable placeholders, not usable credentials. Never copy real secrets into either example or a `VITE_` variable.
 
 ## On-Chain & Live Verification — submission status
 
@@ -64,6 +66,8 @@ A neighborhood cooperative, community kitchen, or small Córdoba merchant may ne
 - Stellar combines a public settlement ledger with atomic multi-operation payment transactions, so a reviewed batch can settle together and be checked by one public hash.
 - Freighter keeps signing with the user; Soroban adds programmable, ledger-time authorization for experimental timelock and escrow use cases.
 - A conventional database can track proposals, but it cannot itself provide public, independently queryable Stellar settlement; these features still require wallet approval, network availability, and careful contract review.
+
+**Mixtape 2026 fit:** BalsePay is a wallet-to-settlement integration layer: it combines Stellar multi-operation payments, Freighter approval, public hash-based receipts, SEP-7 payment requests, and SEP-53 signed proposals. Soroban is the programmable-contract extension point for the Vault; its end-to-end timelock/escrow lifecycle remains unproven and is roadmap, not a live capability claim.
 
 | Prepare | Review & approve | Verify |
 | --- | --- | --- |
@@ -179,13 +183,14 @@ The [transaction evidence log](docs/DEPLOYMENT_TXS.md) records operator-provided
 ## Hackathon materials
 
 - [Full Orbit submission brief](docs/FULL-ORBIT-SUBMISSION.md)
+- [Branch work log and scope](docs/FULL-ORBIT-BUILD-LOG.md)
 - [DoraHacks BUIDL draft](docs/FULL-ORBIT-DORAHACKS-DRAFT.md) — draft only; add verified multi-payment evidence before submission.
 - [Timed demo script](docs/FULL-ORBIT-DEMO-SCRIPT.md)
 - [User-test sheet](docs/FULL-ORBIT-USER-TEST.md)
-- [Build log and scope notes](docs/FULL-ORBIT-BUILD-LOG.md)
 - [Testnet evidence log](docs/DEPLOYMENT_TXS.md)
 - [Reproducible verification log](docs/TESTNET-VERIFICATION-LOG.md)
-- [Operational recovery runbook](docs/RECUPERACION-OPERATIVA.md)
+- [Evidence verifier implementation](scripts/testnet/evidence.mjs) · [verifier tests](scripts/testnet/evidence.test.mjs) · [secret-safety tests](scripts/testnet/evidence-safety.test.mjs)
+- [SQLite backup implementation](backend/src/backup.js) · [Operational recovery runbook](docs/RECUPERACION-OPERATIVA.md)
 - [Demo fallback for slow Testnet/RPC](docs/DEMO-FALLBACK.md)
 
 ## Languages

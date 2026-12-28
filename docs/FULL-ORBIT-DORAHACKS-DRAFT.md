@@ -31,13 +31,28 @@ Las solicitudes y códigos QR comparten detalles para revisión; no envían fond
 
 ### Ejemplo de uso regional (ilustrativo, no validación de mercado)
 
-Una cooperativa, comedor comunitario o pequeño comercio de Córdoba podría necesitar repartir reembolsos o pagos de gastos entre varias personas. Hoy alguien puede preparar los destinatarios, revisar cada importe y aprobar el lote desde su wallet; el hash público permite que el equipo consulte las operaciones después. No afirmamos que esos grupos ya usen BalsePay ni que se hayan medido ahorros. El escrow Soroban es experimental y no forma parte de este flujo demostrado.
+**Job-to-be-done hipotético:** cuando una cooperativa o pequeño comercio de Córdoba debe devolver gastos o pagar a varias personas, quiere preparar y revisar cada destinatario/importe, autorizar un lote desde su wallet y usar el hash público para una conciliación sencilla después. Es un caso ilustrativo, no un cliente activo ni una necesidad validada con entrevistas; no afirmamos ahorros medidos. El escrow Soroban es experimental y no forma parte de este flujo demostrado.
 
 ## Por qué Stellar / Soroban
 
 - Stellar ofrece liquidación pública y pagos atómicos de varias operaciones, de modo que el juez puede inspeccionar el resultado en un explorador.
 - Freighter mantiene la firma bajo control del usuario; Soroban permite expresar reglas programables de autorización y tiempo para experimentos de timelock/escrow.
 - Un backend tradicional puede guardar propuestas, pero no ofrece por sí solo liquidación Stellar pública e inspeccionable; los contratos requieren igualmente pruebas, revisión y operación responsable.
+
+### Encaje con Mixtape 2026
+
+BalsePay encaja como capa de integración wallet-to-settlement del ecosistema Stellar: usa preparación multi-operación de Stellar, aprobación explícita en Freighter y consulta pública por hash; además interpreta URI SEP-7 y verifica propuestas firmadas SEP-53. Soroban aporta el espacio programable para el Vault, pero su timelock/escrow sigue en roadmap de validación. No afirmamos una integración formal con un servicio específico de Mixtape ni un ciclo funcional end-to-end del Vault.
+
+### Diferencial comprobable vs. roadmap
+
+- **En código hoy:** preparación/revisión de pagos multi-destinatario y aprobación en Freighter, lookup público de recibos/operaciones por hash, interpretación de URI SEP-7, propuestas SEP-53 y cliente Vault experimental. **Evidencia separada:** existe un despliegue Testnet del Vault y un hash histórico multi-pago aportado por el operador; el hash no se atribuye a una grabación ni a un recorrido web reproducido ahora.
+- **Roadmap, no entregado como funcional:** ciclo completo de timelock/escrow, auditoría externa, operación Mainnet, monitoreo y controles de producción. El Contract ID prueba despliegue del Vault, no estas funciones.
+
+## Adopción: probar ahora y habilitar piloto
+
+1. **Comercio/cooperativa:** clonar el repo, usar Testnet y un grupo de cuentas de prueba; preparar una lista de reembolsos, revisar cada fila y autorizar en Freighter. El caso de Córdoba es hipótesis de uso, no cliente activo.
+2. **Desarrollador:** ejecutar el verificador de solo lectura para el hash público y revisar las operaciones; probar SEP-7/SEP-53 y el checkout API únicamente con fixtures/datos Testnet. No tratar unit tests como evidencia de pago.
+3. **Piloto real:** solo considerar tras auditoría independiente del commit exacto, ciclo integral aprobado en Testnet, límites/controles operativos verificables, monitoreo/alertas, contingencia ensayada y aprobación explícita. Hasta entonces no Mainnet ni fondos reales.
 
 ## Demo y fallback
 
