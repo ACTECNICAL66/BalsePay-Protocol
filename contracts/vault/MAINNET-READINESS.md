@@ -4,13 +4,28 @@
 
 This document is intentionally compatible with the project constraint to validate on Testnet only. It does not ask an operator to connect a Mainnet wallet, spend real XLM, publish a contract ID, or create transaction hashes. Mainnet evidence fields must remain blank until the project and its operators explicitly approve a later release after independent review.
 
+## Estado verificado en Testnet
+
+- El Vault tiene un despliegue Testnet documentado con Contract ID, upload del WASM y creación del contrato en [`docs/DEPLOYMENT_TXS.md`](../../docs/DEPLOYMENT_TXS.md).
+- El workflow de CI registrado arriba pasó `cargo test --locked`, Clippy y build WASM para el commit indicado.
+- Estas evidencias no equivalen a una auditoría ni demuestran un ciclo funcional de depósito/retiro timelock o escrow en red.
+
+## Pendiente antes de Mainnet
+
+- Auditoría o revisión de seguridad independiente del commit exacto que se pretenda desplegar.
+- Ciclo completo de integración en Testnet, incluyendo fallos, reintentos, TTL, expiración y restauración, con evidencia revisada.
+- Límites operativos, monitoreo y alertas, responsable/costos de mantenimiento TTL, respuesta a incidentes y contingencia/recuperación.
+- Aprobación explícita de lanzamiento y verificación independiente de artefacto y transacciones.
+
+**No está listo para Mainnet.** Los puntos pendientes son bloqueos y no deben describirse como trabajo completado.
+
 ## Current implementation and known gaps
 
 The Rust contract in `src/lib.rs` contains timelock methods (`deposit_timelock`, `withdraw`, `get_vault`, `keep_alive`) and escrow methods (`create_escrow`, `release_escrow`, `refund_escrow`, `get_escrow`, `keep_alive_escrow`). It handles Soroban token contracts; it does not accept native XLM through these methods and does not convert classic USDC into a Soroban token. Escrow is buyer-controlled: the buyer can release or refund after its deadline; there is no dispute resolution.
 
 **Current verified engineering status:** the Vault CI run [50711554029](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/runs/50711554029) for commit `bb576d9` passed `cargo test --locked`, Clippy, and the Soroban WASM build using Rust 1.92.0 and Stellar CLI 30.0.1. `Cargo.lock` is committed and required by CI. The automated tests cover several authorization, owner-scoped ID, escrow final-state, and transfer rollback cases. These are meaningful checks, but they do not prove the contract safe.
 
-The operator confirms that BalsePay's **app payment flow** passed and was verified on Testnet; see `docs/DEPLOYMENT_TXS.md` for the provenance and exact recorded transactions. That evidence is not a deployment or end-to-end test of this Vault contract. The Vault has no verified Testnet deployment, frontend integration, independent audit, or demonstrated TTL/archive restoration or malicious-token coverage. Those remain blockers, not optional polish.
+The operator-confirmed Vault Testnet deployment is recorded in `docs/DEPLOYMENT_TXS.md`; the upload and contract-creation transactions are visible in Stellar Expert. This proves deployment, not end-to-end lifecycle behavior. The client integration exists, but there is no demonstrated deposit/withdrawal/escrow lifecycle, independent audit, TTL/archive restoration test, or malicious-token coverage. Those remain blockers, not optional polish.
 
 ## Required gates before any Mainnet consideration
 

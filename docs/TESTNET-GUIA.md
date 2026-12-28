@@ -1,6 +1,6 @@
 # Guía de evidencia en Stellar Testnet
 
-Esta guía requiere una computadora con acceso a Testnet. **No se ha ejecutado un despliegue ni transacción real desde este entorno.** La bóveda es experimental y no auditada: utilizar exclusivamente XLM y tokens de prueba de Testnet, nunca fondos reales ni Mainnet.
+Esta guía requiere una computadora con acceso a Testnet. **No se ejecutó un despliegue ni una transacción on-chain desde este entorno durante esta sesión.** El Vault sí tiene un despliegue Testnet documentado en [`DEPLOYMENT_TXS.md`](DEPLOYMENT_TXS.md); no hay evidencia aquí de una transacción funcional de timelock o escrow. La bóveda es experimental y no auditada: utilizar exclusivamente XLM y tokens de prueba de Testnet, nunca fondos reales ni Mainnet.
 
 ## Antes de comenzar
 

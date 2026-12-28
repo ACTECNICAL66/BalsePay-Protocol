@@ -17,7 +17,6 @@ Este documento describe lo implementado, no una hoja de ruta ni una certificaci�
 - `frontend/src/lib/webhookSigner.ts`: genera eventos ficticios con `simulated: true` y firma/verifica el texto mediante HMAC-SHA256 en Web Crypto. No envía solicitudes de red.
 - `frontend/src/lib/embedSnippet.ts`: genera un enlace HTML estático, escapando separadores de parámetros; no es un SDK ni checkout.
 - `frontend/src/lib/clipboard.ts`: copia por acción del usuario, con error legible si el portapapeles no está disponible o deniega acceso.
-- `docs/COMPARATIVA-COSMOS-PAY.md`: compara la funcionalidad real del Hub con las características declaradas por el repositorio de Cosmos Pay.
 - `docs/DEVELOPER-HUB.md`: instrucciones de uso, pruebas y limitaciones de los flujos.
 
 ## Pruebas agregadas

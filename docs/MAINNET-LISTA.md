@@ -2,6 +2,23 @@
 
 **Estado: no lanzado ni verificado.** Este documento no autoriza ni ejecuta una operación en Mainnet. La consigna pide una app o contrato en Mainnet y una transacción real hecha desde el producto; usar Testnet, mostrar mocks o simplemente desplegar sin una transacción real no cumple esa condición.
 
+## Separación de estado por red
+
+### Verificado en Testnet
+
+- El despliegue del Vault (Contract ID, upload del WASM y creación) está registrado con enlaces públicos en [`DEPLOYMENT_TXS.md`](DEPLOYMENT_TXS.md).
+- La suite local de frontend, backend y verificador Testnet pasó en la ejecución registrada en [`TESTNET-VERIFICATION-LOG.md`](TESTNET-VERIFICATION-LOG.md).
+- Esto no prueba un ciclo funcional de timelock/escrow ni habilita fondos reales.
+
+### Pendiente para Mainnet
+
+- Auditoría/revisión externa del contrato y de la app que se vaya a lanzar.
+- Límites operativos y controles de abuso apropiados para producción.
+- Monitoreo, alertas, respuesta a incidentes y contingencia/recuperación ensayada.
+- Validación de configuración publicada y aprobación explícita de lanzamiento.
+
+Ninguno de estos pendientes se considera completado por el despliegue Testnet, el CI o las pruebas locales.
+
 ## Alcance posible
 
 El frontend tiene un selector Mainnet, pero eso **no demuestra** que esté listo para producción. Podría evaluarse un lanzamiento del producto de pagos sin incluir la bóveda: no es necesario poner el contrato de custodia experimental en Mainnet para probar el frontend. Validar con los organizadores qué consideran lanzamiento y transacción desde el producto.

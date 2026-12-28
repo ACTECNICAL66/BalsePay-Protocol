@@ -44,7 +44,8 @@ describe('presentación de BalsePay', () => {
     expect(html).toContain('Your digital world');
     expect(html).toContain('The app and documentation are currently in Spanish.');
     expect(html).toContain('Does Quick-Fill execute payments automatically?');
-    expect(html).toContain('The interface does not prove a deployment or transaction.');
+    expect(html).toContain('The Vault deployment is linked in the evidence log');
+    expect(html).toContain('does not prove a functional timelock/escrow transaction.');
     expect(html).toContain('does not show network status');
     expect(html).toContain('no real value');
     expect(html).toContain('Skip to content');

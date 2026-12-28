@@ -9,23 +9,43 @@
 [![Frontend CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/frontend-ci.yml)
 [![Testnet API CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/backend.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/backend.yml)
 [![Vault CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml)
+[![Static site CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/static.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/static.yml)
 
-[**Open BalsePay**](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Testnet guide](docs/TESTNET-GUIA.md) · [Full Orbit pack](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
+[**Open BalsePay**](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Verify Testnet evidence](#one-click-testnet-verification) · [Full Orbit pack](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
 
 </div>
+
+## One-click Testnet verification
+
+- **Live app/demo entry:** [Open BalsePay](https://balsepay-protocol.vercel.app/) · [Demo section](https://balsepay-protocol.vercel.app/#demo)
+- **Vault Contract ID:** [CBKZQRM6K6YTI5IURSWJNUWRPRYVOHNTMT5L5UATD4XNDESPCISAGT5F](https://stellar.expert/explorer/testnet/contract/CBKZQRM6K6YTI5IURSWJNUWRPRYVOHNTMT5L5UATD4XNDESPCISAGT5F) (deployment only; no lifecycle claim).
+- **Historical multi-payment:** [successful Testnet transaction](https://stellar.expert/explorer/testnet/tx/b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df), ledger `6459921`; operator-provided history, not part of a new recording.
+- **Vault creation:** [successful Testnet transaction](https://stellar.expert/explorer/testnet/tx/597374048354d58374761a42268f07080e297e9bbd2e03648ce0ef2ef2321758); proves creation only.
+
+From a clean clone, this read-only command checks the historical payment hash against Testnet Horizon (Node.js 22; network access required):
+
+```sh
+node scripts/testnet/verify.mjs horizon b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df
+```
+
+The command verifies network/hash/status/ledger; it does not verify payment intent or the Vault lifecycle. Cross-check operation details in the linked Stellar Expert page. No signing or transaction submission occurs.
 
 ## On-Chain & Live Verification — submission status
 
 | Evidence field | Current reference | Verification boundary |
 | --- | --- | --- |
-| **Live Demo URL** | [balsepay-protocol.vercel.app](https://balsepay-protocol.vercel.app/) | URL currently documented for the app. Confirm the live site serves the exact submission build before sending judges this link. |
-| **Video Demo URL** | [Narrated 4:10 MP4 in this repository](frontend/public/media/balsepay-demo.mp4) | No external video-hosting URL is published yet. This is an illustrated product walkthrough, not a continuous wallet recording or proof of a real transfer. |
-| **Soroban Contract ID** | **No verified Contract ID configured for this submission.** | The Vault is experimental; no deployment or independent audit is claimed. Do not substitute an example `C…` value. |
-| **Stellar Testnet transaction hash** | [Operator-provided hash in Stellar Expert](https://stellar.expert/explorer/testnet/tx/b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df) · `b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df` | The evidence log reports Successful, but its recorded explorer date (26 Dec 2026) is later than this preparation's 13 Dec 2026 reference. Reconcile the timestamp and independently inspect the operations before claiming eligibility; this hash alone does not prove the web batch flow. |
+| **What it is** | Open-source Stellar app to prepare/review multi-recipient payments, approve in Freighter, and verify public operations by hash. | Testnet prototype; not a production payment processor. |
+| **Live app** | [balsepay-protocol.vercel.app](https://balsepay-protocol.vercel.app/) | Verify the production deployment's commit in Vercel before evaluation. |
+| **Soroban Testnet Contract ID** | [CBKZQRM6K6YTI5IURSWJNUWRPRYVOHNTMT5L5UATD4XNDESPCISAGT5F](https://stellar.expert/explorer/testnet/contract/CBKZQRM6K6YTI5IURSWJNUWRPRYVOHNTMT5L5UATD4XNDESPCISAGT5F) | Stellar Expert shows the contract created from WASM hash `6758620b27da60803b64bad50b97fcd6c0e1131e5753c290ffa152555063ca56`. Experimental and unaudited; Testnet only. |
+| **Verify a multi-payment** | [Successful Testnet transaction](https://stellar.expert/explorer/testnet/tx/b098e8bf7df43a146c5162af03aaea773996ebd9ad566c0dd4e4e16f794f93df) · ledger `6459921` · 3 XLM payments to 2 destinations. | Operator-provided historical transaction; Stellar Expert confirms success and operations. Not a transaction made during a new demo recording. The operator confirms the displayed date is correct. |
+| **Verify Vault deployment** | [Contract creation](https://stellar.expert/explorer/testnet/tx/597374048354d58374761a42268f07080e297e9bbd2e03648ce0ef2ef2321758) · [WASM upload](https://stellar.expert/explorer/testnet/tx/0670b016be5d4c3d2189b3912169b63d2f7aa96adc1b51a5e7cc7a4967212c34) | Both show Successful in Stellar Expert Testnet. Deployment does not demonstrate a timelock/escrow lifecycle or audit. |
+| **Video** | [BalsePay demo walkthrough](frontend/public/media/balsepay-demo.mp4) | One local video asset; illustrated walkthrough, not a continuous wallet-to-chain recording. No external YouTube/Loom URL is published. |
 
+> **Submission status:** Testnet prototype with passing automated tests and documented historical on-chain evidence; Mainnet remains blocked pending independent audit, operational controls, and full end-to-end validation. Automated tests do not prove live timelock/escrow execution or a fresh wallet-to-explorer run.
+>
 > **Judge-facing status:** automated checks are not on-chain evidence. Distinguish operator-provided history from a fresh, judge-reproducible wallet-to-explorer walkthrough.
 
-> **Prototype — start on Stellar Testnet.** BalsePay does not ask for or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The frontend now contains experimental Soroban client flows for XLM timelock and USDC SAC escrow, but this repo has no independently verified Vault deployment configured. An ID-shaped value does not prove the deployed WASM/token. Both paths are unaudited, require explicit operator verification and Freighter approval, and must not be used with real funds.
+> **Prototype — start on Stellar Testnet.** BalsePay does not ask for or store seed phrases/private keys; Freighter presents and signs transactions. This is not a production payment processor. The Vault deployment is linked above, but the app's contract/token configuration and end-to-end timelock/escrow interactions still require verification. Both Soroban paths are experimental and unaudited, require explicit operator verification and Freighter approval, and must not be used with real funds.
 
 ![BalsePay landing page](docs/capturas/portada.webp)
 
@@ -33,13 +53,23 @@
 
 ## What BalsePay does
 
-BalsePay brings multi-recipient payment preparation, wallet approval, and public transaction lookup into one Stellar-focused interface. Import or paste a recipient list, review the details, approve the transaction in Freighter, and inspect its hash and payment operations afterward. The local Quick-Fill parser converts text containing Stellar addresses and amounts into editable rows; it does not infer identities, sign, or submit. The backend's Testnet-only `POST /api/agent/batch-intent` can prepare an unsigned batch XDR and return HTTP 402, then verify a submitted transaction hash against Horizon. It is x402-style preparation/verification, not an autonomous payment or complete facilitator. The market page includes selected-asset Binance Spot candlesticks (WebSocket with a 3-second REST fallback when the stream is unavailable) and a public order-book snapshot for supported symbols. CoinGecko market tables and seven-day sparklines are periodic reference data, not real-time feeds.
+BalsePay brings multi-recipient payment preparation, wallet approval, and public transaction lookup into one Stellar-focused interface. Import or paste a recipient list, review the details, approve the transaction in Freighter, and inspect its hash and payment operations afterward. The local Quick-Fill parser converts text containing Stellar addresses and amounts into editable rows; it does not infer identities, sign, or submit. The backend's Testnet-only `POST /api/agent/batch-intent` prepares unsigned batch XDR and can verify a submitted hash against Horizon; it is not autonomous payment or a complete x402 facilitator.
+
+### A concrete LATAM use case (illustrative, not market validation)
+
+A neighborhood cooperative, community kitchen, or small Córdoba merchant may need to reimburse several people or distribute shared expenses. BalsePay's payment flow lets an organizer prepare recipient rows, review the amounts, approve in their wallet, and share one public transaction hash for later inspection. This is an example of a possible use, not a claim of current customers or measured savings. The Soroban escrow is experimental and is not demonstrated as a working flow.
+
+### Why Stellar and Soroban
+
+- Stellar combines a public settlement ledger with atomic multi-operation payment transactions, so a reviewed batch can settle together and be checked by one public hash.
+- Freighter keeps signing with the user; Soroban adds programmable, ledger-time authorization for experimental timelock and escrow use cases.
+- A conventional database can track proposals, but it cannot itself provide public, independently queryable Stellar settlement; these features still require wallet approval, network availability, and careful contract review.
 
 | Prepare | Review & approve | Verify |
 | --- | --- | --- |
 | Paste destination/amount rows, use Quick-Fill text parsing, or import CSV/TSV for up to 100 recipients. Optional local guardrails can cap batch and per-recipient amounts, track same-day spend from this device's recent receipts, and restrict destination addresses before Freighter opens. On Testnet, issued-asset batches can run a read-only Horizon trustline preflight for every recipient; missing, unfunded, or uncheckable accounts block sending until resolved. These browser-side controls are not on-chain spending limits and the preflight does not validate issuer legitimacy. | Check recipients, amounts, asset, network, memo, and Horizon's recent P70/base-fee estimate (per-operation rate × operation count) before signing in Freighter. The final charged fee may change before inclusion. Repeated destination addresses are called out by row and require explicit acknowledgement; BalsePay never silently merges them. | Look up a transaction by public hash, including its operations, through read-only Horizon queries. Split-payment receipts can be exported as CSV (one row per recipient, transaction-level atomic status, and Horizon fee/time only when returned). |
 
-**Soroban features (experimental):** XLM timelock creates a token deposit addressed by `(depositor, nonce)`; only the named beneficiary may withdraw at or after the ledger unlock timestamp. USDC escrow is a separate SEP-41/SAC flow where the buyer authorizes release to the seller or refund at/after the deadline. Both are Testnet-only client integrations, gated on operator-configured contract/token IDs and manual Freighter authorization. They are not audited, not verified as deployed in this repository, and do not provide arbitration, milestone payments, or automatic execution. Do not use real funds.
+**Soroban features (experimental):** XLM timelock creates a token deposit addressed by `(depositor, nonce)`; only the named beneficiary may withdraw at or after the ledger unlock timestamp. USDC escrow is a separate SEP-41/SAC flow where the buyer authorizes release to the seller or refund at/after the deadline. Both are Testnet-only client integrations, gated on configured contract/token IDs and manual Freighter authorization. The Vault contract is deployed on Testnet, but neither end-to-end flow has been demonstrated here. They are unaudited and do not provide arbitration, milestone payments, or automatic execution. Do not use real funds.
 ![BalsePay account dashboard showing Testnet and a disconnected wallet](docs/capturas/panel.webp)
 
 *Dashboard screenshot in the disconnected-wallet state. Balances appear only after connecting a wallet; this screenshot is not payment evidence.*
@@ -84,7 +114,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite (normally `http://localhost:5173`). The frontend can be explored without configuring the backend. The Testnet API/checkout and wallet-authenticated community chat are separate backend features; a static frontend does not start the backend. The community chat persists messages and unique nicknames in the backend SQLite database, authenticates writes with a short-lived single-use nonce and a Freighter SEP-53 message signature, and refreshes the feed every 8 seconds (periodic polling, not realtime). Public posts are visible to anyone; do not include private information. The in-memory write limit resets on backend restart and is not a substitute for production abuse controls. For local API configuration, copy `backend/.env.example` as a reference (do not commit real secrets); the server currently reads environment variables directly and does not automatically load a `.env` file.
+For the experimental Vault client, copy `.env.example` to `.env.local` from the `frontend/` directory; its public Testnet Contract ID is verified in the evidence log. This is optional for exploring the rest of the app and requires no secrets. Open the URL printed by Vite (normally `http://localhost:5173`). The frontend can be explored without configuring the backend. The Testnet API/checkout and wallet-authenticated community chat are separate backend features; a static frontend does not start the backend. The community chat persists messages and unique nicknames in the backend SQLite database, authenticates writes with a short-lived single-use nonce and a Freighter SEP-53 message signature, and refreshes the feed every 8 seconds (periodic polling, not realtime). Public posts are visible to anyone; do not include private information. The in-memory write limit resets on backend restart and is not a substitute for production abuse controls. For local API configuration, copy `backend/.env.example` as a reference (do not commit real secrets); the server currently reads environment variables directly and does not automatically load a `.env` file.
 
 ### Test a payment on Testnet
 
@@ -133,7 +163,7 @@ The [transaction evidence log](docs/DEPLOYMENT_TXS.md) records operator-provided
 - BalsePay is a prototype under development, not a production payment processor.
 - Payment requests/QR codes do not themselves transfer funds.
 - Public Horizon data confirms network records and operations, not commercial intent.
-- The Vault contract has tests and CI. The frontend client now has XLM timelock create/read/withdraw calls and USDC SAC escrow calls behind configured Testnet IDs. No verified Vault deployment or live timelock/escrow transaction is recorded here; both are experimental and unaudited. No Mainnet-readiness claim is made.
+- The Vault contract has tests and CI, and its Testnet deployment is linked in the verification table above. The frontend client has XLM timelock and USDC SAC escrow calls, but no live timelock/escrow interaction is recorded; both flows remain experimental and unaudited. No Mainnet-readiness claim is made.
 - CI, Testnet success, and checklists do not replace independent security review.
 
 ## Project structure
@@ -153,7 +183,10 @@ The [transaction evidence log](docs/DEPLOYMENT_TXS.md) records operator-provided
 - [Timed demo script](docs/FULL-ORBIT-DEMO-SCRIPT.md)
 - [User-test sheet](docs/FULL-ORBIT-USER-TEST.md)
 - [Build log and scope notes](docs/FULL-ORBIT-BUILD-LOG.md)
-- [Competitor review](docs/FULL-ORBIT-COMPETITIVE-ANALYSIS.md)
+- [Testnet evidence log](docs/DEPLOYMENT_TXS.md)
+- [Reproducible verification log](docs/TESTNET-VERIFICATION-LOG.md)
+- [Operational recovery runbook](docs/RECUPERACION-OPERATIVA.md)
+- [Demo fallback for slow Testnet/RPC](docs/DEMO-FALLBACK.md)
 
 ## Languages
 

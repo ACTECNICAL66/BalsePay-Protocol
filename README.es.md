@@ -12,9 +12,15 @@
 
 > **Para jueces y colaboradores:** empezá por [cómo ejecutar y probar](#ejecutar-en-local) y el [brief de Stellar Hacks: Full Orbit](docs/FULL-ORBIT-SUBMISSION.md). La demo principal es un pago múltiple con Freighter en Testnet, no el contrato Vault.
 
-[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🏁 Pack Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [📝 Borrador BUIDL DoraHacks](docs/FULL-ORBIT-DORAHACKS-DRAFT.md) · [🎬 Guion demo](docs/FULL-ORBIT-DEMO-SCRIPT.md) · [🔎 Análisis de competidores](docs/FULL-ORBIT-COMPETITIVE-ANALYSIS.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
+[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🏁 Pack Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [📝 Borrador BUIDL DoraHacks](docs/FULL-ORBIT-DORAHACKS-DRAFT.md) · [🎬 Guion demo](docs/FULL-ORBIT-DEMO-SCRIPT.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
 
-> **Importante:** comenzá en **Testnet**. Mainnet opera con activos reales. BalsePay no solicita ni almacena frases semilla o claves privadas: Freighter presenta la operación y solicita la firma. La app ahora incluye integraciones de cliente experimentales para timelock XLM y escrow USDC SAC en Soroban Testnet, pero este repositorio no registra un despliegue Vault verificado. Un ID con formato válido no demuestra que el contrato/WASM o el token sean los esperados. No están auditadas ni deben usarse con fondos reales.
+> **Importante:** comenzá en **Testnet**. Mainnet opera con activos reales. BalsePay no solicita ni almacena frases semilla o claves privadas: Freighter presenta la operación y solicita la firma. La app incluye integraciones de cliente experimentales para timelock XLM y escrow USDC SAC. El Vault figura desplegado en Stellar Expert Testnet, pero el despliegue no demuestra el ciclo de vida de esos flujos. El contrato y las integraciones siguen sin auditoría y no deben usarse con fondos reales.
+
+## Evidencia on-chain de Testnet
+
+- **Vault Contract ID:** [CBKZQRM6K6YTI5IURSWJNUWRPRYVOHNTMT5L5UATD4XNDESPCISAGT5F en Stellar Expert](https://stellar.expert/explorer/testnet/contract/CBKZQRM6K6YTI5IURSWJNUWRPRYVOHNTMT5L5UATD4XNDESPCISAGT5F). El explorador muestra que fue creado desde el WASM cuyo hash es `6758620b27da60803b64bad50b97fcd6c0e1131e5753c290ffa152555063ca56`.
+- **Transacción de creación:** [597374048354d58374761a42268f07080e297e9bbd2e03648ce0ef2ef2321758](https://stellar.expert/explorer/testnet/tx/597374048354d58374761a42268f07080e297e9bbd2e03648ce0ef2ef2321758). **Carga del WASM:** [0670b016be5d4c3d2189b3912169b63d2f7aa96adc1b51a5e7cc7a4967212c34](https://stellar.expert/explorer/testnet/tx/0670b016be5d4c3d2189b3912169b63d2f7aa96adc1b51a5e7cc7a4967212c34). Ambas figuran exitosas en Stellar Expert Testnet.
+- **Límite de la evidencia:** estas transacciones prueban carga del WASM y creación del contrato; no demuestran un depósito timelock, retiro ni operación de escrow. El operador confirma que la fecha 27 dic 2026 que muestra Stellar Expert es correcta para este despliegue.
 
 ## El problema que abordamos
 
@@ -124,7 +130,7 @@ BalsePay prepara la operación; Freighter solicita aprobación y firma; la app e
 - La demo y los datos de ejemplo no son pagos reales ni evidencia on-chain.
 - El Developer Hub contiene herramientas locales y simuladores; no los confundas con servicios de producción ni con eventos reales.
 - La API/checkout de Testnet es un prototipo con backend y configuración propios. La web estática por sí sola no habilita el backend; no está lista para producción. Consultá [API Testnet](docs/API-TESTNET.md), [plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md) y [ensayo Testnet](docs/DEMO-TESTNET-REAL.md).
-- Los clientes de timelock XLM y escrow USDC SAC Soroban están conectados en el código y requieren los IDs de Testnet correspondientes. No hay despliegue Vault verificado ni transacciones de estas funciones registradas en este repositorio. Son experimentales y no auditados; no uses fondos reales. Más información: [contrato de bóveda](contracts/vault/README.md).
+- Los clientes de timelock XLM y escrow USDC SAC Soroban están conectados en el código. El Vault está desplegado en Testnet (Contract ID y hashes en la tabla de evidencia), pero no hay transacciones registradas que demuestren el ciclo de vida funcional de esos flujos. Son experimentales y no auditados; no uses fondos reales. Más información: [contrato de bóveda](contracts/vault/README.md).
 - El operador aportó evidencia de un pago web exitoso de 1 XLM en Stellar Testnet; el hash y el alcance de esa evidencia están en el [registro de transacciones](docs/DEPLOYMENT_TXS.md). No es una auditoría ni demuestra preparación para Mainnet.
 - No afirmamos despliegues ni transacciones que no estén documentados. El registro distingue evidencia aportada por el operador de verificaciones independientes; consultá también el [plan de Testnet](docs/ESCROW-TESTNET.md).
 - La app puede conectarse a Mainnet; eso no significa que el proyecto esté auditado o sea apto para custodiar fondos.
@@ -148,8 +154,10 @@ BalsePay prepara la operación; Freighter solicita aprobación y firma; la app e
 - [API y checkout Testnet](docs/API-TESTNET.md)
 - [Developer Hub y limitaciones](docs/DEVELOPER-HUB.md)
 - [Plan de seguridad y piloto](docs/PLAN-SEGURIDAD-Y-PILOTO.md)
-- [Evaluación competitiva](docs/EVALUACION-COMPETITIVA.md)
 - [Registro de transacciones y despliegues](docs/DEPLOYMENT_TXS.md)
+- [Registro reproducible de verificación Testnet](docs/TESTNET-VERIFICATION-LOG.md)
+- [Runbook de recuperación operativa](docs/RECUPERACION-OPERATIVA.md)
+- [Fallback de demo para Testnet/RPC lento](docs/DEMO-FALLBACK.md)
 
 ## Para contribuir
 

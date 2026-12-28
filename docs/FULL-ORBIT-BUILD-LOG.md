@@ -18,7 +18,7 @@ The branch base already contains a substantial BalsePay app. Do not claim baseli
 
 - **Payment and reviewer UX:** first-use/Testnet guide, payment form layout and landing refinements, receipt recheck, and visual polish.
 - **Evidence and safe Testnet work:** operator-provided Testnet payment records, with provenance retained in [`DEPLOYMENT_TXS.md`](DEPLOYMENT_TXS.md); no evidence was fabricated.
-- **Submission-specific improvements:** focused Full Orbit README/brief, competitor review, paste/CSV payment batches, browser-local game-points ranking, and hash-only public Horizon receipt lookup.
+- **Submission-specific improvements:** focused Full Orbit README/brief, paste/CSV payment batches, browser-local game-points ranking, and hash-only public Horizon receipt lookup.
 - **Contract engineering:** owner-scoped IDs, authorization/terminal-state/rollback tests, committed dependency lockfile, read-only CI permissions, Clippy and WASM checks.
 - **Safety and scope:** Vault remains experimental/unaudited, Mainnet release remains gated, and direct Mainnet payments show an explicit real-asset warning.
 

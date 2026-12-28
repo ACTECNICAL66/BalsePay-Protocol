@@ -18,7 +18,7 @@ async function readJson(req, limit = BODY_LIMIT) {
   for await (const chunk of req) { size += chunk.length; if (size > limit) throw new Error('Request too large.'); chunks.push(chunk); }
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
 }
-export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnabled = false, idempotencySecret = null, assistantOptions = {}, communityOrigin = null }) {
+export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnabled = false, idempotencySecret = null, assistantOptions = {}, communityOrigin = null, clock = () => Date.now() }) {
   if (communityOrigin !== null) { let origin; try { origin = new URL(communityOrigin).origin; } catch { throw new Error('BALSEPAY_COMMUNITY_ORIGIN must be an HTTP(S) origin.'); } if (!/^https?:$/.test(new URL(communityOrigin).protocol) || origin !== communityOrigin) throw new Error('BALSEPAY_COMMUNITY_ORIGIN must be an HTTP(S) origin without a path.'); }
   if (idempotencySecret !== null && (typeof idempotencySecret !== 'string' || !/^[0-9a-f]{64}$/.test(idempotencySecret))) throw new Error('BALSEPAY_IDEMPOTENCY_SECRET must be 32 random bytes encoded as lowercase hex.');
   if (typeof apiKey !== 'string' || Buffer.byteLength(apiKey) < 32 || /\s/.test(apiKey)) throw new Error('BALSEPAY_API_KEY must be a random secret of at least 32 bytes without whitespace.');
@@ -29,7 +29,7 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
   const nicknamePattern = /^[A-Za-z0-9]{3,20}$/;
   const validPublicKey = value => { try { return typeof value === 'string' && Keypair.fromPublicKey(value).publicKey() === value; } catch { return false; } };
   function issueChatChallenge(address, action) {
-    const now = Date.now();
+    const now = clock();
     if (now - lastChatPrune > 10_000) {
       for (const [key, value] of chatChallenges) if (value.expiresAt <= now) chatChallenges.delete(key);
       for (const [key, entries] of chatRates) { const fresh = entries.filter(time => time > now - 60_000); if (fresh.length) chatRates.set(key, fresh); else chatRates.delete(key); }
@@ -44,7 +44,7 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
   function verifyChatSignature(body, action, payload, proposal = null) {
     if (!body || !validPublicKey(body.address) || typeof body.nonce !== 'string' || typeof body.signature !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.signature)) return false;
     const challenge = chatChallenges.get(body.nonce);
-    if (!challenge || challenge.expiresAt <= Date.now() || challenge.address !== body.address || challenge.action !== action) return false;
+    if (!challenge || challenge.expiresAt <= clock() || challenge.address !== body.address || challenge.action !== action) return false;
     const message = proposal ? signedProposalMessage(body.nonce, body.address, payload, proposal) : `BalsePay Community v1\n${body.nonce}\n${body.address}\n${action}\n${payload}`;
     try {
       const signature = Buffer.from(body.signature, 'base64');

@@ -1,6 +1,21 @@
 # Guion de demo punta a punta — 120 segundos
 
-**La pieza MP4 existente es un borrador silencioso de 25 s, no una grabación continua ni evidencia de este flujo completo.** Este guion es para una nueva captura real de la app. No se debe presentar el borrador como video de una sesión real.
+**El MP4 único que conserva el repositorio dura aproximadamente 4:11 y es un recorrido ilustrado/narrado de interfaz; no es una grabación continua de Freighter ni evidencia de una transferencia.** Este guion es para una nueva captura real de la app. No se debe presentar el MP4 ilustrado como video de una sesión real.
+
+## Corte recomendado de 60–90 segundos
+
+Esta es una pauta de edición para **una captura continua nueva**, no un video ya grabado. El material MP4 actual es ilustrativo; recortarlo no lo convierte en evidencia de una sesión real. No incluir escrow como “funcionando”: no hay un ciclo on-chain de Vault demostrado.
+
+| Tiempo | Pantalla / mensaje |
+| --- | --- |
+| 0:00–0:10 | Problema concreto: repartir pagos pequeños entre varias personas implica revisar filas y evitar errores de copia. Presentarlo como caso posible, no como cliente/mercado validado. |
+| 0:10–0:30 | En BalsePay seleccionar Testnet, preparar dos destinatarios de prueba y mostrar importes, activo y memo. |
+| 0:30–0:45 | Revisar red, destinos, montos y comisión; abrir Freighter y aprobar explícitamente. No mostrar secretos ni Mainnet. |
+| 0:45–1:05 | Mostrar el hash real recién obtenido, abrirlo en Stellar Expert Testnet y comprobar estado y operaciones. Si no confirma, decirlo y detenerse. |
+| 1:05–1:20 | Mostrar el recibo/consulta pública por hash; dejar claro que la trazabilidad acredita datos de red, no el propósito comercial. |
+| 1:20–1:30 | Cierre: “Prototipo de Testnet con pruebas automatizadas aprobadas y evidencia histórica documentada; Mainnet queda bloqueada hasta auditoría independiente, controles operativos y validación integral. El Vault está desplegado, pero timelock/escrow no están demostrados end-to-end.” |
+
+Si la grabación nueva no se realiza, no publicar este guion como video ni presentarlo como ejecución observada. Usar el MP4 actual solo con la etiqueta de recorrido ilustrado.
 
 ## Antes de grabar
 
@@ -22,7 +37,7 @@
 | 1:04–1:17 | **3. Aprobar:** mostrar solicitud Freighter; leer cuenta y red; aprobar en la extensión. | “En Aprobar, Freighter muestra la operación. Confirmo la cuenta, Testnet y los pagos antes de firmar.” |
 | 1:17–1:38 | **4. Verificar:** resultado en la app, hash real de esta captura y Stellar Expert Testnet con estado/operaciones. | “En Verificar, la app muestra el hash de esta ejecución. Lo abro en Stellar Expert Testnet y compruebo el estado y las operaciones; una solicitud o un mensaje no prueban liquidación.” |
 | 1:38–1:51 | Cerrar sesión en BalsePay; mostrar pantalla desconectada. Si se demuestra reconexión, pulsar y completar solicitud en Freighter. | “Cerrar sesión borra el estado local y la caché de la última cuenta en BalsePay. No revoca el permiso de la extensión; reconectar requiere una acción explícita en Freighter.” |
-| 1:51–2:00 | Aviso de límites | “Testnet puede reiniciarse y Friendbot o Horizon pueden tener límites, latencia o indisponibilidad. La bóveda Soroban sigue experimental, sin despliegue verificado aquí ni auditoría independiente.” |
+| 1:51–2:00 | Aviso de límites | “BalsePay es un prototipo de Testnet con pruebas automatizadas aprobadas y evidencia on-chain histórica documentada. Mainnet sigue bloqueada hasta completar auditoría independiente, controles operativos y validación integral. El Vault está desplegado en Testnet, pero no se ha demostrado el ciclo funcional timelock/escrow.” |
 
 ## Registro de la ejecución nueva (completar solo después de grabar)
 

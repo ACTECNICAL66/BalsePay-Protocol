@@ -2,6 +2,8 @@
 
 **Status:** preparation draft. Update only with work and evidence produced during the hackathon. Do not claim a prize, judging result, independent verification, or production readiness.
 
+> **Testnet prototype with passing automated tests and documented historical on-chain evidence; Mainnet remains blocked pending independent audit, operational controls, and full end-to-end validation.** Automated tests do not prove live timelock/escrow execution or a fresh wallet-to-explorer run.
+
 ## One-line pitch
 
 **BalsePay batches payments to multiple Stellar recipients into one atomic transaction: prepare and review the list, approve once in the user's wallet, then verify the on-chain operations by hash.**
@@ -23,9 +25,9 @@ Use only test accounts and test assets. If a live wallet is unavailable, present
 ## What is implemented / what is not
 
 - Implemented in the repository: Stellar web app, Freighter payment flow, multi-recipient payment preparation and paste/CSV import, payment requests/QR, optional browser-side preflight rules for batch/per-recipient/daily amounts and destination allowlists, browser-local game-points ranking, and an optional hash-only public Horizon receipt/operations lookup. The payment rules are stored in localStorage, the daily tally uses recent local receipts, users can change them, and they are not protocol-enforced limits or a secure agent wallet. Automated tests cover these helpers and UI surfaces; they do not send transactions.
-- Testnet status: the operator supplied a successful three-payment transaction with two distinct destination accounts (10 and 2 XLM to one destination; 5 XLM to another), shown as Successful by Stellar Expert. A separate three-operation attempt failed and is explicitly not counted as settled evidence. The successful transaction's explorer timestamp appears later than the session date reference and needs reconciliation before claiming event-window eligibility. Details and scope are recorded in the [transaction evidence log](DEPLOYMENT_TXS.md).
-- Not established: judge-reproduced clean-clone end-to-end run, event-window eligibility of the cited transaction, production operation, independent security audit, or Vault deployment/operation on Testnet.
-- Soroban Vault: the USDC Testnet escrow UI/flow is integrated behind required contract/token environment IDs, but no verified deployment is configured in this environment. The separate XLM timelock remains a local draft. Both are experimental and unaudited; do not use real funds or present either as deployed evidence.
+- Testnet payment evidence: the operator supplied a successful three-payment transaction with two distinct destination accounts (10 and 2 XLM to one destination; 5 XLM to another); Stellar Expert shows Successful in ledger `6459921`. A separate multi-operation attempt failed and is not counted as settled evidence. The operator confirms the explorer timestamp shown for the successful batch is correct. Details and scope are recorded in the [transaction evidence log](DEPLOYMENT_TXS.md).
+- Vault deployment: Contract ID `CBKZQRM6K6YTI5IURSWJNUWRPRYVOHNTMT5L5UATD4XNDESPCISAGT5F` is visible on Stellar Expert Testnet. WASM upload and contract-creation transactions are linked in the evidence log. This proves deployment only, not a successful timelock/escrow lifecycle.
+- Not established: a judge-reproduced clean-clone wallet-to-chain run, independent security audit, production operation, or a live Vault deposit/withdrawal/escrow lifecycle. Soroban flows remain experimental and unaudited; do not use real funds.
 
 ## Why this is useful / what is distinctive
 

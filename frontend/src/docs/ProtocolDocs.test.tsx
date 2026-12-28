@@ -17,6 +17,6 @@ describe('documentación del producto', () => {
     expect(html).toContain('el destinatario recibe exactamente el importe solicitado');
     expect(html).toContain('Tarjeta virtual');
     expect(html).toContain('no se emite ni procesa compras');
-    expect(html).toContain('VITE_BALSEPAY_VAULT_TESTNET_ID');
+    expect(html).toContain('VITE_SOROBAN_CONTRACT_ID=CBKZQRM6K6YTI5IURSWJNUWRPRYVOHNTMT5L5UATD4XNDESPCISAGT5F');
   });
 });

@@ -1,6 +1,6 @@
 # Escrow BalsePay — checklist Testnet
 
-**Estado:** interfaz y cliente Soroban experimentales, no desplegados ni probados con una transacción real desde este entorno. El código no es auditado. No configurar Mainnet ni usar fondos reales.
+**Estado:** la interfaz y el cliente Soroban son experimentales. El Vault está desplegado en Stellar Testnet según el registro público; ese despliegue no demuestra una transacción funcional de escrow. El código no está auditado. No configurar Mainnet ni usar fondos reales.
 
 ## Diseño actual
 

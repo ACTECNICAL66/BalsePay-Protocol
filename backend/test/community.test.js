@@ -12,12 +12,13 @@ const key = 'community-test-key-'.repeat(2);
 const alice = Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(21));
 const bob = Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(22));
 const baseMessage = (nonce, address, action, payload) => `BalsePay Community v1\n${nonce}\n${address}\n${action}\n${payload}`;
+let testNow = null;
 
 describe('wallet-authenticated community endpoints', () => {
   let dir, store, server, base;
   before(async () => {
     dir = mkdtempSync(join(tmpdir(), 'balsepay-community-')); store = openStore(join(dir, 'community.sqlite'));
-    server = makeServer({ store, apiKey: key, communityOrigin: 'https://app.example' }); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    server = makeServer({ store, apiKey: key, communityOrigin: 'https://app.example', clock: () => testNow ?? Date.now() }); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${server.address().port}`;
   });
   after(async () => { await new Promise(resolve => server.close(resolve)); store.close(); rmSync(dir, { recursive: true, force: true }); });
@@ -74,6 +75,19 @@ describe('wallet-authenticated community endpoints', () => {
     const listed = await (await fetch(`${base}/api/chat`)).json();
     assert.deepEqual(listed.messages.at(-1).paymentProposal, stored);
     assert.equal((await post(proposal)).status, 401);
+  });
+  it('rejects a signed payment proposal after its 120-second wallet challenge expires', async () => {
+    const priorCount = (await (await fetch(`${base}/api/chat`)).json()).messages.length;
+    testNow = Date.parse('2026-12-27T18:00:00.000Z');
+    try {
+      const content = 'Propuesta temporal';
+      const proposal = { version: 1, network: 'testnet', asset: { type: 'native' }, memo: { type: 'none' }, recipients: [{ destination: bob.publicKey(), amount: '2' }] };
+      const auth = await signedProposalBody(alice, content, proposal);
+      testNow += 120_000;
+      const response = await fetch(`${base}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth, content, paymentProposal: proposal }) });
+      assert.equal(response.status, 401);
+      assert.equal((await (await fetch(`${base}/api/chat`)).json()).messages.length, priorCount);
+    } finally { testNow = null; }
   });
   it('rejects malformed proposal recipients, amounts, assets and memos before persistence', async () => {
     const baseProposal = { version: 1, network: 'testnet', asset: { type: 'native' }, memo: { type: 'none' }, recipients: [{ destination: alice.publicKey(), amount: '1' }] };

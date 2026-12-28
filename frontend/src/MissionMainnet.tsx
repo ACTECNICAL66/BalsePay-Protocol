@@ -20,6 +20,10 @@ export default function MissionMainnet() {
         <div className="mission-kicker">20 DIC <span>·</span> MISIÓN ESPECIAL <span>·</span> MAINNET</div>
         <h1 id="mission-mainnet-title">Misión especial:<br/>lanzá en mainnet</h1>
         <p className="mission-mainnet-lede">Esta consigna pide desplegar contratos y enviar cinco transacciones a Mainnet. BalsePay es un prototipo y no hemos verificado ni auditado un contrato apto para fondos reales.</p>
+        <div className="mission-mainnet-grid" aria-label="Estado separado por red">
+          <section className="mission-mainnet-testnet"><h2>Verificado en Testnet</h2><p>El despliegue del Vault está documentado y enlazado en el registro público. Las pruebas automatizadas de la aplicación también están registradas. Esto no demuestra un ciclo funcional timelock/escrow.</p></section>
+          <section className="mission-mainnet-pending"><h2>Pendiente para Mainnet</h2><p>Auditoría externa, límites operativos, monitoreo y alertas, contingencia ensayada y aprobación explícita de lanzamiento. No uses fondos reales.</p></section>
+        </div>
         <div className="mission-mainnet-grid">
           <div className="mission-mainnet-warning" role="alert"><ShieldAlert size={20}/><div><strong>Bloqueada por seguridad</strong><p>No conectes una wallet Mainnet ni despliegues contratos para completar esta pantalla. No uses fondos reales. Esta misión no es necesaria para probar BalsePay.</p></div></div>
           <div className="mission-mainnet-tasks"><span className="mission-mainnet-label">QUÉ PIDE LA CONSIGNA ORIGINAL</span>{tasks.map((task, index) => <article className="mission-mainnet-task" key={task}><b>{index + 1}</b><span>{task}</span></article>)}
