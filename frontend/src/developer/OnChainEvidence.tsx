@@ -20,7 +20,7 @@ export function OnChainEvidence() {
       </div>
       <div className="onchain-evidence-item">
         <dt><FileVideo2 size={16}/> Video Demo</dt>
-        <dd><a href={videoAsset} target="_blank" rel="noreferrer">Abrir recorrido ilustrado · 4:11 <ExternalLink size={14}/></a><small>Un único MP4 empaquetado; no es una grabación continua de Freighter ni prueba de una transferencia.</small></dd>
+        <dd><a href={videoAsset} target="_blank" rel="noreferrer">Abrir recorrido visual · 1:27 <ExternalLink size={14}/></a><small>Un único MP4 empaquetado; no es una grabación continua de Freighter ni prueba de una transferencia.</small></dd>
       </div>
       <div className="onchain-evidence-item">
         <dt><ShieldAlert size={16}/> Soroban Testnet Contract ID</dt>

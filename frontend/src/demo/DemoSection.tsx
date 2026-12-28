@@ -14,7 +14,7 @@ export function DemoSection() {
     <div className="demo-copy">
       <div className="landing-overline"><span/> CONOCÉ BALSEPAY</div>
       <h2 id="demo-title">Mirá cómo <em>funciona.</em></h2>
-      <p>Un recorrido narrado de más de cuatro minutos por Pagos, Comunidad y Developer Hub.</p>
+      <p>Recorrido visual narrado de 1:27 por preparación, revisión y evidencia histórica de Testnet. No es una grabación continua de wallet ni muestra un pago ejecutado en este video.</p>
       <p className="demo-disclaimer"><Film size={16} aria-hidden="true"/> Demostración de interfaz con datos de ejemplo. No muestra una transacción real.</p>
     </div>
     <div className="demo-player">

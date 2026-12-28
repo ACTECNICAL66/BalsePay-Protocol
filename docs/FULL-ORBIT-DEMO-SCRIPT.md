@@ -1,10 +1,10 @@
 # Guion de demo punta a punta — 120 segundos
 
-**El MP4 único que conserva el repositorio dura aproximadamente 4:11 y es un recorrido ilustrado/narrado de interfaz; no es una grabación continua de Freighter ni evidencia de una transferencia.** Este guion es para una nueva captura real de la app. No se debe presentar el MP4 ilustrado como video de una sesión real.
+**El MP4 del repositorio dura aproximadamente 1:27. Es un corte visual narrado con una tarjeta de evidencia histórica; no es una grabación continua de Freighter ni evidencia de una transferencia de esta sesión.** La tarjeta identifica el hash como histórico y aportado por el operador. No presentar el clip como una sesión real.
 
 ## Corte recomendado de 60–90 segundos
 
-Esta es una pauta de edición para **una captura continua nueva**, no un video ya grabado. El material MP4 actual es ilustrativo; recortarlo no lo convierte en evidencia de una sesión real. No incluir escrow como “funcionando”: no hay un ciclo on-chain de Vault demostrado.
+Esta es una pauta para **una futura captura continua nueva**, no un video ya grabado. El MP4 actual es un corte visual narrado; no es evidencia de una sesión real ni de un pago ejecutado durante su edición. No incluir escrow como “funcionando”: no hay un ciclo on-chain de Vault demostrado.
 
 | Tiempo | Pantalla / mensaje |
 | --- | --- |

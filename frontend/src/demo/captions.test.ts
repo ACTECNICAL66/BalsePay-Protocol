@@ -16,7 +16,7 @@ describe('subtítulos de la demo', () => {
     expect(captions).toContain('ni evidencia de una transferencia');
   });
 
-  it('ordena las marcas de tiempo dentro del video de más de cuatro minutos', () => {
+  it('ordena las marcas de tiempo dentro del corte de menos de 90 segundos', () => {
     const timings = [...captions.matchAll(/(\d{2}:\d{2}:\d{2}\.\d{3}) --> (\d{2}:\d{2}:\d{2}\.\d{3})/g)];
     expect(timings.length).toBeGreaterThan(5);
     let previousEnd = 0;
@@ -25,7 +25,7 @@ describe('subtítulos de la demo', () => {
       expect(toSeconds(end)).toBeGreaterThan(toSeconds(start));
       previousEnd = toSeconds(end);
     }
-    expect(previousEnd).toBeGreaterThan(240);
-    expect(previousEnd).toBeLessThanOrEqual(260);
+    expect(previousEnd).toBeGreaterThan(80);
+    expect(previousEnd).toBeLessThanOrEqual(90);
   });
 });
