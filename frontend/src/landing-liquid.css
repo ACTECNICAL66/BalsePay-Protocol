@@ -57,3 +57,11 @@
 @media(max-width:760px){.cp-site .cp-header-inner{height:72px}.cp-site .cp-hero{padding-top:51px;gap:27px}.cp-site .cp-hero h1{font-size:clamp(44px,10vw,64px)}.cp-site .cp-hero-image{transform:none}.bp-lookup{width:calc(100% - 40px);grid-template-columns:1fr;gap:17px;margin:25px auto;padding:21px}.bp-lookup-controls{grid-template-columns:minmax(0,1fr) auto}.bp-lookup-controls input{grid-column:1/-1}.bp-lookup-submit{justify-content:center}.bp-network-switch{justify-self:start}}
 @media(prefers-reduced-transparency:reduce){.cp-site .cp-header,.cp-site .cp-way:not(.cp-way-main),.cp-site .cp-hero-ascii,.cp-site .cp-glass-label,.bp-lookup{backdrop-filter:none;-webkit-backdrop-filter:none}.cp-site .cp-way:not(.cp-way-main),.bp-lookup{background:var(--cp-bg)}}
 @media(prefers-reduced-motion:reduce){.cp-site .cp-hero-image,.cp-site .cp-glass-label,.cp-site .cp-feature-grid article,.cp-site .cp-step-grid article{transition:none!important}}
+
+/* Keyboard and touch refinements for the public lookup. */
+.bp-lookup :is(input, button):focus-visible{outline:3px solid #e4a83a;outline-offset:3px}
+.bp-network-switch button,.bp-lookup-submit{min-height:44px;cursor:pointer}
+.bp-network-switch button{padding-inline:11px}
+.bp-lookup-controls input{font-size:12px}
+@media(max-width:420px){.bp-lookup-controls{grid-template-columns:minmax(0,1fr)}.bp-network-switch,.bp-lookup-submit{width:100%}.bp-network-switch button{flex:1}.bp-lookup-submit{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.bp-lookup *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
