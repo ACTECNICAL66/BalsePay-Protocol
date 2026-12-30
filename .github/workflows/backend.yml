@@ -18,4 +18,6 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: Audit dependency advisories
+        run: npm audit --audit-level=high
       - run: npm test

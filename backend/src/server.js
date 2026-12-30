@@ -65,7 +65,13 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
     return merchantId ? { admin: false, merchantId } : null;
   };
   const unauthorized = res => json(res, 401, { error: 'Unauthorized' }, { 'WWW-Authenticate': 'Bearer' });
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
+    // API responses never need ambient browser capabilities or cross-site embedding.
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    res.setHeader('Cache-Control', 'no-store');
     try {
       const url = new URL(req.url, 'http://local');
       const communityPath = ['/api/chat', '/api/chat/challenge', '/api/profile'].includes(url.pathname);
@@ -240,4 +246,10 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
       return json(res, 404, { error: 'Not found.' });
     } catch { return json(res, 500, { error: 'Internal error.' }); }
   });
+  // Bound slow request headers/bodies so one client cannot hold a socket indefinitely.
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 100;
+  return server;
 }

@@ -18,6 +18,8 @@ Se revisaron frontend React/Vite, API Node/SQLite, flujos de pago/verificación,
 | Detección básica de archivos sensibles rastreados | Solo están versionados `.env.example` con placeholders. | No reemplaza escaneo histórico de secretos ni rotación si alguna vez se expuso una credencial. |
 | Contrato Soroban | No ejecutable en este entorno: `cargo` no está instalado. | No se repitieron `cargo test`, Clippy ni build WASM localmente. La referencia de CI anterior indicada en `contracts/vault/MAINNET-READINESS.md` no es un resultado de este checkout. |
 | `git diff --check` | Pasa para los cambios actuales. | Solo detecta problemas de whitespace. |
+| API HTTP hardening | Implementado en esta tanda: `nosniff`, `DENY`, `no-referrer`, CSP restrictiva y `no-store`; límites de espera para headers/request/keep-alive y cantidad de headers; tests para headers y timeouts. | Mitigaciones de aplicación, no sustituyen TLS/proxy correctamente configurados, WAF/egress ni revisión externa. |
+| CI de dependencias JS | Añadido `npm audit --audit-level=high` a workflows frontend/backend. | Debe confirmarse su ejecución verde en GitHub luego del push. No analiza Rust/WASM ni código propio. |
 
 ## Matriz de riesgos y bloqueos
 

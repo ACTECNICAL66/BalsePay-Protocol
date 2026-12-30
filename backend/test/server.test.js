@@ -18,9 +18,18 @@ describe('Testnet API', () => {
   after(async () => { await new Promise(resolve => server.close(resolve)); store.close(); rmSync(dir, {recursive:true, force:true}); });
   it('requires an adequate key at startup and authorization on creation', async () => {
     assert.throws(() => makeServer({store,apiKey:'short'}));
+    assert.equal(server.headersTimeout, 10_000);
+    assert.equal(server.requestTimeout, 30_000);
+    assert.equal(server.keepAliveTimeout, 5_000);
+    assert.equal(server.maxHeadersCount, 100);
     for (const auth of [undefined, 'Bearer wrong']) {
       const res = await fetch(`${base}/api/v1/payment-intents`, {method:'POST',headers:{'Content-Type':'application/json', ...(auth ? {Authorization:auth} : {})},body:JSON.stringify({destination,amount:'1'})});
-      assert.equal(res.status, 401); assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.equal(res.status, 401);
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(res.headers.get('x-frame-options'), 'DENY');
+      assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+      assert.equal(res.headers.get('content-security-policy'), "default-src 'none'; frame-ancestors 'none'");
     }
   });
   it('persists a checkout and exposes only an unverified request via a random token', async () => {
