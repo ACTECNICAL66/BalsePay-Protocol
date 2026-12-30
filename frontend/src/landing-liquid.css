@@ -65,3 +65,19 @@
 .bp-lookup-controls input{font-size:12px}
 @media(max-width:420px){.bp-lookup-controls{grid-template-columns:minmax(0,1fr)}.bp-network-switch,.bp-lookup-submit{width:100%}.bp-network-switch button{flex:1}.bp-lookup-submit{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.bp-lookup *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Refine the lookup card's hierarchy and keep supporting copy comfortably readable. */
+.bp-lookup{padding:30px 32px;gap:34px;border-color:#dcebe0;background:linear-gradient(118deg,#ffffffd9 0%,#f3faf5c9 58%,#eaf5f1c9 100%)}
+.bp-lookup-eyebrow{font-size:10px;letter-spacing:.105em}
+.bp-lookup h2{font-size:clamp(24px,2vw,29px);margin:12px 0 9px}
+.bp-lookup-copy>p{font-size:13px;line-height:1.65}
+.bp-lookup-label{font-size:11px;margin-bottom:9px}
+.bp-lookup-controls input{height:46px;font-size:13px}
+.bp-lookup-controls input::placeholder{font-size:12px}
+.bp-network-switch button,.bp-lookup-submit{font-size:11px}
+.bp-lookup-submit{height:46px;padding-inline:16px}
+.bp-lookup-error{font-size:12px}
+.bp-lookup :is(input,button):focus-visible{outline-color:#1d6540;box-shadow:0 0 0 4px #66a87936}
+[data-theme='dark'] .bp-lookup{border-color:#395343;background:linear-gradient(118deg,#19261fef,#1d3024e8 58%,#20342ce8)}
+[data-theme='dark'] .bp-lookup :is(input,button):focus-visible{outline-color:#b9efc8;box-shadow:0 0 0 4px #a1dbb62b}
+@media(max-width:760px){.bp-lookup{padding:24px}.bp-lookup h2{font-size:25px}}
