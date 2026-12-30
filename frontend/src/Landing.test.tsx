@@ -16,6 +16,9 @@ describe('presentación de BalsePay', () => {
 
   it('ofrece navegación, recursos y una demo sin prometer confirmación de pagos', () => {
     const html = renderLanding();
+    expect(html).toContain('Prepará pagos.');
+    expect(html).toContain('¿Ya tenés un hash?');
+    expect(html).toContain('EMPEZÁ EN TESTNET');
     expect(html).toContain('Navegación principal');
     expect(html).toContain('Productos');
     expect(html).toContain('Desarrolladores');
@@ -41,7 +44,7 @@ describe('presentación de BalsePay', () => {
   });
   it('renders a complete English landing and makes the Spanish-only app explicit', () => {
     const html = renderToStaticMarkup(<Landing onEnter={() => undefined} theme="light" onToggleTheme={() => undefined} initialLanguage="en"/>);
-    expect(html).toContain('Your digital world');
+    expect(html).toContain('Prepare payments.');
     expect(html).toContain('The app and documentation are currently in Spanish.');
     expect(html).toContain('Does Quick-Fill execute payments automatically?');
     expect(html).toContain('The Vault deployment is linked in the evidence log');

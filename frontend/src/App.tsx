@@ -41,6 +41,7 @@ import { parseQuickFill } from './lib/quickFill';
 
 import type { Theme } from './ThemeToggle';
 import Landing from './Landing';
+import DesignPreview from './DesignPreview';
 const DeveloperHub = lazy(() => import('./developer/DeveloperHub'));
 const Checkout = lazy(() => import('./checkout/Checkout'));
 const DirectCheckout = lazy(() => import('./checkout/DirectCheckout'));
@@ -132,6 +133,7 @@ export default function App() {
     setEntered(true);
     if (target) window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 0);
   };
+  if (new URL(window.location.href).searchParams.has('design-preview')) return <DesignPreview/>;
   if (new URL(window.location.href).searchParams.has('receipt')) return <ReceiptViewer/>;
   if (checkoutToken !== null) return <Checkout token={checkoutToken}/>;
   if (new URL(window.location.href).searchParams.get('escrow') === 'true') return <EscrowCheckout/>;
