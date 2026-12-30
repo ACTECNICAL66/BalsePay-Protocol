@@ -12,7 +12,7 @@
 
 > **Para jueces y colaboradores:** empezá por [cómo ejecutar y probar](#ejecutar-en-local) y el [brief de Stellar Hacks: Full Orbit](docs/FULL-ORBIT-SUBMISSION.md). La demo principal es un pago múltiple con Freighter en Testnet, no el contrato Vault.
 
-[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🏁 Pack Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [📝 Borrador BUIDL DoraHacks](docs/FULL-ORBIT-DORAHACKS-DRAFT.md) · [🎬 Guion demo](docs/FULL-ORBIT-DEMO-SCRIPT.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
+[🌐 Abrir BalsePay](https://balsepay-protocol.vercel.app/) · [▶ Ver la demo](https://balsepay-protocol.vercel.app/#demo) · [📖 Guía de Testnet](docs/TESTNET-GUIA.md) · [🛡️ Auditoría de preparación para producción](docs/PRODUCTION-READINESS-AUDIT.md) · [🏁 Pack Full Orbit](docs/FULL-ORBIT-SUBMISSION.md) · [📝 Borrador BUIDL DoraHacks](docs/FULL-ORBIT-DORAHACKS-DRAFT.md) · [🎬 Guion demo](docs/FULL-ORBIT-DEMO-SCRIPT.md) · [🧑‍💻 Developer Hub](docs/DEVELOPER-HUB.md)
 
 > **Importante:** comenzá en **Testnet**. Mainnet opera con activos reales. BalsePay no solicita ni almacena frases semilla o claves privadas: Freighter presenta la operación y solicita la firma. La app incluye integraciones de cliente experimentales para timelock XLM y escrow USDC SAC. El Vault figura desplegado en Stellar Expert Testnet, pero el despliegue no demuestra el ciclo de vida de esos flujos. El contrato y las integraciones siguen sin auditoría y no deben usarse con fondos reales.
 

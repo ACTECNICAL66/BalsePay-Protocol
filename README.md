@@ -11,7 +11,7 @@
 [![Vault CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/vault-ci.yml)
 [![Static site CI](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/static.yml/badge.svg)](https://github.com/ACTECNICAL66/BalsePay-Protocol/actions/workflows/static.yml)
 
-[**Open BalsePay**](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Verify Testnet evidence](#one-click-testnet-verification) · [Testnet setup](docs/TESTNET-GUIA.md) · [Recovery runbook](docs/RECUPERACION-OPERATIVA.md) · [Full Orbit pack](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
+[**Open BalsePay**](https://balsepay-protocol.vercel.app/) · [Demo](https://balsepay-protocol.vercel.app/#demo) · [Verify Testnet evidence](#one-click-testnet-verification) · [Testnet setup](docs/TESTNET-GUIA.md) · [Recovery runbook](docs/RECUPERACION-OPERATIVA.md) · [Production readiness audit](docs/PRODUCTION-READINESS-AUDIT.md) · [Full Orbit pack](docs/FULL-ORBIT-SUBMISSION.md) · [Español](README.es.md)
 
 </div>
 
