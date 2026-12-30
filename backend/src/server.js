@@ -235,7 +235,7 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
         let evidence;
         try { evidence = await verifyTestnetPayment(payment, transactionHash, horizonFetch); }
         catch (e) {
-          if (e instanceof VerificationMismatch) return json(res, 422, {error:'Transaction not found or does not match the request.'});
+          if (e instanceof VerificationMismatch) return json(res, 422, {error:'Transaction evidence does not satisfy the request; it was not marked as paid.', code:e.code});
           if (e instanceof HorizonUnavailable) return json(res, 503, {error:'Could not safely verify through Horizon Testnet.'});
           throw e;
         }

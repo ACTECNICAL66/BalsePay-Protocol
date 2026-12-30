@@ -43,6 +43,10 @@ describe('panel de solicitudes Testnet',()=>{
   for (const input of [{destination:'bad',amount:'1',description:''},{destination,amount:'0',description:''},{destination,amount:'1',description:'bad\n'}]) await expect(createCheckout('k',input,idem)).rejects.toThrow();
   expect(mock).not.toHaveBeenCalled();
  });
+ it('explains underpayment as a manual-review state, never as paid', async()=>{
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify({error:'not paid',code:'amount_underpaid'}),{status:422})));
+  await expect(verifyCheckout('k',path,hash,'https://test.example')).rejects.toThrow('menor al solicitado');
+ });
  it('rejects mismatched responses and unsafe paths',async()=>{
   for (const value of [{checkoutPath:'//evil.example',checkout},{checkoutPath:path,checkout:{...checkout,amount:'2'}}]) {
    vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify(value),{status:201})));
@@ -59,7 +63,7 @@ describe('panel de solicitudes Testnet',()=>{
   expect((await verifyCheckout('k',path,hash.toUpperCase(),'https://test.example')).status).toBe('verified');
   expect(mock.mock.calls[0][0]).toBe(`/api/v1/checkouts/${token}/verify`);expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({transactionHash:hash});
   await expect(verifyCheckout('k',path,hash,'https://test.example')).rejects.toThrow();
-  await expect(verifyCheckout('k',path,hash,'https://test.example')).rejects.toThrow('no encontró');
+  await expect(verifyCheckout('k',path,hash,'https://test.example')).rejects.toThrow('no se registró como pagada');
   await expect(verifyCheckout('k',path,'invalid','https://test.example')).rejects.toThrow('hash');
  });
 });

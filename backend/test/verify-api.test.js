@@ -23,7 +23,7 @@ describe('verify endpoint with synthetic Horizon', () => {
       const url=`${base}/api/v1/checkouts/${token}/verify`;
       assert.equal((await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transactionHash:hash})})).status,401);
       assert.equal((await fetch(url,{method:'POST',headers,body:JSON.stringify({transactionHash:'bad'})})).status,400);
-      mode='wrong'; assert.equal((await fetch(url,{method:'POST',headers,body:JSON.stringify({transactionHash:hash})})).status,422);
+      mode='wrong'; const mismatch=await fetch(url,{method:'POST',headers,body:JSON.stringify({transactionHash:hash})}); assert.equal(mismatch.status,422); assert.equal((await mismatch.json()).code,'memo_mismatch');
       mode='offline'; assert.equal((await fetch(url,{method:'POST',headers,body:JSON.stringify({transactionHash:hash})})).status,503);
       assert.equal((await (await fetch(`${base}/api/v1/checkouts/${token}`)).json()).status,'unverified');
       assert.equal(store.claimWebhook('9999-01-01T00:00:00.000Z','9999-01-01T00:01:00.000Z'),null);

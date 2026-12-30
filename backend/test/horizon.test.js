@@ -31,6 +31,13 @@ describe('read-only Horizon Testnet verification using synthetic fixtures', () =
     await assert.rejects(verifyTestnetPayment(payment, hash, mock({transaction:{...tx,operation_count:2}, records:[op,op]})), HorizonUnavailable);
     await assert.rejects(verifyTestnetPayment(payment, hash, mock({transaction:{...tx,operation_count:2}, records:[op,{...op,id:'124'}]})), VerificationMismatch);
   });
+  it('classifies amount, destination, asset and memo mismatches without accepting them', async () => {
+    await assert.rejects(verifyTestnetPayment(payment, hash, mock({records:[{...op,to:payment.destination,amount:'1.0000000'}]})), error => error.code === 'amount_underpaid');
+    await assert.rejects(verifyTestnetPayment(payment, hash, mock({records:[{...op,to:payment.destination,amount:'2.0000000'}]})), error => error.code === 'amount_overpaid');
+    await assert.rejects(verifyTestnetPayment(payment, hash, mock({records:[{...op,to:'GOTHER'}]})), error => error.code === 'destination_mismatch');
+    await assert.rejects(verifyTestnetPayment(payment, hash, mock({records:[{...op,asset_type:'credit_alphanum4'}]})), error => error.code === 'asset_mismatch');
+    await assert.rejects(verifyTestnetPayment(payment, hash, mock({transaction:{...tx,memo:'wrong'}})), error => error.code === 'memo_mismatch');
+  });
   it('rejects redirects, malformed responses and excessive payloads', async () => {
     await assert.rejects(verifyTestnetPayment(payment, hash, async () => { throw new Error('network'); }), HorizonUnavailable);
     await assert.rejects(verifyTestnetPayment(payment, hash, async () => new Response('{',{status:200})), HorizonUnavailable);

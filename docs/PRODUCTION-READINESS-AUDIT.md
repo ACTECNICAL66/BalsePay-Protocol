@@ -10,9 +10,9 @@ Se revisaron frontend React/Vite, API Node/SQLite, flujos de pago/verificación,
 
 | Comprobación | Resultado observado | Límite |
 |---|---|---|
-| Frontend `npm test` | 291 pruebas en 85 archivos, todas pasan. | No es prueba de navegador/dispositivo ni operación de red real. |
+| Frontend `npm test` | 292 pruebas en 85 archivos, todas pasan. | No es prueba de navegador/dispositivo ni operación de red real. |
 | Frontend `npm run build` | Pasa (TypeScript y Vite). | No valida configuración del proveedor de hosting ni despliegue publicado. |
-| Backend `npm test` | 65 pruebas, todas pasan. | Horizon/webhooks y otros externos se ejercitan con fixtures/simulaciones; no es un ensayo de carga. |
+| Backend `npm test` | 66 pruebas, todas pasan. | Horizon/webhooks y otros externos se ejercitan con fixtures/simulaciones; no es un ensayo de carga. |
 | Verificador Testnet `node --test scripts/testnet/*.test.mjs` | 49 pruebas, todas pasan. | Utiliza respuestas simuladas y es de solo lectura; no confirma una operación nueva en Horizon. |
 | `npm audit` en `frontend/` y `backend/` | 0 vulnerabilidades reportadas por el registro al momento de la ejecución. | Es un resultado temporal de advisories de npm; no cubre Rust/WASM, configuración, código propio ni vulnerabilidades desconocidas. |
 | Detección básica de archivos sensibles rastreados | Solo están versionados `.env.example` con placeholders. | No reemplaza escaneo histórico de secretos ni rotación si alguna vez se expuso una credencial. |

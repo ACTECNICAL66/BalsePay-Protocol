@@ -36,7 +36,22 @@ async function post(path: string, key: string, body: object, idempotencyKey?: st
     if (res.status === 401) throw new Error('La clave es incorrecta o fue revocada.');
     if (res.status === 404) throw new Error('No se encontró la solicitud. Comprobá el enlace completo, la clave y la base de datos original; no vuelvas a pagar.');
     if (res.status === 409) throw new Error('La solicitud o transacción ya fue utilizada de otra manera.');
-    if (res.status === 422) throw new Error('Horizon no encontró una transacción que coincida con la solicitud.');
+    if (res.status === 422) {
+      const data: unknown = await res.json().catch(() => null);
+      const code = object(data) && typeof data.code === 'string' ? data.code : '';
+      const mismatchMessages: Record<string, string> = {
+        transaction_not_found: 'Horizon no encuentra ese hash en Testnet. Eso no prueba que haya fallado; revisá red y hash.',
+        transaction_failed: 'La transacción figura fallida en Testnet; no se registró como pago.',
+        memo_mismatch: 'El memo no coincide con esta solicitud; el hash no se registró como pago de este checkout.',
+        destination_mismatch: 'No se encontró un pago directo al destino solicitado; no se registró como pagado.',
+        asset_mismatch: 'El activo transferido no coincide con el XLM solicitado; requiere revisión.',
+        amount_underpaid: 'El monto detectado es menor al solicitado. Queda sin marcar como pagado y requiere conciliación manual.',
+        amount_overpaid: 'El monto detectado supera lo solicitado. Queda sin marcar como pagado y requiere conciliación manual.',
+        multiple_payments: 'Hay varios pagos al destino en esa transacción. No se atribuyó automáticamente; requiere revisión.',
+        hash_mismatch: 'El hash devuelto por Horizon no coincide con el consultado.',
+      };
+      throw new Error(mismatchMessages[code] ?? 'La evidencia de Horizon no coincide con la solicitud; no se registró como pagada.');
+    }
     if (res.status === 503) throw new Error('El servicio no está disponible o le falta configuración.');
     throw new Error(`La API rechazó la operación (HTTP ${res.status}).`);
   }
