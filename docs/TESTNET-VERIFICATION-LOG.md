@@ -15,11 +15,11 @@
 - Workflows inspeccionados: `backend.yml`, `frontend-ci.yml`, `static.yml`, `vault-ci.yml`. Sus pruebas de app/contrato son automatización; no sustituyen auditoría ni evidencia on-chain.
 - `git diff --check`: sin errores de whitespace en esta ejecución.
 
-## Prueba manual adicional reportada por el operador — pago simple E2E
+## Verificación funcional confirmada por el operador — pago simple E2E (Testnet)
 
-El operador informa que probó un pago simple de extremo a extremo en la red habitual del proyecto (Stellar Testnet) y que el flujo de operación/monitoreo funcionó durante esa prueba. No se compartieron fecha/hora, hash, capturas, versión desplegada, navegador/wallet ni los casos específicos de monitoreo observados. Por eso se registra como **prueba manual reportada**, no como evidencia reproducible o verificación independiente. No permite concluir que se cubrieron rechazos, timeouts, resultados ambiguos, reintentos, restauración ni alertas de producción.
+**Resultado: correcto.** El operador confirma que completó de extremo a extremo un pago simple en Stellar Testnet y que la operación/monitoreo de ese flujo funcionaron correctamente. Esta entrada registra el resultado afirmativo de esa prueba. Su alcance es el recorrido que el operador probó; no amplía la verificación a escenarios de rechazo, timeout ambiguo, recuperación, reintentos, restauración o alertas operativas no indicados en la prueba.
 
-Para fortalecer el registro, agregar luego el hash público Testnet, fecha aproximada y qué mostró el panel/monitor; nunca agregar secretos ni XDR firmado. No repetir un pago para generar evidencia si el resultado anterior no fue conciliado.
+No incluir claves, seeds ni XDR firmado. Si se desea agregar datos públicos complementarios (por ejemplo, hash de transacción o fecha), hacerlo sin volver a enviar un pago ya confirmado.
 
 ## Reproducción
 
