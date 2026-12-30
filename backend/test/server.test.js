@@ -16,6 +16,15 @@ describe('Testnet API', () => {
     base = `http://127.0.0.1:${server.address().port}`;
   });
   after(async () => { await new Promise(resolve => server.close(resolve)); store.close(); rmSync(dir, {recursive:true, force:true}); });
+  it('exposes minimal liveness and database-readiness checks without secrets', async () => {
+    const live = await fetch(`${base}/health/live`);
+    assert.equal(live.status, 200);
+    assert.deepEqual(await live.json(), { status: 'live' });
+    const ready = await fetch(`${base}/health/ready`);
+    assert.equal(ready.status, 200);
+    assert.deepEqual(await ready.json(), { status: 'ready' });
+    assert.equal(ready.headers.get('cache-control'), 'no-store');
+  });
   it('requires an adequate key at startup and authorization on creation', async () => {
     assert.throws(() => makeServer({store,apiKey:'short'}));
     assert.equal(server.headersTimeout, 10_000);

@@ -11,6 +11,13 @@ BALSEPAY_API_KEY="$(node -e 'console.log(require("node:crypto").randomBytes(32).
 
 In another terminal, run the frontend with `cd frontend && npm ci && npm run dev`. Vite proxies `/api` to the backend. For a separately hosted frontend, set the public build-time `VITE_COMMUNITY_API_BASE` to the backend origin and set backend `BALSEPAY_COMMUNITY_ORIGIN` to the exact frontend origin (scheme and host, no path); the server will allow only that CORS origin for community endpoints. Do not put `BALSEPAY_API_KEY` in any `VITE_*` variable. A persistent backend database is required for nicknames and messages to be shared across browser sessions. Protect and back up the SQLite file as operational data.
 
+## Health checks
+
+- `GET /health/live` confirms the Node process can answer HTTP requests.
+- `GET /health/ready` runs a minimal SQLite read and returns `503` if the database cannot be queried.
+
+These endpoints return only a generic status, are non-cached, and do not expose secrets or database details. They are probes for an external monitor/orchestrator; they do not monitor Horizon, webhook delivery, alert maintainers, or guarantee payment availability. Configure TLS termination, alerting, and dependency monitoring at the hosting layer before any public pilot.
+
 ## Community API
 
 - `GET /api/chat`: latest 50 messages, oldest to newest; public.

@@ -3,6 +3,18 @@ import { formatAmount, parseAmount, validateAccount } from '../lib/validators';
 
 export type Input = { destination: string; amount: string; description: string };
 export type CreatedCheckout = { path: string; checkout: CheckoutData };
+export type ApiHealth = { live: boolean; ready: boolean };
+export async function fetchApiHealth(): Promise<ApiHealth> {
+  const [live, ready] = await Promise.all([
+    fetch('/health/live', { cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(5000) }),
+    fetch('/health/ready', { cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(5000) }),
+  ]);
+  const liveBody: unknown = await live.json();
+  const readyBody: unknown = await ready.json();
+  const liveOk = live.ok && object(liveBody) && liveBody.status === 'live';
+  const readyOk = ready.ok && object(readyBody) && readyBody.status === 'ready';
+  return { live:liveOk, ready:readyOk };
+}
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const pathPattern = /^\/\?checkout=([A-Za-z0-9_-]{43})$/;
 

@@ -3,7 +3,7 @@ import { Activity, ArrowLeft, RefreshCw, ShieldCheck } from 'lucide-react';
 import { fetchDetector, fetchEvent, fetchEvents, retryEvent, type DetectorStats, type Detail, type EventPage, type WebhookEvent } from './webhookData';
 import MerchantAdmin from './MerchantAdmin';
 import PaymentOperations from './PaymentOperations';
-import { fetchAuthScope } from './paymentData';
+import { fetchApiHealth, fetchAuthScope, type ApiHealth } from './paymentData';
 import './operations.css';
 
 const errorText = (e: unknown) => e instanceof Error ? e.message : 'No se pudo contactar la API.';
@@ -11,13 +11,13 @@ const format = (value: string | null) => value ? new Date(value).toLocaleString(
 const state = (e: WebhookEvent) => e.deliveredAt ? 'Aceptado (2xx)' : e.leaseUntil && Date.parse(e.leaseUntil) > Date.now() ? 'En curso' : e.attempts ? 'Pendiente de reintento' : 'Pendiente';
 export default function WebhookOperations() {
   const [key, setKey] = useState(''); const [page, setPage] = useState<EventPage | null>(null);
-  const [detector, setDetector] = useState<DetectorStats | null>(null); const [scope, setScope] = useState<string | null>(null);
+  const [detector, setDetector] = useState<DetectorStats | null>(null); const [health, setHealth] = useState<ApiHealth | null>(null); const [scope, setScope] = useState<string | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
   const safeOrigin = window.location.protocol === 'https:' || (local && window.location.protocol === 'http:');
   async function load(e?: FormEvent, cursor?: string) {
     e?.preventDefault(); setBusy(true); setMessage(''); setDetail(null);
-    try { const [events, status, actor] = await Promise.all([fetchEvents(key, cursor), fetchDetector(key), fetchAuthScope(key)]); setPage(events); setDetector(status); setScope(actor); } catch (err) { setPage(null); setDetector(null); setScope(null); setMessage(errorText(err)); } finally { setBusy(false); }
+    try { const [events, status, actor, apiHealth] = await Promise.all([fetchEvents(key, cursor), fetchDetector(key), fetchAuthScope(key), fetchApiHealth().catch(() => ({ live:false, ready:false }))]); setPage(events); setDetector(status); setScope(actor); setHealth(apiHealth); } catch (err) { setPage(null); setDetector(null); setHealth(null); setScope(null); setMessage(errorText(err)); } finally { setBusy(false); }
   }
   async function inspect(id: string) {
     setBusy(true); setMessage(''); setDetail(null);
@@ -33,7 +33,7 @@ export default function WebhookOperations() {
     <section className="ops-hero"><div><span className="ops-eyebrow"><Activity size={15}/> CENTRO DE OPERACIONES</span><h1>Operaciones Testnet</h1><p>Creá solicitudes, verificá transacciones e inspeccioná entregas de webhooks desde una misma instalación.</p></div><span className="ops-icon"><ShieldCheck size={36}/></span></section>
     <p className="ops-warning"><strong>Solo para operadores de confianza.</strong> La clave administradora da acceso a toda la API; las claves de comercio se restringen a sus recursos. No se guarda en almacenamiento del navegador, pero permanece en memoria hasta cerrar o recargar esta página. Usá solo tu propia instalación HTTPS o localhost.</p>
     {!safeOrigin && <p className="ops-error" role="alert">Esta página no permite ingresar credenciales en una conexión HTTP no local.</p>}
-    <form className="ops-login" onSubmit={e => void load(e)}><label htmlFor="ops-key">Clave API del servidor</label><div><input id="ops-key" type="password" value={key} onChange={e => {setKey(e.target.value);setPage(null);setDetector(null);setScope(null);setDetail(null);setMessage('');}} autoComplete="off" spellCheck={false} placeholder="Ingresá la clave de tu servidor" disabled={!safeOrigin || busy}/><button disabled={!safeOrigin || busy || !key} type="submit">{busy ? 'Consultando…' : 'Consultar eventos'}</button></div><small>No ingreses frases de recuperación, claves privadas Stellar ni el secreto de firma del webhook.</small></form>
+    <form className="ops-login" onSubmit={e => void load(e)}><label htmlFor="ops-key">Clave API del servidor</label><div><input id="ops-key" type="password" value={key} onChange={e => {setKey(e.target.value);setPage(null);setDetector(null);setHealth(null);setScope(null);setDetail(null);setMessage('');}} autoComplete="off" spellCheck={false} placeholder="Ingresá la clave de tu servidor" disabled={!safeOrigin || busy}/><button disabled={!safeOrigin || busy || !key} type="submit">{busy ? 'Consultando…' : 'Consultar eventos'}</button></div><small>No ingreses frases de recuperación, claves privadas Stellar ni el secreto de firma del webhook.</small></form>
     {message && <p className="ops-message" role="status">{message}</p>}
     {page && detector && <nav className="ops-overview" aria-label="Secciones de operaciones Testnet">
       <a href="#ops-pagos"><span>COBROS TESTNET</span><strong>Crear solicitud</strong><small>Enlace y verificación manual →</small></a>
@@ -41,6 +41,7 @@ export default function WebhookOperations() {
       <a href="#ops-webhooks"><span>WEBHOOKS</span><strong>{page.events.length} visibles</strong><small>Inspeccionar y reenviar →</small></a>
       <a href="#ops-comercios"><span>ADMINISTRACIÓN</span><strong>Comercios</strong><small>Crear y revocar claves →</small></a>
     </nav>}
+    {health && <section className="ops-health" aria-label="Salud básica de la API"><span className={health.live ? 'is-up' : 'is-down'}>{health.live ? 'API responde' : 'API sin respuesta'}</span><span className={health.ready ? 'is-up' : 'is-down'}>{health.ready ? 'SQLite lista' : 'SQLite no lista'}</span><small>Comprobación puntual; no monitorea Horizon, webhooks ni alertas.</small></section>}
     {page && scope && <PaymentOperations key={scope} credential={key} scope={scope}/>}
     {page && <MerchantAdmin key={key} credential={key}/>}
     {detector && <section className="ops-events" id="ops-detector"><div className="ops-section-heading"><div><span className="ops-eyebrow">DETECCIÓN EN TESTNET</span><h2>{detector.enabled ? 'Detector habilitado' : 'Detector desactivado'}</h2><p>{detector.pending} solicitud(es) sin verificar · {detector.scanned} consultada(s) · {detector.errors} con error en la última consulta.</p></div></div><p className="ops-footnote">La configuración no garantiza que el proceso esté sano ni que se encuentren todos los pagos. La verificación manual continúa disponible.</p></section>}

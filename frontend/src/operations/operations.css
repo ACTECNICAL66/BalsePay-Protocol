@@ -15,3 +15,4 @@
 .ops-page :focus-visible{outline:3px solid #9ae6bf;outline-offset:3px}
 @media(prefers-reduced-transparency:reduce){.ops-header,.ops-events,.ops-overview a,.ops-login,.ops-new-key,.ops-payment-proof{backdrop-filter:none;-webkit-backdrop-filter:none}.ops-events,.ops-login{background:#1a3030}}
 @media(prefers-reduced-motion:reduce){.ops-overview a{transition:none}}
+.ops-health{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:12px 0;padding:12px 14px;border:1px solid #ffffff24;border-radius:12px;background:#182b2bd9;color:#e5f3e8}.ops-health span{padding:6px 9px;border-radius:7px;font-size:11px;font-weight:800}.ops-health .is-up{background:#214d38;color:#b9edc6}.ops-health .is-down{background:#55372f;color:#ffd0c5}.ops-health small{color:#aabbb0;font-size:10px}

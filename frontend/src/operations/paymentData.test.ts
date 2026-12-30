@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Keypair } from '@stellar/stellar-sdk';
 import { buildSep7, createIntent } from '../lib/paymentIntent';
-import { checkoutToken, createCheckout, fetchAuthScope, verifyCheckout } from './paymentData';
+import { checkoutToken, createCheckout, fetchApiHealth, fetchAuthScope, verifyCheckout } from './paymentData';
 const destination=Keypair.fromRawEd25519Seed(new Uint8Array(32).fill(4)).publicKey();
 const idem='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const memo='bp1234567890abcdef', token='A'.repeat(43), path=`/?checkout=${token}`, hash='a'.repeat(64);
@@ -9,6 +9,17 @@ const checkout={network:'testnet',asset:'XLM',status:'unverified',destination,am
 const verification={transactionHash:hash,operationId:'123',ledger:1,verifiedAt:'2026-01-01T00:01:00.000Z',source:'Horizon Testnet'};
 afterEach(()=>vi.unstubAllGlobals());
 describe('panel de solicitudes Testnet',()=>{
+ it('checks API liveness and SQLite readiness without credentials', async()=>{
+  const mock=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({status:'live'}))).mockResolvedValueOnce(new Response(JSON.stringify({status:'ready'})));
+  vi.stubGlobal('fetch',mock);
+  expect(await fetchApiHealth()).toEqual({live:true,ready:true});
+  expect(mock.mock.calls.map(call=>call[0])).toEqual(['/health/live','/health/ready']);
+  expect(mock.mock.calls.every(call=>call[1].cache==='no-store' && call[1].credentials==='omit')).toBe(true);
+ });
+ it('marks readiness unavailable when the database probe fails', async()=>{
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({status:'live'}))).mockResolvedValueOnce(new Response(JSON.stringify({status:'not_ready'}),{status:503})));
+  expect(await fetchApiHealth()).toEqual({live:true,ready:false});
+ });
  it('creates a scoped request and checks the returned checkout',async()=>{
   const mock=vi.fn().mockResolvedValue(new Response(JSON.stringify({checkoutPath:path,checkout}),{status:201}));vi.stubGlobal('fetch',mock);
   expect((await createCheckout('credential',{destination,amount:'1',description:''},idem)).path).toBe(path);

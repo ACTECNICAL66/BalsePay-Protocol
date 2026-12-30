@@ -134,6 +134,7 @@ export function openStore(filename) {
       } catch (e) { db.exec('ROLLBACK'); throw e; }
     }
   return {
+    health() { return db.prepare('SELECT 1 AS ok').get()?.ok === 1; },
     insert(payment, merchantId = null) {
       db.exec('BEGIN IMMEDIATE');
       try { const tokenHash = hash(payment.token); insert.run(tokenHash, payment.destination, payment.amount, payment.description, payment.memo, payment.createdAt, merchantId, payment.expiresAt ?? null); insertCheckpoint.run(tokenHash, payment.createdAt); db.exec('COMMIT'); }

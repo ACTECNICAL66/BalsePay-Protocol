@@ -10,9 +10,9 @@ Se revisaron frontend React/Vite, API Node/SQLite, flujos de pago/verificación,
 
 | Comprobación | Resultado observado | Límite |
 |---|---|---|
-| Frontend `npm test` | 289 pruebas en 85 archivos, todas pasan. | No es prueba de navegador/dispositivo ni operación de red real. |
+| Frontend `npm test` | 291 pruebas en 85 archivos, todas pasan. | No es prueba de navegador/dispositivo ni operación de red real. |
 | Frontend `npm run build` | Pasa (TypeScript y Vite). | No valida configuración del proveedor de hosting ni despliegue publicado. |
-| Backend `npm test` | 64 pruebas, todas pasan. | Horizon/webhooks y otros externos se ejercitan con fixtures/simulaciones; no es un ensayo de carga. |
+| Backend `npm test` | 65 pruebas, todas pasan. | Horizon/webhooks y otros externos se ejercitan con fixtures/simulaciones; no es un ensayo de carga. |
 | Verificador Testnet `node --test scripts/testnet/*.test.mjs` | 49 pruebas, todas pasan. | Utiliza respuestas simuladas y es de solo lectura; no confirma una operación nueva en Horizon. |
 | `npm audit` en `frontend/` y `backend/` | 0 vulnerabilidades reportadas por el registro al momento de la ejecución. | Es un resultado temporal de advisories de npm; no cubre Rust/WASM, configuración, código propio ni vulnerabilidades desconocidas. |
 | Detección básica de archivos sensibles rastreados | Solo están versionados `.env.example` con placeholders. | No reemplaza escaneo histórico de secretos ni rotación si alguna vez se expuso una credencial. |
@@ -32,7 +32,7 @@ Se revisaron frontend React/Vite, API Node/SQLite, flujos de pago/verificación,
 | Webhooks y salida de red | **Bloqueado para exposición pública** | El código valida destinos y fija DNS/socket, pero la propia documentación señala mitigación experimental. Antes de habilitar: control egress a nivel infraestructura, pruebas de integración aisladas, DNS rebinding/IPv4-mapped IPv6 y revisión independiente. Mantener webhooks deshabilitados salvo entorno controlado. |
 | Horizon/RPC y dependencias externas | **Parcial** | Hay manejo de errores y pruebas sintéticas; los servicios pueden rate-limit, degradarse o cambiar. Falta presupuesto/objetivo de disponibilidad, proveedor alternativo controlado, alertas, pruebas de fallos reales y reglas para estados ambiguos. No repetir pagos ante resultado incierto sin reconciliar hash. |
 | Datos y recuperación | **Parcial** | Existe backup SQLite y runbook; el archivo no se cifra automáticamente. Falta probar restauración con almacenamiento/secretos reales, RPO/RTO acordados, cifrado, retención, control de acceso y conciliación de datos restaurados contra red. |
-| Observabilidad/incidentes | **Bloqueado** | No se verificó monitoreo de uptime, métricas/alertas de Horizon, detector, webhooks, disco/SQLite o latencia; falta responsable de guardia, runbooks practicados y comunicación de incidentes. |
+| Observabilidad/incidentes | **Parcial / bloqueado para producción** | La API ahora ofrece `GET /health/live` y `GET /health/ready` (el último comprueba lectura SQLite) con respuestas genéricas y pruebas automatizadas; el Centro de Operaciones muestra ambos estados en una comprobación puntual. Aún no hay alertas configuradas, métricas de Horizon/detector/webhooks, monitoreo de disco/latencia, responsable de guardia ni runbooks practicados. |
 | Privacidad/legal/soporte | **Bloqueado** | Requiere determinar datos personales, retención, jurisdicciones, condiciones de servicio, soporte, responsabilidad y asesoramiento profesional para los países/activos objetivo. Este repositorio no puede resolverlo. |
 | Cadena de suministro | **Parcial** | `npm audit` no encontró advisories. CI corre tests/build; falta revisión de permisos y pinning de acciones/dependencias de forma integral, escaneo de secretos/SBOM, política de actualización y revisión de builds/artifacts desplegados. |
 | UX/accesibilidad | **Parcial** | Unit tests pasan y hay estilos de accesibilidad; no se ejecutaron pruebas manuales en móvil, lectores de pantalla, zoom, alto contraste ni navegador/wallets soportados. |

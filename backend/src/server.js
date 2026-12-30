@@ -74,6 +74,11 @@ export function makeServer({ store, apiKey, horizonFetch = fetch, detectorEnable
     res.setHeader('Cache-Control', 'no-store');
     try {
       const url = new URL(req.url, 'http://local');
+      if (req.method === 'GET' && url.pathname === '/health/live' && !url.search) return json(res, 200, { status: 'live' });
+      if (req.method === 'GET' && url.pathname === '/health/ready' && !url.search) {
+        try { return store.health() ? json(res, 200, { status: 'ready' }) : json(res, 503, { status: 'not_ready' }); }
+        catch { return json(res, 503, { status: 'not_ready' }); }
+      }
       const communityPath = ['/api/chat', '/api/chat/challenge', '/api/profile'].includes(url.pathname);
       if (communityPath && req.headers.origin && communityOrigin) {
         if (req.headers.origin !== communityOrigin) return json(res, 403, { error: 'Origin not allowed.' });
